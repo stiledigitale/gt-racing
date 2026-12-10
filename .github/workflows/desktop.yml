@@ -1,0 +1,59 @@
+# Costruisce l'app desktop (Windows .exe, Mac .dmg, Linux .AppImage) a ogni aggiornamento del gioco
+# e la mette nella pagina "Releases" del repository (versione "desktop-ultima").
+name: App desktop
+on:
+  push:
+    branches: [main]
+    paths: ['gioco/**', 'desktop/**', 'strumenti/**', '.github/workflows/desktop.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Three.js r128 in locale (gioco anche senza internet)
+        run: npm install --no-save three@0.128.0
+      - name: Prepara la pagina del gioco
+        run: python strumenti/costruisci.py --desktop
+      - name: Costruisce l'app
+        working-directory: desktop
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+        run: |
+          npm install
+          npx electron-builder --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-${{ matrix.os }}
+          path: |
+            desktop/release/*.exe
+            desktop/release/*.dmg
+            desktop/release/*.AppImage
+          if-no-files-found: ignore
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: files, merge-multiple: true }
+      - name: Pubblica nella pagina Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: desktop-ultima
+          name: GT Racing Motorsport · app desktop (ultima versione)
+          body: |
+            App desktop costruita in automatico dall'ultima versione del gioco.
+            - Windows: GT_Racing_Motorsport_portatile.exe (si apre senza installare) oppure il file "nsis" (installazione).
+            - Mac: file .dmg (la prima volta: tasto destro sull'app → Apri).
+            - Linux: file .AppImage.
+          files: files/*
+          make_latest: true
