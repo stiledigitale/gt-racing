@@ -6,17 +6,54 @@
   "author": "Stile Digitale <stiledigitale.net@gmail.com>",
   "homepage": "https://www.stiledigitale.net",
   "main": "main.js",
-  "scripts": { "start": "electron .", "dist": "electron-builder --publish never" },
-  "devDependencies": { "electron": "^33.2.0", "electron-builder": "^25.1.8" },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
   "build": {
     "appId": "net.stiledigitale.gtracing",
     "productName": "GT Racing Motorsport",
-    "files": ["main.js", "app/**", "build/icon.png"],
-    "directories": { "output": "release", "buildResources": "build" },
-    "win": { "target": ["nsis", "portable"], "artifactName": "GT_Racing_Motorsport_${arch}_${target}.${ext}" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "shortcutName": "GT Racing Motorsport" },
-    "portable": { "artifactName": "GT_Racing_Motorsport_portatile.exe" },
-    "mac": { "target": ["dmg"], "category": "public.app-category.racing-games", "artifactName": "GT_Racing_Motorsport_mac_${arch}.${ext}" },
-    "linux": { "target": ["AppImage"], "category": "Game", "artifactName": "GT_Racing_Motorsport_linux.${ext}" }
+    "files": [
+      "main.js",
+      "app/**",
+      "build/icon.png"
+    ],
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "GT Racing Motorsport",
+      "artifactName": "GT_Racing_Motorsport_installazione.${ext}"
+    },
+    "portable": {
+      "artifactName": "GT_Racing_Motorsport_portatile.exe"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.racing-games",
+      "artifactName": "GT_Racing_Motorsport_mac_${arch}.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Game",
+      "artifactName": "GT_Racing_Motorsport_linux.${ext}"
+    }
   }
 }
