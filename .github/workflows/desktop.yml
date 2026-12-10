@@ -33,30 +33,19 @@ jobs:
         run: |
           npm install
           npx electron-builder --publish never
-      - uses: actions/upload-artifact@v4
-        with:
-          name: app-${{ matrix.os }}
-          path: |
-            desktop/release/*.exe
-            desktop/release/*.dmg
-            desktop/release/*.AppImage
-          if-no-files-found: ignore
-  release:
-    needs: build
-    if: ${{ always() }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with: { path: files, merge-multiple: true }
-      - name: Pubblica nella pagina Releases
+      - name: Pubblica nella pagina Releases (ogni sistema appena è pronto)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: desktop-ultima
           name: GT Racing Motorsport · app desktop (ultima versione)
           body: |
             App desktop costruita in automatico dall'ultima versione del gioco.
-            - Windows: GT_Racing_Motorsport_portatile.exe (si apre senza installare) oppure il file "nsis" (installazione).
+            - Windows: GT_Racing_Motorsport_portatile.exe (si apre senza installare) oppure GT_Racing_Motorsport_installazione.exe.
             - Mac: file .dmg (la prima volta: tasto destro sull'app → Apri).
             - Linux: file .AppImage.
-          files: files/*
+          files: |
+            desktop/release/*.exe
+            desktop/release/*.dmg
+            desktop/release/*.AppImage
+          fail_on_unmatched_files: false
           make_latest: true
