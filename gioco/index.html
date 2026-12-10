@@ -4268,7 +4268,7 @@ async function cloudSave(auto){if(CLOUD.busy)return;const pw=save.cloudPw;if(!pw
   let j={};try{j=await r.json();}catch(e){}
   if(r.ok&&j.ok){save.cloudRev=j.rev;save.cloudSig=sig;persist();CLOUD.msg='Salvato online alle '+new Date().toLocaleTimeString().slice(0,5)+' · fra circa un minuto è su tutti i PC';toast('☁ Salvato online: fra circa un minuto lo trovi su tutti i PC');}
   else{CLOUD.msg=j.error||('Errore '+r.status);if(r.status===401){save.cloudPw='';persist();}toast('Salvataggio online non riuscito: '+CLOUD.msg);}
- }catch(e){CLOUD.msg='Sito non raggiungibile ('+(e&&e.message||'rete')+')';toast('Salvataggio online non riuscito: '+CLOUD.msg);}
+ }catch(e){CLOUD.msg=/gt-racing/.test(location.host)?'Sito non raggiungibile ('+(e&&e.message||'rete')+')':'Da qui non si può salvare online: apri il gioco dal sito gt-racing.pages.dev e salva da lì';toast('Salvataggio online non riuscito: '+CLOUD.msg);}
  CLOUD.busy=false;if(document.querySelector('#cloudBox'))renderContent();}
 function cloudAuto(){if(save.cloudPw&&save.opts.cloudAuto!==false)setTimeout(()=>cloudSave(true),300);}
 // moduli inclusi nel gioco: content/manifest.json → {packs:['content/packs/….json',…]}
