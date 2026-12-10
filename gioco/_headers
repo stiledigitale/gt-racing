@@ -1,5 +1,11 @@
 /*
   X-Content-Type-Options: nosniff
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/content/*
+  Cache-Control: no-cache
 /models/*
   Cache-Control: public, max-age=86400
 /vendor/*
