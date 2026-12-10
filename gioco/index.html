@@ -4227,6 +4227,7 @@ async function exportPack(){toast('Preparo il pacchetto…');const used=new Set(
  const pk={format:'gt-racing-pack',v:1,name:'Contenuti di '+(save.name||'Christian'),created:new Date().toISOString(),game:GVER,
   cars:JSON.parse(JSON.stringify(save.custom||[])),carCfg:JSON.parse(JSON.stringify(save.carCfg||{})),tracks:JSON.parse(JSON.stringify(save.tracks||[])),trOv:JSON.parse(JSON.stringify(save.trOv||{})),models};
  const txt=JSON.stringify(pk),d=new Date(),nm='GT_Racing_contenuti_'+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'.json';
+ if(DLNS){DLNS.save({filename:nm,data:new TextEncoder().encode(txt)}).then(()=>toast('Pacchetto salvato nella cartella Download: '+nm)).catch(e=>{if(e&&e.code==='declined')return;toast(e&&e.code==='rate_limited'?'Aspetta un attimo e riprova':'Salvataggio non riuscito');});return;}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=nm;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);
   toast('Pacchetto salvato: '+nm+' ('+(txt.length/1048576).toFixed(1)+' MB)');}catch(e){toast('Download non riuscito');}}
 // unisce un pacchetto al gioco; builtin=true: modulo del gioco (content/), non finisce nel salvataggio del giocatore
