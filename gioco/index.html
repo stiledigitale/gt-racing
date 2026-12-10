@@ -1826,7 +1826,7 @@ function padRead(gp,dtIn){
  return bt;
 }
 function padUsedBtn(i){const P=save.pad;return PADACT.some(([k])=>P[k]==='b'+i)}
-addEventListener('gamepadconnected',e=>{toast('Gamepad collegato: '+(e.gamepad.id||'').replace(/\(.*?\)/g,'').trim().slice(0,40));if(!save.pad.wiz)setTimeout(()=>padWizStart(),600);});
+addEventListener('gamepadconnected',e=>{toast('Gamepad collegato: '+(e.gamepad.id||'').replace(/\(.*?\)/g,'').trim().slice(0,40));if(!save.pad.wiz)setTimeout(()=>toast('Per gas e freno: Menu → 🎮 Gamepad → 🎯 Configura grilletti'),1500);if(document.querySelector('#padSt'))renderPad();});
 // configurazione guidata dei grilletti: premi il gas, poi il freno. Preferisce sempre l'ingresso analogico (asse o grilletto progressivo)
 let PADWIZ=null;
 function padWizStart(){if(!getPad())return toast('Collega il gamepad e premi un tasto');PADWIZ={st:'th',base:null,t:0};if(S&&S.mode!=='demo'&&!S.paused)togglePause();padWizShow();}
@@ -3520,6 +3520,7 @@ function renderPad(){
  const ob=(k,vals)=>`<div class="opts">${vals.map(([v,l])=>`<button class="${Pd[k]===v?'on':''}" data-a="padopt" data-v="${k}|${JSON.stringify(v)}">${l}</button>`).join('')}</div>`;
  panel(`<button class="back" data-a="home">‹ Menu</button><h2>Gamepad</h2>
  <div class="card" id="padSt" data-on="${gp?1:0}">${gp?`<b>${esc((gp.id||'Gamepad').replace(/\(.*?\)/g,'').trim().slice(0,48))}</b><br><span class="mu">Mappatura ${gp.mapping==='standard'?'standard':'non standard'} · ${gp.vibrationActuator?'vibrazione disponibile':'senza vibrazione'}</span>`:'<b>Nessun gamepad rilevato</b><br><span class="mu">Collegalo e premi un tasto qualsiasi sul pad.</span>'}</div>
+ <div class="card"><b>🎯 Configura grilletti</b><br><span class="mu" style="font-size:14px">Premi a fondo il grilletto del gas, poi quello del freno: il gioco li riconosce da solo (analogici o a tasto).<br>Ora: gas = ${esc(srcName(Pd.thSrc))} · freno = ${esc(srcName(Pd.brSrc))}</span><div class="bar" style="margin-top:8px"><button class="pri" data-a="padwiz">🎯 Configura grilletti</button></div></div>
  <h3>Prova dal vivo</h3>
  <div id="padLive"><canvas id="padCv" width="840" height="400" style="width:100%;max-height:22vh;aspect-ratio:21/10;background:#191c21;border-radius:8px"></canvas>
  <div class="spec" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><i>Sterzo</i><b id="pl_st">0%</b></div><div><i>Gas</i><b id="pl_th">0%</b></div><div><i>Freno</i><b id="pl_br">0%</b></div></div></div>
@@ -3527,7 +3528,7 @@ function renderPad(){
  <div class="tabs"><button class="${(PADTAB||'map')==='map'?'on':''}" data-a="padtab" data-v="map">Comandi e calibrazione</button><button class="${PADTAB==='tune'?'on':''}" data-a="padtab" data-v="tune">Sterzo e pedali</button></div>
  ${(PADTAB||'map')==='map'?`<h3>Calibrazione</h3>
  <div class="card">${PADCAL?`<b style="color:#f2c418">Calibrazione in corso…</b><p class="mu" style="font-size:14px">Premi <b>gas</b> e <b>freno</b> fino in fondo e rilasciali, gira la <b>levetta</b> tutta a sinistra e tutta a destra, poi premi Fine.</p><div class="spec" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><i>Gas min / max</i><b id="pc_th">–</b></div><div><i>Freno min / max</i><b id="pc_br">–</b></div><div><i>Levetta sx / dx</i><b id="pc_st">–</b></div></div><div class="bar"><button class="pri" data-a="padcalok">Fine</button><button data-a="padcalno">Annulla</button></div>`
-  :`<span class="mu" style="font-size:14px">Misura l'inizio e la fine corsa reali di grilletti e levetta del tuo gamepad, così usi tutta la sensibilità.</span><div class="bar"><button class="pri" data-a="padwiz">🎯 Configura grilletti</button><button data-a="padcal">🎚 Calibra</button></div>`}</div>
+  :`<span class="mu" style="font-size:14px">Misura l'inizio e la fine corsa reali di grilletti e levetta del tuo gamepad, così usi tutta la sensibilità.</span><div class="bar"><button class="pri" data-a="padcal">🎚 Calibra</button></div>`}</div>
  ${sl('thMin','Gas: inizio corsa',0,.5,.01,pc,'Sotto questo valore il gas è a zero.')}
  ${sl('thMax','Gas: fine corsa',.5,1,.01,pc,'Da qui in su il gas è al 100%.')}
  ${sl('brMin','Freno: inizio corsa',0,.5,.01,pc,'Sotto questo valore il freno è a zero.')}
@@ -3605,7 +3606,7 @@ function renderHelp(){
  <p class="mu">Nel pannello in basso a destra vedi le quattro gomme: il colore è la temperatura (blu fredda, verde ideale, rosso calda), il numero piccolo l'usura, il bordo bianco indica che la gomma sta slittando. Il cerchio è l'accelerometro in g. Quattro ruote fuori pista invalidano il giro.</p>`);
 }
 // modalità foto: dalla pausa, telecamera libera che gira intorno all'auto, senza HUD
-const GVER='2026-12-10n';
+const GVER='2026-12-10o';
 function photoDbg(){const el=$('#photoDbg');if(!el||!S||!S.photo)return;const c=S.viewC||S.player;if(!c||!c.me)return;const B=c.me.body,dg=x=>(x*180/Math.PI).toFixed(1)+'°';el.textContent='v'+GVER+' · muso '+dg(B.rotation.z)+' · rollio '+dg(B.rotation.x)+' · ruote '+(c.sz||[]).map(v=>(v*100).toFixed(0)).join('/')+' cm · gruppo '+dg(c.me.g.rotation.x)+'/'+dg(c.me.g.rotation.z)+' · ry '+(c.me.wheels||[]).map(w=>w.piv.position.y.toFixed(2)).join('/')+' · by '+(c.me.body.position.y).toFixed(2)+' · '+(c.s.id||'')+' '+(()=>{const cf=save.carCfg[c.s.id]||{};return['body','brp','brr','bry','boy','bs','bsx','bsy','bsz','r90','bup','bfwd','wsel','mwheels','wy','wrf','wrr','wfx','wrx','wr','cgx'].filter(k=>cf[k]!=null).map(k=>k+'='+cf[k]).join(' ')||'std';})()+' · lev '+(()=>{let s='';c.me.body.traverse(q=>{if(!s&&q.isGroup&&(q.rotation.x||q.rotation.z)&&q.children.length===1&&q.children[0].isGroup)s=dg(q.rotation.x)+'/'+dg(q.rotation.z);});return s||'0';})()+' · '+innerWidth+'x'+innerHeight;}
 function photoOn(){if(!S)return;const c=S.viewC||S.player;S.photo={yaw:(c?c.h:0)+Math.PI*.8,pitch:.32,dist:9};closeOvl();document.body.classList.add('photo');$('#photoBar').hidden=false;}
 function photoOff(){if(!S||!S.photo)return;S.photo=null;document.body.classList.remove('photo');$('#photoBar').hidden=true;if(S.paused){S.paused=false;togglePause();}}
