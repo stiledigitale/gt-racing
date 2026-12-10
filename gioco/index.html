@@ -323,16 +323,17 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 
 /* ================= DATI ================= */
 // Pneumatici: mu asfalto, mu sterrato, angolo e scorrimento di picco, temperatura ottimale, finestra, usura
+let GRR=1;
 const COMP={
- strada:{n:'Stradali',mu:.98,gr:.60,apk:.13,kpk:.12,tOpt:70,tWin:40,wear:.5},
- sport:{n:'Sportive',mu:1.06,gr:.58,apk:.12,kpk:.11,tOpt:80,tWin:32,wear:.8},
- morbide:{n:'Morbide',sh:'S',col:'#e5332a',mu:1.24,muW:.52,gr:.50,apk:.10,kpk:.10,tOpt:76,tWin:28,wear:2.1},
- semi:{n:'Medie',sh:'M',col:'#f2c418',mu:1.17,muW:.50,gr:.52,apk:.105,kpk:.10,tOpt:80,tWin:30,wear:1.2},
- dure:{n:'Dure',sh:'H',col:'#f4f4f0',mu:1.10,muW:.47,gr:.53,apk:.11,kpk:.105,tOpt:86,tWin:32,wear:.6},
- inter:{n:'Intermedie',sh:'I',col:'#3fbf6b',mu:1.00,muW:.90,gr:.60,apk:.12,kpk:.11,tOpt:62,tWin:34,wear:1.4,wetT:1},
- bagnato:{n:'Bagnato',sh:'W',col:'#2f6fb5',mu:.90,muW:1.00,gr:.62,apk:.13,kpk:.12,tOpt:55,tWin:34,wear:1.8,wetT:2},
- slick:{n:'Slick',mu:1.33,gr:.45,apk:.09,kpk:.09,tOpt:95,tWin:20,wear:1.6},
- sterrato:{n:'Sterrato',mu:.90,gr:.84,apk:.14,kpk:.14,tOpt:60,tWin:45,wear:.9}
+ strada:{n:'Stradali',mu:.98,gr:.74,apk:.13,kpk:.12,tOpt:70,tWin:40,wear:.5},
+ sport:{n:'Sportive',mu:1.06,gr:.71,apk:.12,kpk:.11,tOpt:80,tWin:32,wear:.8},
+ morbide:{n:'Morbide',sh:'S',col:'#e5332a',mu:1.24,muW:.52,gr:.64,apk:.10,kpk:.10,tOpt:76,tWin:28,wear:2.1},
+ semi:{n:'Medie',sh:'M',col:'#f2c418',mu:1.17,muW:.50,gr:.66,apk:.105,kpk:.10,tOpt:80,tWin:30,wear:1.2},
+ dure:{n:'Dure',sh:'H',col:'#f4f4f0',mu:1.10,muW:.47,gr:.67,apk:.11,kpk:.105,tOpt:86,tWin:32,wear:.6},
+ inter:{n:'Intermedie',sh:'I',col:'#3fbf6b',mu:1.00,muW:.90,gr:.72,apk:.12,kpk:.11,tOpt:62,tWin:34,wear:1.4,wetT:1},
+ bagnato:{n:'Bagnato',sh:'W',col:'#2f6fb5',mu:.90,muW:1.00,gr:.72,apk:.13,kpk:.12,tOpt:55,tWin:34,wear:1.8,wetT:2},
+ slick:{n:'Slick',mu:1.33,gr:.58,apk:.09,kpk:.09,tOpt:95,tWin:20,wear:1.6},
+ sterrato:{n:'Sterrato',mu:.90,gr:.98,apk:.14,kpk:.14,tOpt:60,tWin:45,wear:.9}
 };
 // grip della mescola con la pista bagnata w (0 asciutta, 1 allagata)
 const tyreMu=(c,w)=>c.muW==null?c.mu*(1-w*.55):c.mu+(c.muW-c.mu)*w;
@@ -751,7 +752,7 @@ class Car{
   const Tb=[Bt*bias/2,Bt*bias/2,Bt*(1-bias)/2,Bt*(1-bias)/2];
   if(o.abs&&v>2){const cp=COMP[su.tire].kpk;for(let i=0;i<4;i++){const sl=-this.kap[i];if(sl>cp*.8)Tb[i]*=clamp(1-(sl-cp*.8)/(cp*.5),.3,1);}}
   Tb[2]+=hb;Tb[3]+=hb;if(this.espB)for(let i=0;i<4;i++)Tb[i]+=this.espB[i];
-  const comp=COMP[su.tire];
+  const comp=COMP[su.tire];GRR=typeof S!=='undefined'&&S&&S.tr&&S.tr.gravel?1.12:1;
   let FX=0,FY=0,MZ=0;
   for(let i=0;i<4;i++){
    const st=i<2?this.steer+this.dz.sosp*.05*this.dsg:0,c=Math.cos(st),sn=Math.sin(st);
@@ -760,7 +761,7 @@ class Car{
    const den=Math.max(Math.abs(vxw),2.2),alp=Math.atan(vyw/den);
    const mu=(this.air?0:this.mu[i])*clamp(1-.05*(Fz[i]/Fz0-1),.78,1.1);
    const Ie=1.1+(coupled&&drv[i]?s.Ie*ratio*ratio/nd:0);
-   const wfree=vxw/R,sa=Math.tan(alp)/(comp.apk*Math.sqrt(clamp(Fz[i]/Fz0,.3,2.5))*(i>1?RSTF:FSTF));
+   const wfree=vxw/R,sa=Math.tan(alp)/(comp.apk*Math.sqrt(clamp(Fz[i]/Fz0,.3,2.5))*(i>1?RSTF*GRR:FSTF));
    let w=this.w[i],fxs=0,fys=0,kap=0,rho=0;const hh=dt/4;
    for(let k=0;k<4;k++){
     kap=(w*R-vxw)/den;const sk=kap/comp.kpk;rho=Math.hypot(sa,sk);
@@ -1982,7 +1983,8 @@ function aiPitDecide(c){if(!c.ai||S.mode!=='race'||!S.tr.pit)return;const left=l
 function playerDrive(c,dt){
  const P=c.src?readSrc(c,dt):readIn(dt),v=Math.hypot(c.vx,c.vy),o=c.o;
  // sterzo 'intelligente': oltre una certa velocità serve solo un piccolo angolo per sfruttare tutta l'aderenza
- const smart=Math.min(c.s.steer,.035+c.s.L*G*1.55/Math.max(v*v,1));
+ // sullo sterrato l'auto va fatta scorrere: serve molto più angolo (controsterzo, derapata), quindi il limite è più largo
+ const gv=S&&S.tr&&S.tr.gravel,smart=Math.min(c.s.steer,gv?.06+c.s.L*G*2.4/Math.max(v*v,1):.035+c.s.L*G*1.55/Math.max(v*v,1));
  let tg=P.an?P.st*(smart+(c.s.steer-smart)*(1-save.pad.spd)*clamp(1-v/18,0,1)):P.st*Math.min(c.s.steer,smart*1.05);
  if(o.cs&&v>4){const be=Math.atan2(c.vy,Math.abs(c.vx));tg+=clamp(be,-.5,.5)*(P.st===0?.75:.45)*(P.an?.5:1);}
  tg=clamp(tg,-c.s.steer,c.s.steer);
@@ -2294,6 +2296,7 @@ function surf(c){
   const tf=1-.16*Math.min(1,((c.T[k]-comp.tOpt)/comp.tWin)**2/4);
   const wf=.84+.16*c.wear[k]-(c.wear[k]<.25?(.25-c.wear[k])*.6:0);
   let fx2=1;if(kind==='road'||kind==='kerb'){if(t.rub)fx2+=.03*rubAt(t,i,dsg);const nm=marbNear(wx,wz);if(nm)fx2*=Math.max(.8,1-.03*nm);}
+  if(t.gravel)f*=k<2?1.08:.97; // sterrato: l'anteriore morde e il posteriore scivola un po', l'auto entra in curva
   c.dirt=c.dirt||[0,0,0,0];c.mu[k]=base*f*tf*wf*fx2*(1-.22*c.dirt[k]);c.sk[k]=kind;
  }
  c.off=off;c.cd=(c.x-t.px[i])*t.nx[i]+(c.z-t.pz[i])*t.nz[i];
