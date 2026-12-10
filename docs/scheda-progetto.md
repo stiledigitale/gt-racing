@@ -6,7 +6,7 @@ Gioco di corse simulativo 3D low poly di Christian / **Stile Digitale**. Il gioc
 | Cosa | Dove |
 |---|---|
 | Codice | GitHub **stiledigitale/gt-racing** (branch `main`) |
-| Gioco online | **Cloudflare Workers** (account Stile Digitale), progetto `gt-racing` collegato al repository: comando di deploy `npx wrangler deploy`, che pubblica la cartella `gioco` come indicato in `wrangler.jsonc` |
+| Gioco online | **Cloudflare Workers** (account Stile Digitale), progetto `gt-racing` collegato al repository: comando di deploy `npx wrangler deploy`, che pubblica la cartella `gioco` come indicato in `wrangler.jsonc` → **https://gt-racing.stiledigitale-net.workers.dev** |
 | Classifiche e multiplayer | **Supabase**, progetto `stiledigitale_games`, tabelle `gtr_players` e `gtr_times`, canali Realtime `gtr_<CODICE>` |
 | App desktop | Pagina **Releases** del repository (versione `desktop-ultima`), costruita da GitHub Actions |
 | Anteprima | Artefatto "GT Racing Motorsport" su Claude |

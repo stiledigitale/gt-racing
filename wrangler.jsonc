@@ -2,6 +2,8 @@
 {
   "name": "gt-racing",
   "compatibility_date": "2026-12-01",
+  // indirizzo pubblico gratuito: https://gt-racing.stiledigitale-net.workers.dev
+  "workers_dev": true,
   "assets": {
     "directory": "./gioco",
     "not_found_handling": "single-page-application"
