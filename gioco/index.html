@@ -3350,12 +3350,15 @@ function renderHome(){
   <button class="hm-go" data-a="event" data-v="base"><span class="k">CORRI</span><span class="d"><b>Gara Turismo</b><small>${esc(TRACKS[BASE_TR].n)} · fino a 15 avversari · meteo variabile · pit stop</small></span><span class="ar">›</span></button>
   <div class="hm-grid">
    <div class="hm-sec">${T('GIOCA')}</div>
-   ${tile('free','','⏱',T('Prove libere'),raceTracks().length+' '+T('piste'))}
+   ${tile('free','','⏱',T('Prove libere'),(raceTracks().length+stageTracks().length)+' '+T('piste'))}
+   ${tile('event','rs','⛰',T('Rally'),T('prova speciale contro il tempo'))}
+   ${tile('online','','🌐','Online',T('classifiche e gare con gli amici'))}
    ${tile('mp','','👥',T('Multigiocatore'),T('schermo diviso 2-4'))}
    <div class="hm-sec">${T('GARAGE')}</div>
    ${tile('garage','','🏁',T('Le mie auto'),esc(sp.n))}
    ${tile('cared','','🛠',T('Editor auto'),T('modello, colori, adesivi'))}
    ${tile('tracks','','🗺',T('Editor piste'),T('tracciati e oggetti'))}
+   ${tile('content','','📦',T('Contenuti'),T('salva tutto · carica pacchetti'))}
    <div class="hm-sec">${T('OPZIONI')}</div>
    ${tile('settings','','⚙',T('Aiuti e difficoltà'),'ABS · TCS · '+T('frenata'))}
    ${tile('padset','','🎮','Gamepad',T('calibrazione'))}
