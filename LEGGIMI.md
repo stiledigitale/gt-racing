@@ -6,7 +6,7 @@ Gioco di corse simulativo 3D low poly di Christian / **Stile Digitale**. Il gioc
 | Cosa | Dove |
 |---|---|
 | Codice | GitHub **stiledigitale/gt-racing** (branch `main`) |
-| Gioco online | **Cloudflare Pages** (account Stile Digitale), progetto `gt-racing`, cartella pubblicata `gioco`, nessun comando di build |
+| Gioco online | **Cloudflare Workers** (account Stile Digitale), progetto `gt-racing` collegato al repository: comando di deploy `npx wrangler deploy`, che pubblica la cartella `gioco` come indicato in `wrangler.jsonc` |
 | Classifiche e multiplayer | **Supabase**, progetto `stiledigitale_games`, tabelle `gtr_players` e `gtr_times`, canali Realtime `gtr_<CODICE>` |
 | App desktop | Pagina **Releases** del repository (versione `desktop-ultima`), costruita da GitHub Actions |
 | Anteprima | Artefatto "GT Racing Motorsport" su Claude |
@@ -22,7 +22,7 @@ Gioco di corse simulativo 3D low poly di Christian / **Stile Digitale**. Il gioc
 | `.github/workflows/desktop.yml` | Costruisce da solo Windows .exe, Mac .dmg, Linux .AppImage |
 
 ## Aggiornare il gioco
-Ogni modifica caricata su GitHub (`main`) va online da sola con Cloudflare Pages in circa un minuto, e GitHub ricostruisce l'app desktop (circa 10 minuti).
+Ogni modifica caricata su GitHub (`main`) va online da sola con Cloudflare in circa un minuto, e GitHub ricostruisce l'app desktop (circa 10 minuti).
 
 ## Moduli di contenuti (auto, piste, oggetti 3D)
 - Nel gioco: menu → **📦 Contenuti e salvataggi** → «Salva tutto in un file» crea un pacchetto `.json` con auto nuove, regolazioni, piste, modifiche alle piste di serie e modelli 3D.
