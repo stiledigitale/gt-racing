@@ -3605,7 +3605,7 @@ function renderHelp(){
  <p class="mu">Nel pannello in basso a destra vedi le quattro gomme: il colore è la temperatura (blu fredda, verde ideale, rosso calda), il numero piccolo l'usura, il bordo bianco indica che la gomma sta slittando. Il cerchio è l'accelerometro in g. Quattro ruote fuori pista invalidano il giro.</p>`);
 }
 // modalità foto: dalla pausa, telecamera libera che gira intorno all'auto, senza HUD
-const GVER='2026-12-10m';
+const GVER='2026-12-10n';
 function photoDbg(){const el=$('#photoDbg');if(!el||!S||!S.photo)return;const c=S.viewC||S.player;if(!c||!c.me)return;const B=c.me.body,dg=x=>(x*180/Math.PI).toFixed(1)+'°';el.textContent='v'+GVER+' · muso '+dg(B.rotation.z)+' · rollio '+dg(B.rotation.x)+' · ruote '+(c.sz||[]).map(v=>(v*100).toFixed(0)).join('/')+' cm · gruppo '+dg(c.me.g.rotation.x)+'/'+dg(c.me.g.rotation.z)+' · ry '+(c.me.wheels||[]).map(w=>w.piv.position.y.toFixed(2)).join('/')+' · by '+(c.me.body.position.y).toFixed(2)+' · '+(c.s.id||'')+' '+(()=>{const cf=save.carCfg[c.s.id]||{};return['body','brp','brr','bry','boy','bs','bsx','bsy','bsz','r90','bup','bfwd','wsel','mwheels','wy','wrf','wrr','wfx','wrx','wr','cgx'].filter(k=>cf[k]!=null).map(k=>k+'='+cf[k]).join(' ')||'std';})()+' · lev '+(()=>{let s='';c.me.body.traverse(q=>{if(!s&&q.isGroup&&(q.rotation.x||q.rotation.z)&&q.children.length===1&&q.children[0].isGroup)s=dg(q.rotation.x)+'/'+dg(q.rotation.z);});return s||'0';})()+' · '+innerWidth+'x'+innerHeight;}
 function photoOn(){if(!S)return;const c=S.viewC||S.player;S.photo={yaw:(c?c.h:0)+Math.PI*.8,pitch:.32,dist:9};closeOvl();document.body.classList.add('photo');$('#photoBar').hidden=false;}
 function photoOff(){if(!S||!S.photo)return;S.photo=null;document.body.classList.remove('photo');$('#photoBar').hidden=true;if(S.paused){S.paused=false;togglePause();}}
@@ -4228,7 +4228,7 @@ async function exportPack(){toast('Preparo il pacchetto…');const used=new Set(
  for(const tk of save.tracks)for(const o of tk.objs||[])if(String(o.t).startsWith('m:'))used.add(o.t.slice(2));for(const k in save.trOv||{})for(const o of(save.trOv[k].objs||[]))if(String(o.t).startsWith('m:'))used.add(o.t.slice(2));
  const models=[];for(const r of await idbAll()){models.push({id:r.id,name:r.name,kind:r.kind,enc:typeof r.data==='string'?'text':'b64',data:typeof r.data==='string'?r.data:b64of(r.data),used:used.has(r.id)});}
  const pk={format:'gt-racing-pack',v:1,name:'Contenuti di '+(save.name||'Christian'),created:new Date().toISOString(),game:GVER,
-  cars:JSON.parse(JSON.stringify(save.custom||[])),carCfg:JSON.parse(JSON.stringify(save.carCfg||{})),tracks:JSON.parse(JSON.stringify(save.tracks||[])),trOv:JSON.parse(JSON.stringify(save.trOv||{})),models};
+  cars:JSON.parse(JSON.stringify(save.custom||[])),carCfg:JSON.parse(JSON.stringify(save.carCfg||{})),tracks:JSON.parse(JSON.stringify(save.tracks||[])),trOv:JSON.parse(JSON.stringify(save.trOv||{})),std:save.std?JSON.parse(JSON.stringify(save.std)):null,models};
  const txt=JSON.stringify(pk),d=new Date(),nm='GT_Racing_contenuti_'+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'.json';
  if(DLNS){DLNS.save({filename:nm,data:new TextEncoder().encode(txt)}).then(()=>toast('Pacchetto salvato nella cartella Download: '+nm)).catch(e=>{if(e&&e.code==='declined')return;toast(e&&e.code==='rate_limited'?'Aspetta un attimo e riprova':'Salvataggio non riuscito');});return;}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=nm;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);
@@ -4239,6 +4239,7 @@ async function applyPack(pk,builtin){if(!pk||pk.format!=='gt-racing-pack')throw 
   MODELS[m.id]={name:m.name,kind:m.kind,obj:o,builtin:!!builtin};if(!builtin)await idbPut(rec);nm++;}
  for(const c of pk.cars||[]){if(!CAR[c.id]){if(!builtin){save.custom=save.custom||[];save.custom.push(c);}regCustom(c);nc++;}else if(!builtin){const x=(save.custom||[]).find(q=>q.id===c.id);if(x)x.n=c.n;CAR[c.id].n=c.n;}}
  for(const id in pk.carCfg||{}){if(!CAR[id])continue;if(builtin&&save.carCfg[id]&&Object.keys(save.carCfg[id]).length>2)continue;save.carCfg[id]=JSON.parse(JSON.stringify(pk.carCfg[id]));}
+ if(pk.std&&pk.std.geo&&CAR[pk.std.src]&&(!builtin||!save.std)){save.std=JSON.parse(JSON.stringify(pk.std));applyStd();}
  for(const tk of pk.tracks||[]){if(builtin){if(!TRACKS['u'+tk.id]){regTrack(tk);TRACKS['u'+tk.id].pack=true;nt++;}}else{const i=save.tracks.findIndex(x=>x.id===tk.id);if(i>=0)save.tracks[i]=tk;else save.tracks.push(tk);delete TRD['u'+tk.id];regTrack(tk);nt++;}}
  for(const k in pk.trOv||{}){if(!TRACKS[k]||(builtin&&save.trOv&&save.trOv[k]))continue;save.trOv=save.trOv||{};if(!builtin)save.trOv[k]=pk.trOv[k];try{if(builtin){Object.assign(TRACKS[k],pk.trOv[k]);TRACKS[k].ver=(TRACKS[k].ver||0)+1;delete TRD[k];}else trApplyOv(k);}catch(e){}nt++;}
  if(!builtin)persist();PACKS.push({name:pk.name||'pacchetto',builtin:!!builtin,nm,nc,nt});if(world)world.key=null;
