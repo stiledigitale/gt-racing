@@ -4,7 +4,7 @@ name: App desktop
 on:
   push:
     branches: [main]
-    paths: ['gioco/**', 'desktop/**', 'strumenti/**', '.github/workflows/desktop.yml']
+    paths: ['gioco/**', '!gioco/content/salvataggio.json', 'desktop/**', 'strumenti/**', '.github/workflows/desktop.yml']
   workflow_dispatch:
 permissions:
   contents: write

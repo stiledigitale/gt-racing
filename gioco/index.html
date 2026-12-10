@@ -3606,7 +3606,7 @@ function renderHelp(){
  <p class="mu">Nel pannello in basso a destra vedi le quattro gomme: il colore è la temperatura (blu fredda, verde ideale, rosso calda), il numero piccolo l'usura, il bordo bianco indica che la gomma sta slittando. Il cerchio è l'accelerometro in g. Quattro ruote fuori pista invalidano il giro.</p>`);
 }
 // modalità foto: dalla pausa, telecamera libera che gira intorno all'auto, senza HUD
-const GVER='2026-12-10o';
+const GVER='2026-12-10p';
 function photoDbg(){const el=$('#photoDbg');if(!el||!S||!S.photo)return;const c=S.viewC||S.player;if(!c||!c.me)return;const B=c.me.body,dg=x=>(x*180/Math.PI).toFixed(1)+'°';el.textContent='v'+GVER+' · muso '+dg(B.rotation.z)+' · rollio '+dg(B.rotation.x)+' · ruote '+(c.sz||[]).map(v=>(v*100).toFixed(0)).join('/')+' cm · gruppo '+dg(c.me.g.rotation.x)+'/'+dg(c.me.g.rotation.z)+' · ry '+(c.me.wheels||[]).map(w=>w.piv.position.y.toFixed(2)).join('/')+' · by '+(c.me.body.position.y).toFixed(2)+' · '+(c.s.id||'')+' '+(()=>{const cf=save.carCfg[c.s.id]||{};return['body','brp','brr','bry','boy','bs','bsx','bsy','bsz','r90','bup','bfwd','wsel','mwheels','wy','wrf','wrr','wfx','wrx','wr','cgx'].filter(k=>cf[k]!=null).map(k=>k+'='+cf[k]).join(' ')||'std';})()+' · lev '+(()=>{let s='';c.me.body.traverse(q=>{if(!s&&q.isGroup&&(q.rotation.x||q.rotation.z)&&q.children.length===1&&q.children[0].isGroup)s=dg(q.rotation.x)+'/'+dg(q.rotation.z);});return s||'0';})()+' · '+innerWidth+'x'+innerHeight;}
 function photoOn(){if(!S)return;const c=S.viewC||S.player;S.photo={yaw:(c?c.h:0)+Math.PI*.8,pitch:.32,dist:9};closeOvl();document.body.classList.add('photo');$('#photoBar').hidden=false;}
 function photoOff(){if(!S||!S.photo)return;S.photo=null;document.body.classList.remove('photo');$('#photoBar').hidden=true;if(S.paused){S.paused=false;togglePause();}}
@@ -3680,6 +3680,10 @@ document.addEventListener('click',e=>{
   case'mpLaps':MP.cfg.laps=+v;mpSend({t:'cfg',cfg:MP.cfg});renderLobby();break;
   case'mpGo':{if(!MP||!MP.host)break;const order=MP.peers.slice(0,8).map(p=>({pid:p.pid,name:p.name,car:p.car,col:p.col,num:p.num})).sort(()=>Math.random()-.5);const m={t:'go',tr:MP.cfg.tr,laps:MP.cfg.laps,order};mpSend(m);mpStart(m);break;}
   case'cexp':exportPack();break;
+  case'csave':cloudSave(false);break;
+  case'cpw':{const v=($('#cloudPw')||{}).value||'';if(v.length<3){toast('Password troppo corta');break;}save.cloudPw=v;persist();cloudSave(false);renderContent();break;}
+  case'cpwoff':save.cloudPw='';persist();renderContent();break;
+  case'cauto':save.opts.cloudAuto=v==='1';persist();renderContent();break;
   case'cimp':{const fi=document.createElement('input');fi.type='file';fi.accept='.json,.gtpack,application/json';fi.onchange=()=>{const f=fi.files[0];if(!f)return;const rd=new FileReader();rd.onload=async()=>{try{const pk=JSON.parse(rd.result);const n=await applyPack(pk,false);toast('Pacchetto caricato: '+n);renderContent();}catch(e){toast('File non valido: serve un pacchetto GT Racing (.json)');}};rd.readAsText(f);};fi.click();break;}
   case'trtool':TED.rtool=v;TED.sel=null;renderTED();break;
   case'ttdir':TED.tdir=+v;renderTED();break;
@@ -3919,7 +3923,7 @@ function edRebuild(){
 function openCarEd(id){
  edScene();ED.on=true;ED.id=id||ED.id||save.active;if(S)S.paused=true;$('#hud').hidden=true;edRebuild();renderCarEd();
 }
-function closeCarEd(){document.body.classList.remove('cedmode');ED.on=false;edTop.hidden=true;P.classList.remove('edp');ED.form=null;ED.delAsk=false;if(ED.car){ED.scene.remove(ED.car.g);ED.car=null;}backToMenu();renderHome();}
+function closeCarEd(){cloudAuto();document.body.classList.remove('cedmode');ED.on=false;edTop.hidden=true;P.classList.remove('edp');ED.form=null;ED.delAsk=false;if(ED.car){ED.scene.remove(ED.car.g);ED.car=null;}backToMenu();renderHome();}
 // l'auto sta al centro dello spazio libero (tra pannello e barra degli strumenti) e si allontana se lo spazio è piccolo
 function edFree(){const W=innerWidth,H=innerHeight;let x0=0,y0=0,x1=W,y1=H;
  if(!P.hidden){const r=P.getBoundingClientRect();if(r.height>H*.8&&r.right<W*.8)x0=Math.max(x0,r.right);else if(r.width>W*.8&&r.top>H*.2)y1=Math.min(y1,r.top);}
@@ -4225,11 +4229,13 @@ function mpFinish(c){if(S&&S.online&&c===S.player)mpSend({t:'fin',time:c.fin,bes
 const PACKS=[];
 function b64of(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s);}
 function bufOf(b64){const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer;}
-async function exportPack(){toast('Preparo il pacchetto…');const used=new Set();for(const c in save.carCfg){const cf=save.carCfg[c];if(cf.body)used.add(cf.body);if(cf.wheel)used.add(cf.wheel);}
+async function buildPack(){const used=new Set();for(const c in save.carCfg){const cf=save.carCfg[c];if(cf.body)used.add(cf.body);if(cf.wheel)used.add(cf.wheel);}
  for(const tk of save.tracks)for(const o of tk.objs||[])if(String(o.t).startsWith('m:'))used.add(o.t.slice(2));for(const k in save.trOv||{})for(const o of(save.trOv[k].objs||[]))if(String(o.t).startsWith('m:'))used.add(o.t.slice(2));
  const models=[];for(const r of await idbAll()){models.push({id:r.id,name:r.name,kind:r.kind,enc:typeof r.data==='string'?'text':'b64',data:typeof r.data==='string'?r.data:b64of(r.data),used:used.has(r.id)});}
  const pk={format:'gt-racing-pack',v:1,name:'Contenuti di '+(save.name||'Christian'),created:new Date().toISOString(),game:GVER,
   cars:JSON.parse(JSON.stringify(save.custom||[])),carCfg:JSON.parse(JSON.stringify(save.carCfg||{})),tracks:JSON.parse(JSON.stringify(save.tracks||[])),trOv:JSON.parse(JSON.stringify(save.trOv||{})),std:save.std?JSON.parse(JSON.stringify(save.std)):null,models};
+ return pk;}
+async function exportPack(){toast('Preparo il pacchetto…');const pk=await buildPack();
  const txt=JSON.stringify(pk),d=new Date(),nm='GT_Racing_contenuti_'+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'.json';
  if(DLNS){DLNS.save({filename:nm,data:new TextEncoder().encode(txt)}).then(()=>toast('Pacchetto salvato nella cartella Download: '+nm)).catch(e=>{if(e&&e.code==='declined')return;toast(e&&e.code==='rate_limited'?'Aspetta un attimo e riprova':'Salvataggio non riuscito');});return;}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=nm;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);
@@ -4245,6 +4251,26 @@ async function applyPack(pk,builtin){if(!pk||pk.format!=='gt-racing-pack')throw 
  for(const k in pk.trOv||{}){if(!TRACKS[k]||(builtin&&save.trOv&&save.trOv[k]))continue;save.trOv=save.trOv||{};if(!builtin)save.trOv[k]=pk.trOv[k];try{if(builtin){Object.assign(TRACKS[k],pk.trOv[k]);TRACKS[k].ver=(TRACKS[k].ver||0)+1;delete TRD[k];}else trApplyOv(k);}catch(e){}nt++;}
  if(!builtin)persist();PACKS.push({name:pk.name||'pacchetto',builtin:!!builtin,nm,nc,nt});if(world)world.key=null;
  return [nc&&nc+' auto',nt&&nt+' piste',nm&&nm+' modelli 3D'].filter(Boolean).join(', ')||'niente di nuovo';}
+/* ================= SALVATAGGIO ONLINE (repository GitHub tramite il sito Cloudflare)
+ «Salva online» manda tutti i contenuti (auto, regolazioni, piste, modelli 3D) a /api/salva del sito: la funzione Cloudflare
+ (functions/api/salva.js) li scrive nel repository in gioco/content/salvataggio.json. Cloudflare ripubblica il sito (~1 minuto)
+ e ogni PC che apre il gioco li carica: se la versione online è più nuova dell'ultima vista, entra nel salvataggio del browser. */
+const SITE='https://gt-racing.pages.dev';
+function siteUrl(p){return(/^https?:$/.test(location.protocol)&&/gt-racing/.test(location.host))?p:SITE+'/'+p;}
+let CLOUD={busy:false,msg:''};
+function packSig(pk){return JSON.stringify([pk.cars,pk.carCfg,pk.tracks,pk.trOv,pk.std,(pk.models||[]).map(m=>m.id+':'+m.data.length)]);}
+async function loadCloud(){try{const r=await fetch(siteUrl('content/salvataggio.json')+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const pk=JSON.parse(await r.text());
+ if(!pk||pk.format!=='gt-racing-pack'||!pk.rev)return;CLOUD.rev=pk.rev;CLOUD.when=pk.saved||pk.created;if(save.cloudRev&&pk.rev<=save.cloudRev)return;
+ const n=await applyPack(pk,false);save.cloudRev=pk.rev;save.cloudSig=packSig(pk);persist();toast('Contenuti online aggiornati: '+n);}catch(e){}}
+async function cloudSave(auto){if(CLOUD.busy)return;const pw=save.cloudPw;if(!pw){if(!auto)toast('Scrivi prima la password per il salvataggio online');return;}
+ CLOUD.busy=true;if(!auto)toast('Salvo online…');try{const pk=await buildPack();const sig=packSig(pk);if(auto&&sig===save.cloudSig){CLOUD.busy=false;return;}
+  pk.name='Salvataggio online';const r=await fetch(siteUrl('api/salva'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pw,pack:pk})});
+  let j={};try{j=await r.json();}catch(e){}
+  if(r.ok&&j.ok){save.cloudRev=j.rev;save.cloudSig=sig;persist();CLOUD.msg='Salvato online alle '+new Date().toLocaleTimeString().slice(0,5)+' · fra circa un minuto è su tutti i PC';toast('☁ Salvato online: fra circa un minuto lo trovi su tutti i PC');}
+  else{CLOUD.msg=j.error||('Errore '+r.status);if(r.status===401){save.cloudPw='';persist();}toast('Salvataggio online non riuscito: '+CLOUD.msg);}
+ }catch(e){CLOUD.msg='Sito non raggiungibile ('+(e&&e.message||'rete')+')';toast('Salvataggio online non riuscito: '+CLOUD.msg);}
+ CLOUD.busy=false;if(document.querySelector('#cloudBox'))renderContent();}
+function cloudAuto(){if(save.cloudPw&&save.opts.cloudAuto!==false)setTimeout(()=>cloudSave(true),300);}
 // moduli inclusi nel gioco: content/manifest.json → {packs:['content/packs/….json',…]}
 async function loadContentPacks(){try{const mt=await getText('content/manifest.json');if(!mt)return;const mf=JSON.parse(mt);for(const u of mf.packs||[]){try{const t=await getText(u);if(t)await applyPack(JSON.parse(t),true);}catch(e){console.info('modulo non caricato',u,e&&e.message);}}}catch(e){}}
 function renderContent(){const nm=Object.keys(MODELS).filter(k=>!MODELS[k].builtin).length,nc=(save.custom||[]).length,nt=save.tracks.length,no=Object.keys(save.trOv||{}).length;
@@ -4254,6 +4280,12 @@ function renderContent(){const nm=Object.keys(MODELS).filter(k=>!MODELS[k].built
  <div class="card"><b>I tuoi contenuti in questo browser</b><div class="mu" style="margin-top:6px">${nc} auto nuove · ${Object.keys(save.carCfg||{}).length} auto con regolazioni · ${nt} piste tue · ${no} piste di serie modificate · ${nm} modelli 3D caricati</div>
   <div class="bar" style="margin-top:10px"><button class="pri" data-a="cexp">💾 Salva tutto in un file</button><button data-a="cimp">📂 Carica un pacchetto</button></div>
   <p class="mu" style="font-size:14px;margin-top:8px">Il file contiene tutto: auto, regolazioni, piste, modifiche alle piste di serie e i modelli 3D (anche quelli usati come oggetti nelle piste). Caricandolo su un altro dispositivo ritrovi tutto. <b>Mandalo a Claude</b> e diventa un modulo fisso del gioco, per tutti.</p></div>
+ <div class="card" id="cloudBox"><b>☁ Salvataggio online</b> <span class="mu">· nel repository GitHub, per tutti i PC</span>
+  <p class="mu" style="font-size:14px;margin:6px 0">Auto, regolazioni, piste e modelli 3D vanno nel gioco online: aprendo il sito da qualsiasi PC li ritrovi. ${CLOUD.rev?'Ultimo salvataggio online: '+esc(new Date(CLOUD.when||CLOUD.rev).toLocaleString().slice(0,17)):'Nessun salvataggio online ancora.'}</p>
+  ${save.cloudPw?`<div class="bar"><button class="pri" data-a="csave"${CLOUD.busy?' disabled':''}>${CLOUD.busy?'Salvo…':'☁ Salva online adesso'}</button><button data-a="cpwoff">Dimentica password</button></div>
+  <div class="tog" style="margin-top:6px"><span>Salva online da solo quando esci dagli editor</span><div class="opts"><button class="${save.opts.cloudAuto!==false?'on':''}" data-a="cauto" data-v="1">Sì</button><button class="${save.opts.cloudAuto===false?'on':''}" data-a="cauto" data-v="0">No</button></div></div>`
+  :`<div class="bar"><input id="cloudPw" type="password" placeholder="Password salvataggio" style="flex:1;min-width:160px;padding:10px;border-radius:8px;border:1px solid #444;background:#15181d;color:#fff;font-size:16px"><button class="pri" data-a="cpw">Entra e salva</button></div>`}
+  ${CLOUD.msg?`<p class="mu" style="font-size:14px;margin-top:6px">${esc(CLOUD.msg)}</p>`:''}</div>
  <h3>Moduli inclusi nel gioco</h3>${mods.length?mods.map(p=>`<div class="card"><b>${esc(p.name)}</b><span class="mu"> · ${[p.nc&&p.nc+' auto',p.nt&&p.nt+' piste',p.nm&&p.nm+' modelli 3D'].filter(Boolean).join(', ')||'regolazioni'}</span></div>`).join(''):'<p class="mu">Nessun modulo aggiuntivo per ora.</p>'}`);}
 function regCustom(c){const src=CARS.find(x=>x.id===c.base)||CARS.find(x=>x.id===BASE_CARS[0]);if(!src||CAR[c.id])return;
  const sp=JSON.parse(JSON.stringify(src));Object.assign(sp,JSON.parse(JSON.stringify(ORIG[src.id])));sp.id=c.id;sp.n=c.n;sp.custom=true;calcPower(sp);
@@ -4290,7 +4322,7 @@ function openTED(tk){
  const was3=TED.v3;if(TED.v3)ted3Off();TED.on=true;TED.d=JSON.parse(JSON.stringify(tk));TED.d.objs=TED.d.objs||[];TED.mode='punti';TED.sel=null;TED.prop=TED.prop||'albero';TED.dirty=false;
  document.body.classList.add('edmode');ted.hidden=false;$('#hud').hidden=true;if(S)S.paused=true;tedResize();tedFit();tedCheck();if(was3&&TED.d.pts.length>=4)ted3On();renderTED();
 }
-function closeTED(){edTop.hidden=true;if(TED.v3)ted3Off();TED.v3=false;delete TRACKS['u__ed'];delete TRD['u__ed'];TED.on=false;document.body.classList.remove('edmode');ted.hidden=true;backToMenu();renderTracks();}
+function closeTED(){setTimeout(cloudAuto,200);edTop.hidden=true;if(TED.v3)ted3Off();TED.v3=false;delete TRACKS['u__ed'];delete TRD['u__ed'];TED.on=false;document.body.classList.remove('edmode');ted.hidden=true;backToMenu();renderTracks();}
 function tedResize(){const r=ted.getBoundingClientRect(),dp=Math.min(2,devicePixelRatio||1);ted.width=Math.max(10,r.width*dp);ted.height=Math.max(10,r.height*dp);TED.dp=dp;}
 addEventListener('resize',()=>{if(TED.on)tedResize();});
 function tedFit(){const p=TED.d.pts;let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const q of p){a=Math.min(a,q[0]);b=Math.max(b,q[0]);c=Math.min(c,q[1]);d=Math.max(d,q[1]);}
@@ -4577,7 +4609,7 @@ function frame(now){
 try{setCine(!!save.opts.hdr);}catch(e){}
 try{startDemo();}catch(err){__showErr('demo: '+(err&&err.stack||err).toString().slice(0,300));}
 try{renderHome();}catch(err){__showErr('menu: '+(err&&err.stack||err).toString().slice(0,300));}
-loadModels().then(loadBuiltin).then(loadContentPacks).then(()=>{{const rc=(QS0.get('room')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(rc.length===5&&netOn()){mpOpen(rc);return;}}if(!S&&!ED.on&&!TED.on&&!P.hidden&&document.querySelector('#panel .menu'))renderHome();if(ED.on){edRebuild();renderCarEd();}else if(S&&S.mode==='demo')startDemo();});
+loadModels().then(loadBuiltin).then(loadContentPacks).then(loadCloud).then(()=>{{const rc=(QS0.get('room')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(rc.length===5&&netOn()){mpOpen(rc);return;}}if(!S&&!ED.on&&!TED.on&&!P.hidden&&document.querySelector('#panel .menu'))renderHome();if(ED.on){edRebuild();renderCarEd();}else if(S&&S.mode==='demo')startDemo();});
 requestAnimationFrame(frame);
 }
 </script>
