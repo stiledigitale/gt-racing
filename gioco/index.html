@@ -2540,7 +2540,7 @@ function drafting(dt){const cars=S.cars,t=S.tr,N=t.N;
 }
 /* ---- pista viva: sporco sulle gomme, gommatura della traiettoria, palline di gomma (marbles) ---- */
 const MBN=700,mbP=new Float32Array(MBN*2),mbV=new Float32Array(MBN*2),mbOn=new Uint8Array(MBN);let mbI=0,mbGrid=new Map();
-const mbMesh=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.055,0),new THREE.MeshLambertMaterial({color:0x2c2c2f,transparent:true,opacity:.6,depthWrite:false}),MBN);mbMesh.count=0;mbMesh.frustumCulled=false;scene.add(mbMesh);
+const mbMesh=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.026,0),new THREE.MeshLambertMaterial({color:0x2c2c2f,transparent:true,opacity:.6,depthWrite:false}),MBN);mbMesh.count=0;mbMesh.frustumCulled=false;scene.add(mbMesh);
 const DTN=420,dtP=new Float32Array(DTN*3),dtL=new Float32Array(DTN);let dtI=0;
 const dtMesh=new THREE.InstancedMesh(new THREE.CircleGeometry(.5,7).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x7a6040,transparent:true,opacity:.55,depthWrite:false}),DTN);dtMesh.count=DTN;dtMesh.frustumCulled=false;dtMesh.renderOrder=2;scene.add(dtMesh);
 {const m=new THREE.Matrix4().makeScale(0,0,0);for(let k=0;k<DTN;k++)dtMesh.setMatrixAt(k,m);}
@@ -2566,7 +2566,7 @@ function trackLife(dt){const t=S.tr;if(t.gravel||t.d.city)return;if(!t.rub)rubIn
  for(const c of S.cars){const v=Math.hypot(c.vx,c.vy);if(v<2)continue;const ch=Math.cos(c.h),sh=Math.sin(c.h),wx=c.vx*ch-c.vy*sh,wz=c.vx*sh+c.vy*ch;
   for(let gx=-1;gx<=1;gx++)for(let gz=-1;gz<=1;gz++){const b=mbGrid.get((((c.x/4)|0)+gx)*7919+(((c.z/4)|0)+gz));if(!b)continue;
    for(const k of b){const dx=mbP[k*2]-c.x,dz=mbP[k*2+1]-c.z,al=dx*ch+dz*sh,lt=-dx*sh+dz*ch;if(Math.abs(al)<c.s.len*.55&&Math.abs(lt)<c.s.wid*.6){mbV[k*2]=wx*rnd(.4,.9)+(-sh)*Math.sign(lt||1)*rnd(2,5);mbV[k*2+1]=wz*rnd(.4,.9)+ch*Math.sign(lt||1)*rnd(2,5);}}}}
- for(let k=0;k<MBN;k++){if(!mbOn[k])continue;_m.makeTranslation(mbP[k*2],.07,mbP[k*2+1]);mbMesh.setMatrixAt(n++,_m);}
+ for(let k=0;k<MBN;k++){if(!mbOn[k])continue;_m.makeTranslation(mbP[k*2],.045+GH(mbP[k*2],mbP[k*2+1]),mbP[k*2+1]);mbMesh.setMatrixAt(n++,_m);}
  mbMesh.count=n;mbMesh.instanceMatrix.needsUpdate=true;
  // terra lasciata dalle gomme sporche: svanisce piano piano
  const _s=trackLife.s||(trackLife.s=new THREE.Matrix4());
@@ -3329,7 +3329,7 @@ function replayTick(dt){const R=S.rp,fr=REC.fr;if(!R)return;
  const lapEl=$('#tvInfo');if(lapEl){const tt=R.t-REC.ts[0],m=Math.floor(tt/60),s=(tt%60).toFixed(1).padStart(4,'0');lapEl.textContent=(slow<1?'🐢 ':'')+m+':'+s;}}
 function updVisual(dt){updConfetti(dt);updFlags();if(S&&S.show&&S.show.length&&S.phase!=='count')gridShow(dt);
  updSparks(dt);updWake(dt);updCrowd(dt);updTyres(dt);updHay(dt);updBreak(dt);updPhoto(dt);updRallyFx(dt);updPace();rallyBarPos();updDebris(dt);updRain(dt);
- for(const c of S.cars){exhSmoke(c,dt);if(c.pop){c.pop=0;if(dt>0)backfire(c);}const g=c.me.g;g.position.set(c.x,(c.yy||0)+(c.bz||0),c.z);g.rotation.set(c.tl||0,-c.h,c.tp||0,'YZX');
+ for(const c of S.cars){exhSmoke(c,dt);if(c.pop){c.pop=0;if(dt>0)backfire(c);}const g=c.me.g;g.position.set(c.x,(c.yy||0)+(c.bz||0)-.045,c.z);g.rotation.set(c.tl||0,-c.h,c.tp||0,'YZX');
   pitCrew(c,dt);
   if(dt>0&&c.dz&&c.dz.mot>.35&&Math.random()<(c.dz.mot-.3)*.5){const fx=c.x+Math.cos(c.h)*c.s.len*.38,fz=c.z+Math.sin(c.h)*c.s.len*.38;puff(fx,fz,c.vx*Math.cos(c.h)*.3,c.vx*Math.sin(c.h)*.3,c.dz.mot>.6?0x3a3a3c:0x8a8a8c);}
   const sz=c.sz||[0,0,0,0],zF=(sz[0]+sz[1])/2,zR=(sz[2]+sz[3])/2,zL=(sz[0]+sz[2])/2,zRt=(sz[1]+sz[3])/2;
