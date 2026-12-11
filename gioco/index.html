@@ -2837,7 +2837,7 @@ function updWake(dt){wakeT+=dt*1.4;
   const w=c.wake,tr=w.tr,ch=Math.cos(c.h),sh=Math.sin(c.h),rx=c.x-ch*c.s.len*.5,rz=c.z-sh*c.s.len*.5;
   // storia della traiettoria (un punto ogni metro circa)
   // auto spostata di colpo (ripartenza, rientro in pista, box): la scia vecchia non va collegata alla nuova posizione
-  if(tr.length&&Math.hypot(tr[0][0]-rx,tr[0][1]-rz)>6){tr.length=0;w.a=0;}
+  if(tr.length&&(Math.hypot(tr[0][0]-rx,tr[0][1]-rz)>6||((rx-tr[0][0])*ch+(rz-tr[0][1])*sh)<-.3)){tr.length=0;w.a=0;}
   if(!tr.length||Math.hypot(tr[0][0]-rx,tr[0][1]-rz)>1.05){tr.unshift([rx,rz,GH(rx,rz)]);if(tr.length>WKM)tr.pop();}
   const tg=Math.min(1,Math.max((c.wk||0)*1.4,c.wv||0));w.a+=(tg-w.a)*Math.min(1,dt*(tg>w.a?5:1.6));
   w.me.visible=w.a>.02&&tr.length>3;if(!w.me.visible)continue;
@@ -3217,11 +3217,12 @@ function followCam0(camObj,st,c,dt){
  camObj.position.set(st.camP.x+bx,st.camZ,st.camP.z+bz);camObj.up.set(up[0],up[1],up[2]);camObj.lookAt(st.camP.x,0,st.camP.z);
 }
 // ===== REPLAY con telecamere a bordo pista, come in TV =====
-let REC=null;const RECHZ=30,RF=8;
+let REC=null;const RECHZ=30,RF=13; // x,z,h,sterzo,freno,v,box,quota, slittamento 4 ruote, fondo, acc. long., acc. lat., sospensione
 function recTick(dt){if(!S||(S.mode!=='race'&&S.mode!=='rally')||S.phase==='count')return;
  if(!S.rec){S.rec={t:0,acc:1,fr:[],ts:[],ev:[],n:S.cars.length,cfg:{track:S.track,weather:S.weather,forecast:S.forecast,entries:S.entries.map(e=>({car:e.car,ai:e.ai,col:e.col,num:e.num,name:e.name,setup:e.setup}))}};REC=S.rec;}
  const R=S.rec;R.t+=dt;R.acc+=dt;if(R.acc<1/RECHZ)return;R.acc=Math.min(R.acc-1/RECHZ,1/RECHZ);if(R.fr.length>RECHZ*60*25)return;
- const a=new Float32Array(S.cars.length*RF);S.cars.forEach((c,i)=>{a.set([c.x,c.z,c.h,c.steer,c.brk,Math.hypot(c.vx,c.vy),c.pit&&c.pit.st==='work'?1:c.pit&&c.pit.st==='penstop'?2:0,c.yy||0],i*RF);});R.fr.push(a);R.ts.push(R.t);
+ const a=new Float32Array(S.cars.length*RF);S.cars.forEach((c,i)=>{let rq=0,sm=c.sfc||0;for(let w=0;w<4;w++){rq=rq*64+Math.min(63,Math.round((c.rho&&c.rho[w]||0)*10));if(c.sk&&c.sk[w]==='grass')sm|=4<<w;}
+  a.set([c.x,c.z,c.h,c.steer,c.brk,Math.hypot(c.vx,c.vy),c.pit&&c.pit.st==='work'?1:c.pit&&c.pit.st==='penstop'?2:0,c.yy||0,rq,sm,c.ax||0,c.ay||0,c.bz||0],i*RF);});R.fr.push(a);R.ts.push(R.t);
  // azioni salienti: sorpassi e contatti
  const ord=order(),pos=ord.map(c=>S.cars.indexOf(c));if(R.lastPos){pos.forEach((ci,k)=>{const pk=R.lastPos.indexOf(ci);if(pk>k&&R.t-(R.lastEv||-9)>2.5&&S.phase==='run'){R.ev.push({t:R.t,c:ci,o:pos[k+1],k:'sorpasso',p:k+1});R.lastEv=R.t;}});}R.lastPos=pos;
  S.cars.forEach((c,i)=>{const w=!!(c.pit&&c.pit.st==='work');if(w&&!c.recPit)R.ev.push({t:R.t,c:i,k:'box'});c.recPit=w;if(c.fin!=null&&!c.recFin){c.recFin=true;R.ev.push({t:R.t,c:i,k:'arrivo',p:ord.indexOf(c)+1});}});
@@ -3311,7 +3312,11 @@ function replayTick(dt){const R=S.rp,fr=REC.fr;if(!R)return;
  const step=dt*R.sp*slow;if(R.play)R.t+=step;const max=REC.ts[REC.ts.length-1];if(R.t>max){R.t=max;R.play=false;tvBarUpd();}
  const[i0,i1,u]=recIdx(R.t),A=fr[i0],B=fr[i1];
  S.cars.forEach((c,k)=>{const o=k*RF;let dh=B[o+2]-A[o+2];dh=Math.atan2(Math.sin(dh),Math.cos(dh));c.x=A[o]+(B[o]-A[o])*u;c.z=A[o+1]+(B[o+1]-A[o+1])*u;c.h=A[o+2]+dh*u;c.steer=A[o+3]+(B[o+3]-A[o+3])*u;c.brk=A[o+4];const v=A[o+5]+(B[o+5]-A[o+5])*u;c.vx=v;c.vy=0;
-  c.si=nearest(S.tr,c.x,c.z,c.si,40);if(R.play)for(let w=0;w<4;w++)c.spin[w]=(c.spin[w]||0)+v/c.R*step;c.ax=0;c.ay=0;{const s=c.s,fd=s.fd*(c.su?c.su.fd:1);if(v>1){let g=s.gears.length;for(let q=0;q<s.gears.length;q++){if(v/c.R*s.gears[q]*fd*9.55<s.red*.9){g=q+1;break;}}c.gear=g;c.rpm=v/c.R*s.gears[g-1]*fd*9.55;}else{c.gear=1;c.rpm=s.idle;}c.thr=.5;c.cut=1;}const ps=A[o+6];c.pit=ps?{st:ps===1?'work':'penstop'}:null;if(REL){const gy=GH(c.x,c.z),ry=A[o+7]+(B[o+7]-A[o+7])*u,fly=Math.min(A[o+7]-GH(A[o],A[o+1]),B[o+7]-GH(B[o],B[o+1]))>.25;c.yy=fly?Math.max(ry,gy):gy;c.air=fly?1:0;c.bz=0;relPose(c,R.play?step:0);}});
+  c.si=nearest(S.tr,c.x,c.z,c.si,40);if(R.play)for(let w=0;w<4;w++)c.spin[w]=(c.spin[w]||0)+v/c.R*step;
+  // assetto e gomme come in gara: accelerazioni (beccheggio in frenata/accelerazione, rollio in curva), slittamento delle ruote (segni sull'asfalto), fondo
+  {const t=S.tr,j=c.si;c.cd=(c.x-t.px[j])*t.nx[j]+(c.z-t.pz[j])*t.nz[j];let rq=A[o+8],sm=A[o+9]|0;c.sfc=sm&3;for(let w=3;w>=0;w--){c.rho[w]=(rq%64)/10;rq=Math.floor(rq/64);c.sk[w]=(sm>>(w+2))&1?'grass':'road';}
+   const ax=A[o+10]+(B[o+10]-A[o+10])*u,ay=A[o+11]+(B[o+11]-A[o+11])*u;c.ax+=((ax||0)-(c.ax||0))*Math.min(1,step*12||1);c.ay+=((ay||0)-(c.ay||0))*Math.min(1,step*12||1);}{const s=c.s,fd=s.fd*(c.su?c.su.fd:1);if(v>1){let g=s.gears.length;for(let q=0;q<s.gears.length;q++){if(v/c.R*s.gears[q]*fd*9.55<s.red*.9){g=q+1;break;}}c.gear=g;c.rpm=v/c.R*s.gears[g-1]*fd*9.55;}else{c.gear=1;c.rpm=s.idle;}c.thr=.5;c.cut=1;}const ps=A[o+6];c.pit=ps?{st:ps===1?'work':'penstop'}:null;if(REL){const gy=GH(c.x,c.z),ry=A[o+7]+(B[o+7]-A[o+7])*u,fly=Math.min(A[o+7]-GH(A[o],A[o+1]),B[o+7]-GH(B[o],B[o+1]))>.25;const oA=A[o+7]-GH(A[o],A[o+1]),oB=B[o+7]-GH(B[o],B[o+1]),off=fly?0:clamp(oA+(oB-oA)*u,-.15,.15);c.yy=fly?Math.max(ry,gy):gy+off;c.air=fly?1:0;c.bz=A[o+12]+(B[o+12]-A[o+12])*u||0;relPose(c,R.play?step:0);}});
+ if(R.play&&step>0)drafting(step);else for(const c of S.cars){c.wk=0;c.wv=0;}
  updVisual(R.play?step:0);
  const c=S.cars[R.focus]||S.cars[0];tvDirect(cam,c,dt,R);
  // SUONI NEL REPLAY: motore ricostruito da velocità e accelerazione registrate, urti e folla agli eventi
