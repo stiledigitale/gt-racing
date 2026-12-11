@@ -49,7 +49,7 @@ button.pri{background:var(--red);border-color:var(--red);color:#fff}button:disab
 /* telefono in orizzontale: note sotto la minimappa a destra, barra e intermedio piccoli sotto il tachimetro in alto, niente al centro dello schermo */
 @media (orientation:landscape) and (max-height:520px){
  #pace{left:auto;right:8px;top:calc(8px + 100px);transform:none;gap:5px;flex-direction:row-reverse}#pace img{width:38px;height:38px}#pace .pn.big img{width:50px;height:50px}#pace .nt{font-size:7px;padding:2px 3px}#pace .dm{font-size:9px}
- #rbar{top:80px;bottom:auto;width:30vw;height:6px;gap:2px}#rbar em{top:-3px;height:12px;width:3px}
+ #rbar{top:2px;bottom:auto;width:28vw;height:5px;gap:2px;left:auto;right:calc(50% + 120px);transform:none}#split{display:none!important}#rbar em{top:-3px;height:12px;width:3px}
  #split{top:92px;min-width:0;padding:2px 10px;flex-direction:row;gap:8px;align-items:baseline;background:rgba(10,12,16,.7)}#split small{font-size:9px}#split b{font-size:15px}#split i{font-size:13px}}
 </style>
 </head>
@@ -2938,6 +2938,7 @@ function splitEnd(c,total,valid){if(!S||c!==S.player||S.mode==='demo'||S.mode===
   if(valid&&(!ref||total<ref[P.length])){save.splits[splitKey()]=c.spT.concat(total);persist();}}
  splitReset(c);rallyBar();}
 function splitShow(k,n,tm,rv,fin){const el=$('#split');if(!el)return;const d=rv!=null?tm-rv:null,cl=d==null||Math.abs(d)<.005?'':d<0?'meglio':'peggio';
+ S.splitMsg={txt:(fin?(S.tr.open?'Arrivo ':'Giro '):'Int. '+k+'/'+(n-1)+' ')+fmtT(tm)+(d!=null?'  '+(d<0?'−':'+')+Math.abs(d).toFixed(2):''),col:cl==='meglio'?'#4fe07a':cl==='peggio'?'#ff6b62':'#ddd',until:performance.now()+(fin?4000:3000)};
  el.className=cl;el.innerHTML=`<small>${fin?(S.tr.open?'Arrivo':'Giro'):'Intermedio '+k+' / '+(n-1)}</small><b>${fmtT(tm)}</b>${d!=null?`<i>${d<0?'−':'+'}${Math.abs(d).toFixed(2)}</i>`:'<i>primo riferimento</i>'}`;
  el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>{el.hidden=true;},fin?4000:3000);}
 // barra lunga della prova speciale: un pezzo per settore, colorato verde/rosso rispetto al tuo migliore
@@ -3404,7 +3405,8 @@ function hud(){mvhUpd();
  if(S.mode==='test')cur=S.test.type==='brake'?(S.phase==='count'?0:S.t):(S.tt0!=null?S.t-S.tt0:null);
  $('#tCur').textContent=fmtT(cur)+(c.valid||S.mode==='test'?'':' ✕');$('#tBest').textContent=fmtT(c.best);$('#tLast').textContent=fmtT(c.last);
  const dl=$('#hDelta');
- if(S.mode==='race'&&pos>1&&S.phase==='run'){const a=ord[pos-2];const gap=(progress(a)-progress(c))/Math.max(v,10);dl.textContent='Davanti: '+a.name+' +'+gap.toFixed(1)+'s';dl.style.color='#ccc';dl.style.fontSize='16px';}else dl.textContent='';
+ if(S.splitMsg&&performance.now()<S.splitMsg.until&&matchMedia('(orientation:landscape) and (max-height:520px)').matches){dl.textContent=S.splitMsg.txt;dl.style.color=S.splitMsg.col;dl.style.fontSize='22px';}
+ else if(S.mode==='race'&&pos>1&&S.phase==='run'){const a=ord[pos-2];const gap=(progress(a)-progress(c))/Math.max(v,10);dl.textContent='Davanti: '+a.name+' +'+gap.toFixed(1)+'s';dl.style.color='#ccc';dl.style.fontSize='16px';}else dl.textContent='';
  // semaforo curva: confronta la velocità con quella giusta per la prossima curva
  const cvEl=$('#curve');
  if(save.opts.csig&&S.phase!=='count'&&!$('#lights').children.length){const vc=c.vc||(c.vc=cornerProfile(t,c.s,c.su,1));
