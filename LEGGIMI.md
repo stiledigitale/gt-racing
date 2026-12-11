@@ -30,11 +30,10 @@ Ogni modifica caricata su GitHub (`main`) va online da sola con Cloudflare in ci
 - Formato: `{format:'gt-racing-pack', v:1, name, cars, carCfg, tracks, trOv, models}` (modelli in base64).
 
 ## Salvataggio online (auto, piste, modelli 3D su tutti i PC)
-- Nel gioco: menu → **📦 Contenuti** → **☁ Salvataggio online**: password, poi «Salva online adesso». Con «Salva online da solo» parte anche all'uscita dagli editor.
-- Il gioco manda tutto a `/api/salva` del sito; la funzione `functions/api/salva.js` (Cloudflare Pages) lo scrive nel repository in `gioco/content/salvataggio.json`. Cloudflare ripubblica (~1 minuto) e ogni PC che apre il gioco carica la versione più nuova.
-- Su Cloudflare (progetto Pages gt-racing → Settings → Variables and Secrets, tipo Secret): `GITHUB_TOKEN` (token GitHub fine-grained, solo repository gt-racing, Contents: Read and write) e `SALVA_PASSWORD`.
-- Vince l'ultimo salvataggio; le cancellazioni non si propagano (un'auto tolta su un PC resta sugli altri).
-
+- **Sito e app desktop = solo gioco**: niente Editor auto, Editor piste né Contenuti (`PUBLIC` nel codice). Gli editor ci sono solo nel gioco aperto in Claude (artefatto).
+- Nel gioco di Claude: **📦 Contenuti → ☁ Salva per il sito** (o da solo all'uscita dagli editor) scrive tutto nel database dell'artefatto: documento `contenuti/dati` + un documento `contenuti/m_<id>` per ogni modello 3D.
+- Poi si scrive a Claude **«pubblica»**: Claude legge il database, scrive `gioco/content/salvataggio.json` nel repository e aggiorna l'artefatto. Cloudflare ripubblica (~1 minuto) e ogni PC che apre il sito carica la versione più nuova.
+- Rimane anche la funzione `functions/api/salva.js` (protetta da `SALVA_PASSWORD`, token `GITHUB_TOKEN` su Cloudflare), oggi non usata dal gioco. Token scaduto: github.com/settings/personal-access-tokens → Regenerate → incollarlo in Cloudflare al posto del vecchio.
 ## Classifiche online (Supabase)
 - Indirizzo e chiave **publishable** sono in `gioco/index.html` (`GTR`): pubblici per natura. Mai mettere la secret key nel gioco.
 - Tabelle chiuse (RLS senza policy): il gioco usa solo `gtr_new_player`, `gtr_set_name`, `gtr_submit_time`, `gtr_leaderboard`. La chiave del giocatore resta solo sul suo dispositivo.
