@@ -39,6 +39,13 @@ button.pri{background:var(--red);border-color:var(--red);color:#fff}button:disab
 #ui .lbc{flex:none;width:30px;height:30px;border-radius:7px;display:grid;place-items:center;font:800 14px Barlow;color:#fff;background:#2b2f36;text-shadow:0 1px 2px #000}
 #ui .lbn{display:flex;flex-direction:column;min-width:0;flex:1}#ui .lbn small{color:#9aa1ab}#ui .lbr{font-size:13px;white-space:nowrap}
 .dots i{animation:dt 1.2s infinite;font-style:normal}.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}@keyframes dt{0%,60%,100%{opacity:.2}30%{opacity:1}}
+#split{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 118px);transform:translateX(-50%);z-index:6;pointer-events:none;background:rgba(10,12,16,.82);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:6px 14px;display:flex;flex-direction:column;align-items:center;font-family:Barlow,system-ui,sans-serif;color:#fff;min-width:150px}
+#split small{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#aab}#split b{font:800 24px 'Barlow Condensed',Barlow,sans-serif}#split i{font-style:normal;font:800 17px 'Barlow Condensed',Barlow,sans-serif;color:#ddd}
+#split.meglio{border-color:#2fbf5a;box-shadow:0 0 0 2px rgba(47,191,90,.35)}#split.meglio i{color:#4fe07a}#split.peggio{border-color:#e23a35;box-shadow:0 0 0 2px rgba(226,58,53,.35)}#split.peggio i{color:#ff6b62}
+#rbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 66px);width:min(560px,62vw);height:10px;display:flex;gap:3px;z-index:6;pointer-events:none}
+#rbar span{flex:1;background:rgba(255,255,255,.22);border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.5)}#rbar span.fatto{background:#e9e9ee}#rbar span.meglio{background:#2fbf5a}#rbar span.peggio{background:#e23a35}
+#rbar em{position:absolute;top:-5px;width:4px;height:20px;margin-left:-2px;background:#ffd21f;border-radius:2px;box-shadow:0 0 6px #ffd21f}
+@media (max-width:700px){#split{top:calc(max(4px,env(safe-area-inset-top)) + 84px);min-width:120px;padding:4px 10px}#split b{font-size:19px}#rbar{bottom:calc(env(safe-area-inset-bottom) + 150px);width:70vw;height:8px}}
 </style>
 </head>
 <body>
@@ -294,7 +301,7 @@ body.nohud #hud>*:not(#bPause):not(#bHud):not(#lights){visibility:hidden}
  #hbI{display:none}#hMsg{font-size:24px}#hRadio{bottom:calc(min(84px,21vw) + 170px);font-size:12px}}
 </style>
 <div id="hud" hidden>
-<div id="pace"></div>
+<div id="pace"></div><div id="rbar" hidden></div><div id="split" hidden></div>
  <div class="hb" id="hTL"><div id="hPos"></div><div id="hLap"></div>
   <div class="tm"><i>Giro</i><span id="tCur"></span><i>Migliore</i><span id="tBest"></span><i>Ultimo</i><span id="tLast"></span></div>
   <div id="hDelta"></div></div>
@@ -2241,6 +2248,7 @@ function startSession(cfg){scClear();
  if(S0&&S0.extra)for(const m of S0.extra){m.parent&&m.parent.remove(m);m.geometry.dispose();}
  // ogni partenza comincia con la telecamera 3/4 (poi si cambia con Z o col tasto visuale)
  if(cfg.mode!=='demo'&&cfg.mode!=='replay'&&!cfg.mp){save.opts.zoom=3;}
+ setTimeout(()=>{if(S&&S.player){splitReset(S.player);rallyBar();}},0);
  S=Object.assign({notes:cfg.mode==='rally'?paceNotes(t):null,extra:[],tr:t,cars,player:cars.find(c=>!c.ai)||(cfg.cpuOnly?cars[0]:null),t:0,phase:'run',countT:0,paused:false,msgT:0,camH:null,endT:0,camI:0,camSw:0},cfg);
  S0=S;
  if(cfg.mp){const hs=cars.filter(c=>!c.ai);if(hs.length>1)S.views=hs.map(c=>({c,cam:new THREE.PerspectiveCamera(42,1,1,3200),camH:null,camZ:null,camP:null}));}
@@ -2271,6 +2279,7 @@ let toastT=null;function toast(t){const el=$('#toast');el.textContent=t;el.hidde
 function flash(t,d,sz){$('#hMsg').textContent=t;$('#hMsg').style.fontSize=(sz||44)+'px';S&&(S.msgT=d||1.5);}
 function onCross(c){
  c.cross++;aiPitDecide(c);if(c===S.player&&S.mode==='race'&&S.laps&&c.cross===S.laps)radio('Ultimo giro, porta a casa la macchina',1);if(c===S.player&&S.mode==='race'&&S.laps&&c.cross===S.laps+1){radio('Bandiera a scacchi, grande gara!',1);AU.cBoost=1;}if(c.fuel0!=null&&c.fuel0>c.fuel)c.lapFuel=c.fuel0-c.fuel;c.fuel0=c.fuel;
+ if(c.lapT0!=null&&c===S.player)splitEnd(c,S.t-c.lapT0,c.valid);else if(c===S.player)splitReset(c);
  if(c.lapT0!=null){const lt=S.t-c.lapT0;c.last=lt;if(c.valid&&(c.best==null||lt<c.best)){const wasB=c.best!=null;c.best=lt;if(c===S.player&&S.mode!=='test'&&S.mode!=='demo')netSubmit('lap',lt*1000,c);if(c===S.player&&S.mode!=='test'){flash('Giro '+fmtT(lt),1.8,34);if(wasB)radio('Ottimo giro, è il tuo migliore');}}else if(c===S.player&&!c.valid)flash('Giro non valido',1.6,34);}
  c.lapT0=S.t;c.valid=true;
  if((S.mode==='race'||S.mode==='rally')&&c.cross>S.laps&&c.fin==null&&!c.net){c.fin=S.t;if(c===S.player){mpFinish(c);endRace();}}
@@ -2724,7 +2733,7 @@ function relCar(c,dt){if(!REL||!S.tr.rel){c.yy=0;c.air=0;c.gsx=0;c.gsz=0;c.tp=0;
  if(c.yy==null||c.vgP==null||Math.abs(c.yy-g)>3&&!c.air){c.yy=g;c.yw=vg;c.vgP=vg;c.air=0;c.airT=0;c.tp=0;c.tl=0;c.tpw=0;c.bz=0;c.bzw=0;c.lf=1;}
  if(c.lf==null)c.lf=1;if(c.bz==null){c.bz=0;c.bzw=0;}
  if(!c.air&&dt>0){const need=(vg-c.vgP)/Math.max(dt,1e-3);
-  if(need<-G*1.04&&c.yw>.5){c.air=1;c.airT=0;c.yw=c.vgP*.82;c.bzw+=.25;c.tpw=Math.min(c.tpw||0,.05);} // le sospensioni assorbono parte della rampa
+  const offR=S.tr&&Math.abs(c.cd||0)>S.tr.hw+1;if((offR?(c.needS||0)<-G*1.1&&need<-G*1.1:need<-G*1.04)&&c.yw>.5){c.air=1;c.airT=0;c.yw=Math.min(offR?3.5:7,c.vgP*(offR?.6:.82));c.bzw+=.25;c.tpw=Math.min(c.tpw||0,.05);} // le sospensioni assorbono parte della rampa
   else{c.yy=g;c.yw=vg;c.needS=(c.needS||0)+(need-(c.needS||0))*Math.min(1,dt*6);c.lf+=(clamp(1+c.needS/G,.45,1.5)-c.lf)*Math.min(1,dt*8);}}
  if(c.air){c.airT+=dt;c.yw-=G*dt;c.yy+=c.yw*dt;c.lf=0;
   if(c.yy<=g){const imp=vg-c.yw;c.yy=g;c.air=0;c.yw=vg;c.lf=clamp(1+imp*.06,1,1.7);c.bzw-=Math.min(3.2,imp*.5);
@@ -2753,11 +2762,11 @@ function simulate(dt){
  if(S.rc&&S.rc.sc&&S.rc.sc.k&&S.rc.sc.x!=null)for(let it=0;it<3;it++)for(const c of cars)kinCol(S.rc.sc.k,c);
  const N=S.tr.N;
  if(S.tr.open&&S.phase!=='count')for(const c of cars){if(c.fin==null&&c.si>=S.tr.finI&&c.prevSi<S.tr.finI){
-   if(S.mode==='rally'){c.fin=S.t;c.best=S.t;if(c===S.player){netSubmit('stage',S.t*1000,c);radio('Arrivo! Gran bella prova',1);AU.cBoost=1;endRace();}}
-   else if(S.mode==='free'&&c===S.player){const tt=S.t-(c.stT||0);netSubmit('stage',tt*1000,c);flash('Arrivo · '+fmtT(tt),2.6,36);if(c.best==null||tt<c.best)c.best=tt;c.last=tt;setTimeout(()=>{if(S&&S.player===c&&S.mode==='free'){place(c,S.tr.startI,0,0);c.stT=S.t;c.yy=null;}},3000);}}}
+   if(S.mode==='rally'){c.fin=S.t;c.best=S.t;if(c===S.player){splitEnd(c,S.t,!c.dnf);netSubmit('stage',S.t*1000,c);radio('Arrivo! Gran bella prova',1);AU.cBoost=1;endRace();}}
+   else if(S.mode==='free'&&c===S.player){const tt=S.t-(c.stT||0);splitEnd(c,tt,true);netSubmit('stage',tt*1000,c);flash('Arrivo · '+fmtT(tt),2.6,36);if(c.best==null||tt<c.best)c.best=tt;c.last=tt;setTimeout(()=>{if(S&&S.player===c&&S.mode==='free'){place(c,S.tr.startI,0,0);c.stT=S.t;c.yy=null;}},3000);}}}
  for(const c of cars){const prev=c.prevSi,cur=c.si;let d=cur-prev;if(d<-N/2)d+=N;if(d>N/2)d-=N;if(S.tr.open&&Math.abs(d)>20)d=0;c.trav+=d*S.tr.ds;
   if(S.phase!=='count'&&!S.tr.open){if(prev>N*.75&&cur<N*.25)onCross(c);else if(prev<N*.25&&cur>N*.75)c.cross--;}
-  c.prevSi=cur;if(c.off>=4&&!S.tr.gravel){if(c.valid)trackLimit(c);c.valid=false;}}
+  if(c===S.player)splitTick(c);c.prevSi=cur;if(c.off>=4&&!S.tr.gravel){if(c.valid)trackLimit(c);c.valid=false;}}
  rcUpdate(dt);
  // falsa partenza: si muove prima che si spengano i semafori
  if(S.phase==='count'&&S.mode==='race'&&S.preT<=0&&S.rc)for(const c of cars){if(c.gx!=null&&!c.jumped&&Math.hypot(c.x-c.gx,c.z-c.gz)>.8){c.jumped=true;addPen(c,5,'partenza anticipata');if(c===S.player)flash('FALSA PARTENZA! +5 s di penalità',2.4,34);}}
@@ -2904,6 +2913,35 @@ function updHay(dt){if(!HAY||!S||!S.cars||dt<=0)return;const B=HAY.B,MB=180,t=S.
   haySet(b);dirty=true;}
  if(dirty)HAY.im.instanceMatrix.needsUpdate=true;}
 // fotografi: scattano col flash quando passa un'auto vicina
+/* ================= TEMPI INTERMEDI
+ Ogni pista è divisa in settori (gli stessi della minimappa). Passando un intermedio compare il tempo e la differenza col tuo
+ miglior giro (o miglior prova) su quella pista: verde se stai andando meglio, rosso se peggio. Nel rally una barra lunga mostra
+ tutta la prova con i settori che si colorano. Il riferimento è il miglior tempo personale (salvato); più avanti anche gli avversari. */
+function splitPts(t){if(t.spl)return t.spl;const ns=clamp(Math.round((t.open?(t.finI-t.startI)*t.ds:t.len)/450),3,8),out=[];
+ if(t.open)for(let k=1;k<ns;k++)out.push(t.startI+Math.round(k*(t.finI-t.startI)/ns));else for(let k=1;k<ns;k++)out.push(Math.round(k*t.N/ns));return t.spl=out;}
+function splitKey(){return S.tr.id+'|'+(S.tr.open?'prova':'giro')+'|'+(S.player?S.player.s.id:'');}
+function splitRef(){save.splits=save.splits||{};return save.splits[splitKey()]||null;}
+function splitReset(c){c.spT=[];c.spK=0;}
+function splitT0(c){return S.tr.open?(S.mode==='rally'?0:(c.stT||0)):c.lapT0;}
+function splitTick(c){if(!S||c!==S.player||S.mode==='demo'||S.mode==='replay'||S.phase==='count')return;const t=S.tr,P=splitPts(t);if(c.spT==null)splitReset(c);
+ const t0=splitT0(c);if(t0==null)return;if(c.spK>=P.length)return;const s=P[c.spK],a=c.prevSi,b=c.si;let crossed;
+ if(t.open)crossed=a<s&&b>=s;else{let d=b-a;if(d<-t.N/2)d+=t.N;crossed=d>0&&d<t.N/2&&((s-a+t.N)%t.N)<=d&&((s-a+t.N)%t.N)>0;}
+ if(!crossed)return;const tm=S.t-t0;c.spT[c.spK]=tm;const ref=splitRef(),rv=ref&&ref[c.spK]!=null?ref[c.spK]:null;splitShow(c.spK+1,P.length+1,tm,rv);c.spK++;rallyBar();}
+// fine giro / fine prova: aggiorna il riferimento se è il miglior tempo
+function splitEnd(c,total,valid){if(!S||c!==S.player||S.mode==='demo'||S.mode==='replay')return;const P=splitPts(S.tr),ref=splitRef();
+ if(c.spT&&c.spT.length===P.length){c.spLast=c.spT.concat(total);c.spRef=ref?ref.slice():null;const rv=ref?ref[P.length]:null;splitShow(P.length+1,P.length+1,total,rv,true);
+  if(valid&&(!ref||total<ref[P.length])){save.splits[splitKey()]=c.spT.concat(total);persist();}}
+ splitReset(c);rallyBar();}
+function splitShow(k,n,tm,rv,fin){const el=$('#split');if(!el)return;const d=rv!=null?tm-rv:null,cl=d==null||Math.abs(d)<.005?'':d<0?'meglio':'peggio';
+ el.className=cl;el.innerHTML=`<small>${fin?(S.tr.open?'Arrivo':'Giro'):'Intermedio '+k+' / '+(n-1)}</small><b>${fmtT(tm)}</b>${d!=null?`<i>${d<0?'−':'+'}${Math.abs(d).toFixed(2)}</i>`:'<i>primo riferimento</i>'}`;
+ el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>{el.hidden=true;},fin?4000:3000);}
+// barra lunga della prova speciale: un pezzo per settore, colorato verde/rosso rispetto al tuo migliore
+function rallyBar(){const el=$('#rbar');if(!el)return;const on=S&&S.tr&&S.tr.open&&(S.mode==='rally'||S.mode==='free')&&S.player;if(!on){el.hidden=true;return;}
+ const c=S.player,P=splitPts(S.tr),n=P.length+1,cur=c.spT&&c.spT.length,ST=cur?c.spT:(c.spLast||[]),ref=cur?splitRef():(c.spLast?c.spRef:splitRef());let h='';
+ for(let k=0;k<n;k++){const tm=ST[k],rv=ref&&ref[k];let cl='';if(tm!=null){const prev=k?ST[k-1]:0,prevR=k&&ref?ref[k-1]:0,dd=(tm-prev)-(rv-prevR);cl=rv==null?'fatto':Math.abs(dd)<.005?'fatto':dd<0?'meglio':'peggio';}
+  h+=`<span class="${cl}"></span>`;}
+ el.innerHTML=h+'<em></em>';el.hidden=false;}
+function rallyBarPos(){const el=$('#rbar');if(!el||el.hidden||!S||!S.player)return;const t=S.tr,c=S.player,f=clamp((c.si-t.startI)/Math.max(1,t.finI-t.startI),0,1),m=el.querySelector('em');if(m)m.style.left=(f*100).toFixed(1)+'%';}
 /* ================= NOTE DEL NAVIGATORE (rally)
  Ricavate dalla forma della strada: curva destra/sinistra 6 (quasi piena) … 1 (strettissima), 90 (Sq) e tornante (Hp),
  dossi (dalle gobbe della strada e dai dossi disegnati) e «non tagliare» quando all'interno c'è una parete, un salto o un ostacolo. */
@@ -2988,7 +3026,7 @@ function updDebris(dt){if(!S||!S.tr)return;const t=S.tr,BW=t.hw+t.ro;
 // chi può scappare: solo il pubblico a terra lungo le strade da rally senza guardrail davanti (chi sta sugli spalti o dietro muri e guardrail resta lì)
 function crowdFree(F){if(F.fr)return F.fr;const t=S.tr;F.fr=new Uint8Array(F.base.length);if(!t||!t.road)return F.fr;
  const gy=crowdGY(F);for(let k=0;k<F.base.length;k++){const p=F.base[k];if(p[1]+gy[k]-GH(p[0],p[2])>.6)continue;const i=nearestFull(t,p[0],p[2]),sd=((p[0]-t.px[i])*t.nx[i]+(p[2]-t.pz[i])*t.nz[i])>0?0:1;let rail=false;for(let j=-6;j<=6;j++){if(t.rail[sd][(i+j+t.N)%t.N]){rail=true;break;}}F.fr[k]=rail?0:1;}return F.fr;}
-function crowdScare(x,z,force,vx,vz){const F=crowdFx;if(!S||S.mode==='demo')return;const R=9+Math.min(1.5,force)*10;if(F&&!F.sc)F.sc=new Map();const FR=F?crowdFree(F):null;
+function crowdScare(x,z,force,vx,vz){const F=crowdFx;if(!S||S.mode==='demo')return;const R=6+Math.min(1.5,force)*7;if(F&&!F.sc)F.sc=new Map();const FR=F?crowdFree(F):null;
  if(F)for(let k=0;k<F.base.length;k++){const p=F.base[k];if(!FR[k])continue;const dx=p[0]-x,dz=p[2]-z,d=Math.hypot(dx,dz);if(d>R)continue;
   const run=(4.5+Math.random()*4)*(1-d/R*.4)*Math.min(1.4,.6+force);let ux=dx/(d||1),uz=dz/(d||1);if(vx!=null){const vl=Math.hypot(vx,vz);if(vl>3){const px=-vz/vl,pz=vx/vl,sd=Math.sign(dx*px+dz*pz)||1;ux=px*sd*.9+ux*.1;uz=pz*sd*.9+uz*.1;const n=Math.hypot(ux,uz);ux/=n;uz/=n;}}let e=F.sc.get(k);if(e&&e.t>.4)continue;if(!e){e={ox:0,oz:0};F.sc.set(k,e);}
   e.tx=ux*run+rnd(-1,1);e.tz=uz*run+rnd(-1,1);e.t=1.6+Math.random()*1.2;e.back=3+Math.random()*3;e.d=Math.random()*.1;}
@@ -3008,7 +3046,7 @@ function carScare(dt){if(!S||S.mode==='demo'||!S.tr)return;const t=S.tr;for(cons
   if(v<4){if(Math.abs(c.cd||0)>t.hw+1){c.csT=(c.csT||0)-dt;if(c.csT<=0){c.csT=.3;crowdScare(c.x,c.z,.05);}}continue;}
   c.csT=(c.csT||0)-dt;if(c.csT>0)continue;c.csT=.2;const ch=Math.cos(c.h),sh=Math.sin(c.h),wx=c.vx*ch-c.vy*sh,wz=c.vx*sh+c.vy*ch;
   // anche se l'auto è ancora in strada: se fra poco sarà fuori (sta tirando dritto in curva), la gente scappa già adesso
-  for(const k of[.3,.8,1.4,2,2.8]){const x=c.x+wx*k,z=c.z+wz*k,j=nearest(t,x,z,c.si,Math.ceil((v*k+20)/t.ds)),off=Math.abs((x-t.px[j])*t.nx[j]+(z-t.pz[j])*t.nz[j]);if(off>t.hw+1)crowdScare(x,z,Math.min(1.5,v/16),wx,wz);}}}
+  const offNow=Math.abs(c.cd||0)>t.hw+1;for(const k of offNow?[.3,.8,1.4,2]:[.6,1.2]){const x=c.x+wx*k,z=c.z+wz*k,j=nearest(t,x,z,c.si,Math.ceil((v*k+20)/t.ds)),off=Math.abs((x-t.px[j])*t.nx[j]+(z-t.pz[j])*t.nz[j]);if(off>t.hw+(offNow?1:3))crowdScare(x,z,Math.min(1.2,v/18),wx,wz);}}}
 // movimento di fuga (fotografi e pubblico della prova speciale): corrono via, aspettano, poi tornano piano al loro posto
 function updFlee(dt){if(dt<=0)return;const mv=(o,q)=>{if(q.ft==null)return;const P=o.position;let tx,tz,sp;
   if(q.ft>0){q.ft-=dt;tx=q.hx+q.fx;tz=q.hz+q.fz;sp=7.5;}else{q.fb-=dt;if(q.fb<=0&&carNear(q.hx,q.hz,5))q.fb=1.5;tx=q.hx;tz=q.hz;sp=q.fb>0?0:1.3;}
@@ -3279,7 +3317,7 @@ function replayTick(dt){const R=S.rp,fr=REC.fr;if(!R)return;
  {const yy=c.yy||0;sun.position.set(c.x+50,110+yy,c.z+35);sun.target.position.set(c.x,yy,c.z);}
  const lapEl=$('#tvInfo');if(lapEl){const tt=R.t-REC.ts[0],m=Math.floor(tt/60),s=(tt%60).toFixed(1).padStart(4,'0');lapEl.textContent=(slow<1?'🐢 ':'')+m+':'+s;}}
 function updVisual(dt){updConfetti(dt);updFlags();if(S&&S.show&&S.show.length&&S.phase!=='count')gridShow(dt);
- updSparks(dt);updWake(dt);updCrowd(dt);updTyres(dt);updHay(dt);updBreak(dt);updPhoto(dt);updRallyFx(dt);updPace();updDebris(dt);updRain(dt);
+ updSparks(dt);updWake(dt);updCrowd(dt);updTyres(dt);updHay(dt);updBreak(dt);updPhoto(dt);updRallyFx(dt);updPace();rallyBarPos();updDebris(dt);updRain(dt);
  for(const c of S.cars){exhSmoke(c,dt);if(c.pop){c.pop=0;if(dt>0)backfire(c);}const g=c.me.g;g.position.set(c.x,(c.yy||0)+(c.bz||0),c.z);g.rotation.set(c.tl||0,-c.h,c.tp||0,'YZX');
   pitCrew(c,dt);
   if(dt>0&&c.dz&&c.dz.mot>.35&&Math.random()<(c.dz.mot-.3)*.5){const fx=c.x+Math.cos(c.h)*c.s.len*.38,fz=c.z+Math.sin(c.h)*c.s.len*.38;puff(fx,fz,c.vx*Math.cos(c.h)*.3,c.vx*Math.sin(c.h)*.3,c.dz.mot>.6?0x3a3a3c:0x8a8a8c);}
