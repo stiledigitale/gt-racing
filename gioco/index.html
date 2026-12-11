@@ -375,7 +375,7 @@ const TRACKS={
  citta:{n:'Cittadino Porto Vecchio',hw:5.5,ro:2.5,city:true,pts:[[0,0],[200,0],[225,-25],[230,-110],[205,-130],[135,-132],[112,-155],[112,-230],[135,-255],[250,-262],[272,-285],[270,-380],[245,-405],[-40,-410],[-66,-385],[-70,-285],[-95,-260],[-160,-255],[-188,-230],[-190,-100],[-165,-75],[-110,-70],[-90,-45],[-80,-10],[-50,0]]},
  sasso:{n:'Prova Speciale Monte Sasso',hw:4.5,ro:4,gravel:true,pts:[[0,0],[150,20],[230,-40],[200,-140],[280,-220],[260,-330],[140,-360],[60,-300],[-40,-360],[-160,-330],[-180,-220],[-90,-170],[-170,-90],[-120,0]]},
  tornanti:{n:'Rally dei Tornanti',hw:5,ro:6,gravel:true,road:true,pts:[[20,0],[110,0],[165,-18],[182,-52],[163,-82],[95,-92],[35,-96],[8,-108],[10,-126],[32,-134],[92,-136],[150,-140],[177,-151],[180,-169],[158,-181],[100,-184],[40,-189],[-20,-200],[-80,-192],[-138,-162],[-172,-115],[-165,-72],[-180,-38],[-150,-6],[-80,0]],el:[0,0.5,1.5,3,5,8,11,12.5,13.5,14.5,17,20,21.5,22.5,23.5,25.5,27,28,28,25,20,15,9,3,0.5],bumps:[{x:-168,z:-92,h:.9,l:7},{x:122,z:-138,h:.5,l:5},{x:65,z:-187,h:.6,l:6},{x:-178,z:-48,h:-.45,l:6}],hills:[{x:40,z:-300,r:150,h:34,rough:.6,seed:3.1},{x:210,z:-250,r:80,h:18,rough:.5,seed:7.4},{x:-70,z:-95,r:55,h:5},{x:285,z:-95,r:90,h:10},{x:-290,z:-120,r:100,h:8},{x:20,z:110,r:100,h:-3}]},
- passo:{n:'Prova Speciale del Passo',hw:4.5,ro:6,gravel:true,road:true,stage:true,pre:160,post:240,pts:[[-380,95],[-300,62],[-200,40],[-120,20],[-40,30],[40,10],[100,-30],[120,-90],[90,-140],[30,-160],[-40,-170],[-90,-185],[-95,-210],[-60,-222],[20,-230],[90,-240],[125,-255],[122,-280],[90,-292],[20,-300],[-50,-315],[-110,-340],[-130,-390],[-100,-440],[-30,-460],[60,-450],[150,-470],[230,-510],[270,-570],[300,-640],[350,-690],[420,-715],[500,-722]],el:[0,0,0,0.5,1,2,4,7,10,13,16,18,19.5,21,25,29,31,32.5,34,38,41,43,46,49,51,52,52.5,52,51,50,49.5,49,49],bumps:[{x:-80,z:22,h:.6,l:6},{x:108,z:-458,h:.9,l:7},{x:55,z:-235,h:.5,l:5}],hills:[{x:40,z:-650,r:190,h:70,rough:.7,seed:4.2},{x:-280,z:-320,r:150,h:48,rough:.6,seed:8.1},{x:290,z:-260,r:130,h:34,rough:.6,seed:2.3},{x:-60,z:-90,r:70,h:9,rough:.5,seed:1.7},{x:180,z:-760,r:110,h:55,rough:.7,seed:6.6}]},
+ passo:{n:'Prova Speciale del Passo',hw:4.5,ro:6,gravel:true,road:true,stage:true,pre:160,post:240,surf:[[0,.35,0],[.35,.65,1],[.65,.75,2],[.75,1,0]],pts:[[-380,95],[-300,62],[-200,40],[-120,20],[-40,30],[40,10],[100,-30],[120,-90],[90,-140],[30,-160],[-40,-170],[-90,-185],[-95,-210],[-60,-222],[20,-230],[90,-240],[125,-255],[122,-280],[90,-292],[20,-300],[-50,-315],[-110,-340],[-130,-390],[-100,-440],[-30,-460],[60,-450],[150,-470],[230,-510],[270,-570],[300,-640],[350,-690],[420,-715],[500,-722]],el:[0,0,0,0.5,1,2,4,7,10,13,16,18,19.5,21,25,29,31,32.5,34,38,41,43,46,49,51,52,52.5,52,51,50,49.5,49,49],bumps:[{x:-80,z:22,h:.6,l:6},{x:108,z:-458,h:.9,l:7},{x:55,z:-235,h:.5,l:5}],hills:[{x:40,z:-650,r:190,h:70,rough:.7,seed:4.2},{x:-280,z:-320,r:150,h:48,rough:.6,seed:8.1},{x:290,z:-260,r:130,h:34,rough:.6,seed:2.3},{x:-60,z:-90,r:70,h:9,rough:.5,seed:1.7},{x:180,z:-760,r:110,h:55,rough:.7,seed:6.6}]},
  bosco:{n:'Prova Speciale Bosco Nero',hw:4.2,ro:3.5,gravel:true,pts:[[0,0],[120,-30],[165,-130],[95,-205],[150,-290],[60,-385],[-80,-350],[-60,-250],[-160,-200],[-230,-100],[-140,-40]]}
 };
 
@@ -549,6 +549,10 @@ function buildTD(d,id){
  // muri di gomme davanti al guardrail all'esterno delle curve con sabbia: la fisica li considera
  t.tyre=new Int8Array(N);if(!t.gravel&&!d.city)for(let j=0;j<N;j++)if(t.sandS[j]&&t.sandW[j]>1.2)t.tyre[j]=t.sandS[j];
  if(open){t.startI=d.pre?Math.round(d.pre/ds):Math.min(10,N>>3);t.finI=Math.max(t.startI+20,N-1-Math.round((d.post||45)/ds));t.stopI=d.post?Math.min(N-1-Math.round(70/ds),t.finI+Math.round((d.post-95)/ds)):Math.max(t.finI,N-1-Math.round(12/ds));for(let i=0;i<N;i++){const e=Math.min(i,N-1-i);if(e<12){const f=e/12;t.lo[i]*=f;t.lx[i]=t.px[i]+t.nx[i]*t.lo[i];t.lz[i]=t.pz[i]+t.nz[i]*t.lo[i];}}}
+ // fondo di ogni tratto: 0 asfalto, 1 ghiaia, 2 terra. d.surf=[[da,a,tipo],...] in frazioni della prova (o del giro)
+ t.sf=new Uint8Array(N).fill(d.gravel?1:0);if(Array.isArray(d.surf)){const a0=open?t.startI:0,a1=open?t.finI:N-1;
+  for(let i=0;i<N;i++){const f=clamp((i-a0)/Math.max(1,a1-a0),0,.9999);for(const q of d.surf)if(f>=q[0]&&f<q[1]){t.sf[i]=q[2];break;}}}
+ t.mixed=t.sf.some(x=>x===0)&&t.sf.some(x=>x>0);
  t.ph=new Float32Array(N);if(hasRelief(d))try{buildRelief(t,d,curve);}catch(e){console.warn('rilievo',e);t.rel=null;}
  // STRADA (rally su strada di montagna): guardrail solo all'esterno delle curve strette e dove il terreno scende a strapiombo; altrove la strada è aperta
  t.road=!!d.road;if(t.road){const RP=new Uint8Array(N),RN=new Uint8Array(N),mark=(i,sd)=>{for(let j=-9;j<=9;j++)(sd>0?RP:RN)[(i+j+N)%N]=1;};
@@ -649,33 +653,38 @@ function nearest(t,x,z,hint,win){const N=t.N;let best=hint,bd=1e18;for(let j=-wi
 function nearestFull(t,x,z){let best=0,bd=1e18;for(let i=0;i<t.N;i++){const dx=x-t.px[i],dz=z-t.pz[i],d=dx*dx+dz*dz;if(d<bd){bd=d;best=i;}}return best}
 
 // profilo di velocità limite (stesso modello per IA, linea ideale e tempi di riferimento)
+// aderenza del fondo: asfalto (bagnato = meno grip), ghiaia (scorre), terra (asciutta tiene un po' di più, bagnata è fango)
+function surfMu(comp,wl,sf){return sf===0?tyreMu(comp,wl)*ASPH:sf===2?comp.gr*(1.04-.36*wl):comp.gr*(1-.18*wl);}
+function sfAt(t,i){return t&&t.sf?t.sf[i]:(t&&t.gravel?1:0);}
 function perf(t,sp,su,skill){
  const comp=COMP[su.tire],m=sp.mass+su.fuel*.74+75;
- const mu=(t.gravel?comp.gr*(1-.18*WX.w):tyreMu(comp,WX.w)*ASPH)*skill*.89;
+ const muS=[0,1,2].map(k=>surfMu(comp,WX.w,k)*skill*.89),mu=muS[t.gravel?1:0];
+ let fac=null;if(t.mixed||(t.sf&&t.sf.some(x=>x===2))){fac=new Float32Array(t.N);for(let i=0;i<t.N;i++)fac[i]=muS[t.sf[i]]/mu;}
  const wing=sp.wing?su.wing:0,ClA=sp.ClA+wing*.11,CdA=sp.CdA+wing*.012;
  const drvSh=sp.drive==='AWD'?.92:sp.drive==='FWD'?.6:.55;
  const P=sp.pw*.86*(su.fd>1?1:1-(1-su.fd)*.2);
  let sl=null;if(t.rel){sl=new Float32Array(t.N);for(let i=0;i<t.N;i++)sl[i]=(t.ph[(i+1)%t.N]-t.ph[i])/t.ds;}
- return{sl,m,mu,ClA,CdA,acc:v=>Math.max(0,Math.min(mu*(G+.5*RHO*ClA*v*v/m)*drvSh,P/(m*Math.max(v,4)))-(.5*RHO*CdA*v*v)/m-.12),dec:v=>mu*1.36*(G+.5*RHO*ClA*v*v/m)+(.5*RHO*CdA*v*v)/m}
+ const fm=i=>fac&&i!=null?mu*fac[i]:mu;
+ return{sl,m,mu,fac,ClA,CdA,acc:(v,i)=>Math.max(0,Math.min(fm(i)*(G+.5*RHO*ClA*v*v/m)*drvSh,P/(m*Math.max(v,4)))-(.5*RHO*CdA*v*v)/m-.12),dec:(v,i)=>fm(i)*1.36*(G+.5*RHO*ClA*v*v/m)+(.5*RHO*CdA*v*v)/m}
 }
 function passes(v,ds,pf,closed){
  const N=v.length;
  for(let p=0;p<(closed?2:1);p++){
   // in salita si accelera meno e si frena prima di meno; in discesa il contrario
   const sl=closed&&pf.sl&&pf.sl.length===N?pf.sl:null;
-  for(let i=0;i<(closed?N:N-1);i++){const j=(i+1)%N,vi=v[i];v[j]=Math.min(v[j],Math.sqrt(Math.max(0,vi*vi+2*(pf.acc(vi)-(sl?G*sl[i]:0))*ds)));}
-  for(let i=(closed?N-1:N-2);i>=0;i--){const j=(i+1)%N,vj=v[j];v[i]=Math.min(v[i],Math.sqrt(Math.max(0,vj*vj+2*Math.max(.5,pf.dec(vj)+(sl?G*sl[i]:0))*ds)));}
+  for(let i=0;i<(closed?N:N-1);i++){const j=(i+1)%N,vi=v[i];v[j]=Math.min(v[j],Math.sqrt(Math.max(0,vi*vi+2*(pf.acc(vi,i)-(sl?G*sl[i]:0))*ds)));}
+  for(let i=(closed?N-1:N-2);i>=0;i--){const j=(i+1)%N,vj=v[j];v[i]=Math.min(v[i],Math.sqrt(Math.max(0,vj*vj+2*Math.max(.5,pf.dec(vj,i)+(sl?G*sl[i]:0))*ds)));}
  }
 }
 function profile(t,sp,su,skill){
  const pf=perf(t,sp,su,skill),v=new Float32Array(t.N);
- for(let i=0;i<t.N;i++){const k=Math.abs(t.lk[i]);const den=pf.m*k-pf.mu*.5*RHO*pf.ClA;v[i]=den<=1e-5?95:Math.min(95,Math.sqrt(pf.mu*pf.m*G/den));}
+ for(let i=0;i<t.N;i++){const k=Math.abs(t.lk[i]),mi=pf.fac?pf.mu*pf.fac[i]:pf.mu;const den=pf.m*k-mi*.5*RHO*pf.ClA;v[i]=den<=1e-5?95:Math.min(95,Math.sqrt(mi*pf.m*G/den));}
  passes(v,t.ds,pf,true);return v;
 }
 function cornerProfile(t,sp,su,skill){ // solo limite di curva + frenata (per il semaforo)
  const pf=perf(t,sp,su,skill),v=new Float32Array(t.N),N=t.N;
  for(let i=0;i<N;i++){const k=Math.abs(t.lk[i]);const den=pf.m*k-pf.mu*.5*RHO*pf.ClA;v[i]=den<=1e-5?95:Math.min(95,Math.sqrt(pf.mu*pf.m*G/den));}
- for(let p=0;p<2;p++)for(let i=N-1;i>=0;i--){const j=(i+1)%N,vj=v[j];v[i]=Math.min(v[i],Math.sqrt(vj*vj+2*pf.dec(vj)*t.ds));}
+ for(let p=0;p<2;p++)for(let i=N-1;i>=0;i--){const j=(i+1)%N,vj=v[j];v[i]=Math.min(v[i],Math.sqrt(vj*vj+2*pf.dec(vj,i)*t.ds));}
  return v;
 }
 function lapEst(v,ds){let s=0;for(let i=0;i<v.length;i++)s+=ds/Math.max(v[i],1);return s}
@@ -752,7 +761,7 @@ class Car{
   const Tb=[Bt*bias/2,Bt*bias/2,Bt*(1-bias)/2,Bt*(1-bias)/2];
   if(o.abs&&v>2){const cp=COMP[su.tire].kpk;for(let i=0;i<4;i++){const sl=-this.kap[i];if(sl>cp*.8)Tb[i]*=clamp(1-(sl-cp*.8)/(cp*.5),.3,1);}}
   Tb[2]+=hb;Tb[3]+=hb;if(this.espB)for(let i=0;i<4;i++)Tb[i]+=this.espB[i];
-  const comp=COMP[su.tire];GRR=typeof S!=='undefined'&&S&&S.tr&&S.tr.gravel?1.12:1;
+  const comp=COMP[su.tire];GRR=this.sfc>0?1.12:1;
   let FX=0,FY=0,MZ=0;
   for(let i=0;i<4;i++){
    const st=i<2?this.steer+this.dz.sosp*.05*this.dsg:0,c=Math.cos(st),sn=Math.sin(st);
@@ -1127,8 +1136,8 @@ function buildWorld(id){
  }
  if(city)g.add(quads(t,-W,W,.01,()=>true,()=>0xb9b2a6));
  // corsie di fuga in sabbia solo all'esterno delle curve
- const asph=quads(t,-hw,hw,.02,()=>true,i=>gravel?((i>>3)%2?0xb39a6b:0xb09768):0x45464d);g.add(asph);g.userData.asph=asph;
- if(!gravel){g.add(quads(t,hw-.62,hw-.32,.03,()=>true,()=>0xf4f4f0));g.add(quads(t,-hw+.32,-hw+.62,.03,()=>true,()=>0xf4f4f0));}
+ const SFC=[[0x45464d,0x45464d],[0xb3a790,0xaa9e86],[0x93714a,0x8b6a45]],asph=quads(t,-hw,hw,.02,()=>true,i=>{const q=t.sf?t.sf[i]:(gravel?1:0);return SFC[q][(i>>3)%2];});g.add(asph);g.userData.asph=asph;
+ if(!gravel||t.mixed){const onA=i=>!t.sf||t.sf[i]===0;g.add(quads(t,hw-.62,hw-.32,.03,onA,()=>0xf4f4f0));g.add(quads(t,-hw+.32,-hw+.62,.03,onA,()=>0xf4f4f0));}
  // cordoli rialzati a blocchi bianco/rossi
  if(!gravel&&!city){const ks=[];for(let i=0;i<N;i+=2)if(t.kerb[i])for(const sd of[1,-1])ks.push([i,sd,(i>>1)%2]);
   // cordoli stretti, nastro continuo (nessuna fessura tra bianco e rosso), sporco grigio trasparente
@@ -2030,7 +2039,7 @@ function playerDrive(c,dt){
  const P=c.src?readSrc(c,dt):readIn(dt),v=Math.hypot(c.vx,c.vy),o=c.o;
  // sterzo 'intelligente': oltre una certa velocità serve solo un piccolo angolo per sfruttare tutta l'aderenza
  // sullo sterrato l'auto va fatta scorrere: serve molto più angolo (controsterzo, derapata), quindi il limite è più largo
- const gv=S&&S.tr&&S.tr.gravel,smart=Math.min(c.s.steer,gv?.06+c.s.L*G*2.4/Math.max(v*v,1):.035+c.s.L*G*1.55/Math.max(v*v,1));
+ const gv=c.sfc>0,smart=Math.min(c.s.steer,gv?.06+c.s.L*G*2.4/Math.max(v*v,1):.035+c.s.L*G*1.55/Math.max(v*v,1));
  let tg=P.an?P.st*(smart+(c.s.steer-smart)*(1-save.pad.spd)*clamp(1-v/18,0,1)):P.st*Math.min(c.s.steer,smart*1.05);
  if(o.cs&&v>4){const be=Math.atan2(c.vy,Math.abs(c.vx));tg+=clamp(be,-.5,.5)*(P.st===0?.75:.45)*(P.an?.5:1);}
  tg=clamp(tg,-c.s.steer,c.s.steer);
@@ -2135,7 +2144,7 @@ function audioUpd(c){
  audioOthers(c,t);
  const f=c.rpm/60*2;AU.o1.frequency.setTargetAtTime(f,t,.02);AU.o2.frequency.setTargetAtTime(f*.5,t,.02);
  AU.f.frequency.setTargetAtTime(500+c.thr*c.cut*2600+c.rpm*.15,t,.03);AU.g.gain.setTargetAtTime(.1+c.thr*c.cut*.16,t,.04);
- let sl=0;const v=Math.hypot(c.vx,c.vy);for(let i=0;i<4;i++)if(c.sk[i]!=='grass'&&!S.tr.gravel)sl=Math.max(sl,clamp((c.rho[i]-.85)*1.3,0,1));
+ let sl=0;const v=Math.hypot(c.vx,c.vy);for(let i=0;i<4;i++)if(c.sk[i]!=='grass'&&!(c.sfc>0))sl=Math.max(sl,clamp((c.rho[i]-.85)*1.3,0,1));
  AU.sg.gain.setTargetAtTime(v>4?sl*.22:0,t,.05);
  if(!AU.o3)return;const red=c.s.red||7000,rn=c.rpm/red,thc=c.thr*c.cut;
  AU.o3.frequency.setTargetAtTime(f*.25,t,.02);AU.wg.gain.setTargetAtTime(.02+thc*.07*rn,t,.04);
@@ -2284,7 +2293,7 @@ function aiDrive(c,dt){
  st=clamp(st,-c.s.steer,c.s.steer);c.steer+=clamp(st-c.steer,-dt*3.2,dt*3.2);
  let vt=1e9;const n=Math.round((v*.35+3)/t.ds);for(let k=0;k<=n;k+=2)vt=Math.min(vt,c.vp[(c.si+k)%N]);
  if(!over&&Math.abs(c.aiOff)>2)vt*=.98;
- const comp=COMP[c.su.tire],nom=S.tr.gravel?comp.gr:comp.mu*ASPH;vt*=Math.sqrt(clamp((c.mu[0]+c.mu[1]+c.mu[2]+c.mu[3])/(4*nom),.3,1));
+ const comp=COMP[c.su.tire],nom=c.sfc>0?comp.gr:comp.mu*ASPH;vt*=Math.sqrt(clamp((c.mu[0]+c.mu[1]+c.mu[2]+c.mu[3])/(4*nom),.3,1));
  if(S.mode==='race'&&S.t<9)vt*=.93;         // prima curva più prudente
  if(c.hitR>.25)c.caution=2.5*(1.2-P2.aggr);if(c.caution>0){c.caution-=dt;vt*=.95;}
  // staccata al limite quando attacca: frena più tardi e più forte
@@ -2331,7 +2340,7 @@ function safeReset(c,far){ // non riposizionare sopra un'altra auto: se il punto
  return false;
 }
 function surf(c){
- const t=S.tr;c.si=nearest(t,c.x,c.z,c.si,40);const i=c.si,ch=Math.cos(c.h),sh=Math.sin(c.h),comp=COMP[c.su.tire],wl=WX.w*(t.dry&&Math.abs(c.cd-t.lo[c.si])<2.2?1-.7*t.dry[c.si]:1),base=t.gravel?comp.gr*(1-.18*wl):tyreMu(comp,wl)*ASPH;
+ const t=S.tr;c.si=nearest(t,c.x,c.z,c.si,40);const i=c.si,ch=Math.cos(c.h),sh=Math.sin(c.h),comp=COMP[c.su.tire],wl=WX.w*(t.dry&&Math.abs(c.cd-t.lo[c.si])<2.2?1-.7*t.dry[c.si]:1),sfc=c.sfc=sfAt(t,i),base=surfMu(comp,wl,sfc);
  let off=0;c.drag2=0;
  for(let k=0;k<4;k++){
   const wx=c.x+c.px[k]*ch-c.py[k]*sh,wz=c.z+c.px[k]*sh+c.py[k]*ch;
@@ -2342,7 +2351,7 @@ function surf(c){
   const tf=1-.16*Math.min(1,((c.T[k]-comp.tOpt)/comp.tWin)**2/4);
   const wf=.84+.16*c.wear[k]-(c.wear[k]<.25?(.25-c.wear[k])*.6:0);
   let fx2=1;if(kind==='road'||kind==='kerb'){if(t.rub)fx2+=.03*rubAt(t,i,dsg);const nm=marbNear(wx,wz);if(nm)fx2*=Math.max(.8,1-.03*nm);}
-  if(t.gravel)f*=k<2?1.08:.97; // sterrato: l'anteriore morde e il posteriore scivola un po', l'auto entra in curva
+  if(sfc>0)f*=k<2?1.08:.97; // sterrato: l'anteriore morde e il posteriore scivola un po', l'auto entra in curva
   c.dirt=c.dirt||[0,0,0,0];c.mu[k]=base*f*tf*wf*fx2*(1-.22*c.dirt[k]);c.sk[k]=kind;
  }
  c.off=off;c.cd=(c.x-t.px[i])*t.nx[i]+(c.z-t.pz[i])*t.nz[i];
@@ -3148,7 +3157,7 @@ function updVisual(dt){updConfetti(dt);updFlags();if(S&&S.show&&S.show.length&&S
   for(let i=0;i<4;i++){const wx=c.x+c.px[i]*ch-c.py[i]*sh,wz=c.z+c.px[i]*sh+c.py[i]*ch;
    {const wet=WX.w*(S.tr.dry&&Math.abs(c.cd-S.tr.lo[c.si])<2.2?1-.7*S.tr.dry[c.si]:1),sp=wet*(.4+WX.rain*.9)*Math.min(1,(v-8)/25);if(v>8&&wet>.15&&Math.random()<sp*(i>1?.9:.35)){puff(wx,wz,-c.vx*ch*(.3+WX.rain*.3)+rnd(-1,1),-c.vx*sh*(.3+WX.rain*.3)+rnd(-1,1),0xe8eef4);if(WX.rain>.5&&Math.random()<.5)puff(wx-ch*1.5,wz-sh*1.5,-c.vx*ch*.4,-c.vx*sh*.4,0xf2f6fa);}}
    const sliding=c.rho[i]>1.35&&v>4;
-   if(S.tr.gravel||c.sk[i]==='grass'){if(v>6&&Math.random()<(S.tr.gravel?.35:.15)*Math.min(1,v/20+c.rho[i]*.2))puff(wx,wz,-c.vx*ch*.2,-c.vx*sh*.2,S.tr.gravel?0xc8b08a:0xa89a6a);c.mark[i]=null;}
+   if(c.sfc>0||c.sk[i]==='grass'){const dsf=c.sfc>0&&c.sk[i]!=='grass';if(v>6&&Math.random()<(dsf?(WX.w>.4?.12:.35):.15)*Math.min(1,v/20+c.rho[i]*.2))puff(wx,wz,-c.vx*ch*.2,-c.vx*sh*.2,dsf?(c.sfc===2?0x9a7650:0xc8b08a):0xa89a6a);c.mark[i]=null;}
    else if(sliding){if((c.rho[i]>2||c.hb>.1&&i>1&&c.rho[i]>1.5)&&Math.random()<.15)puff(wx,wz,-c.vx*ch*.15,-c.vx*sh*.15,0xe6e6e6);const m=c.mark[i];if(m){if(Math.hypot(wx-m[0],wz-m[1])>.7){addSkid(m[0],m[1],wx,wz,.26);c.mark[i]=[wx,wz];}}else c.mark[i]=[wx,wz];}
    else c.mark[i]=null;}
  }
@@ -3386,7 +3395,7 @@ function drawTrackPrev(id){const cv2=$('#preTr');if(!cv2)return;const t=trackDat
  x.save();x.translate(q1,r1);x.rotate(an);x.fillStyle='#f2c418';x.beginPath();x.moveTo(8,0);x.lineTo(-4,-6);x.lineTo(-4,6);x.fill();x.restore();
  let turns=0,inT=false,minR=1e9;for(let i=0;i<t.N;i++){const k=Math.abs(t.k[i]);if(k>1/90){if(!inT)turns++;inT=true;minR=Math.min(minR,1/k);}else if(k<1/150)inT=false;}
  let st=0,cur=0;for(let i=0;i<t.N*2;i++){if(Math.abs(t.k[i%t.N])<1/400){cur++;st=Math.max(st,cur);}else cur=0;}
- const dd=$('#preTrD');if(dd)dd.innerHTML=`<div><i>Lunghezza</i><b>${(t.len/1000).toFixed(2)} km</b></div><div><i>Curve</i><b>${turns}</b></div><div><i>Rettilineo</i><b>${Math.round(Math.min(st,t.N)*t.ds)} m</b></div><div><i>Larghezza</i><b>${Math.round(t.hw*2)} m</b></div><div><i>Fondo</i><b>${t.gravel?'Sterrato':'Asfalto'}</b></div>`;}
+ const dd=$('#preTrD');if(dd)dd.innerHTML=`<div><i>Lunghezza</i><b>${(t.len/1000).toFixed(2)} km</b></div><div><i>Curve</i><b>${turns}</b></div><div><i>Rettilineo</i><b>${Math.round(Math.min(st,t.N)*t.ds)} m</b></div><div><i>Larghezza</i><b>${Math.round(t.hw*2)} m</b></div><div><i>Fondo</i><b>${t.d.surf?'Misto: asfalto, ghiaia, terra':t.gravel?'Sterrato':'Asfalto'}</b></div>`;}
 const PV={};
 // anteprima 3D dell'oggetto scelto nell'editor piste (usa lo stesso piccolo renderer dell'auto)
 function propPrev(type){const box=$('#tedPrevBox');if(!box)return;carPrev(null,box);if(PV.car){PV.s.remove(PV.car.g);PV.car=null;}const o=makeProp(type);if(!o)return;
@@ -3923,7 +3932,7 @@ function stageTracks(){return['passo',...Object.keys(TRACKS).filter(k=>TRACKS[k]
 function renderFree(){
  const avail=BASE?[...raceTracks(),...stageTracks()]:TEST?Object.keys(TRACKS):['centro',...new Set(EVENTS.filter(e=>hasLic(CLS[e.cls].lic)).map(e=>e.tr))];
  panel(`<button class="back" data-a="home">‹ Menu</button><h2>Prove libere</h2><p class="mu">Con la tua auto in uso, ${esc(CAR[save.active].n)}, e il suo assetto. Le piste si sbloccano con le patenti.</p>
- ${Object.entries(TRACKS).filter(([k])=>!BASE||avail.includes(k)).map(([k,t])=>{const ok=avail.includes(k),d=trackData(k);return `<div class="card ${ok?'':'lock'}"><div class="t"><b>${esc(t.n)}</b><span class="mu">${(d.len/1000).toFixed(2)} km</span></div><div class="mu" style="font-size:14px">${t.gravel?'Sterrato':t.city?'Cittadino, muri vicini':'Asfalto'} · larghezza ${t.hw*2} m</div><div class="row">${ok?`<button class="pri" data-a="freego" data-v="${k}">Entra in pista</button>`:'<span class="chip">Bloccata</span>'}</div></div>`}).join('')}`);
+ ${Object.entries(TRACKS).filter(([k])=>!BASE||avail.includes(k)).map(([k,t])=>{const ok=avail.includes(k),d=trackData(k);return `<div class="card ${ok?'':'lock'}"><div class="t"><b>${esc(t.n)}</b><span class="mu">${(d.len/1000).toFixed(2)} km</span></div><div class="mu" style="font-size:14px">${t.d.surf?'Misto':t.gravel?'Sterrato':t.city?'Cittadino, muri vicini':'Asfalto'} · larghezza ${t.hw*2} m</div><div class="row">${ok?`<button class="pri" data-a="freego" data-v="${k}">Entra in pista</button>`:'<span class="chip">Bloccata</span>'}</div></div>`}).join('')}`);
 }
 
 /* ================= EDITOR AUTO ================= */
