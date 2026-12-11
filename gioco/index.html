@@ -1483,6 +1483,12 @@ function buildWorld(id){
    const bk=new THREE.Mesh(new THREE.BoxGeometry(3.1,1.2,.08),FS(0x2b2b2b));bk.position.set(0,0,-.05);bd.add(bk);
    for(const px of[-1,1]){const po=new THREE.Mesh(new THREE.BoxGeometry(.12,1.4,.12),FS(0x3a3a3a));po.position.set(px*1.1,.7,-.2);sgp.add(po);}
    sgp.traverse(m=>{if(m.isMesh)m.castShadow=true});g.add(sgp);brk.push({o:sgp,r:1.6});}
+  // paracarri di plastica a bordo strada (bianchi con la fascia nera e il catarifrangente): se li prendi saltano via e rimbalzano
+  if(t.road&&t.rail&&deco){const pg=new THREE.CylinderGeometry(.09,.11,1.05,6);pg.translate(0,.52,0);const bg=new THREE.CylinderGeometry(.095,.095,.22,6);bg.translate(0,.78,0);const rg=new THREE.BoxGeometry(.05,.12,.2);
+   const MW=FS(0xf2f2ee),MB=FS(0x1d1d1f),MR=new THREE.MeshBasicMaterial({color:0xff5a1f}),MRw=new THREE.MeshBasicMaterial({color:0xf5f5f5});const ds=t.ds,step=Math.max(4,Math.round(32/ds));
+   for(let i=(t.open?t.startI-Math.round(60/ds):0);i<(t.open?t.finI+Math.round(40/ds):N);i+=step){if(i<0||i>=N)continue;for(const sd of[1,-1]){if(t.rail[sd>0?0:1][i])continue;
+    const j=(i+(sd>0?0:Math.round(step/2)))%N,[x,z]=P(j,sd*(hw+.9));const pp=new THREE.Group();pp.add(new THREE.Mesh(pg,MW));pp.add(new THREE.Mesh(bg,MB));
+    const rf=new THREE.Mesh(rg,sd>0?MR:MRw);rf.position.set(0,.84,.1);pp.add(rf);pp.position.set(x,0,z);pp.rotation.y=Math.atan2(t.tx[j],t.tz[j])+(sd>0?Math.PI:0);pp.children[0].castShadow=true;g.add(pp);brk.push({o:pp,r:.15,post:true});}}}
   for(const[i,o]of flags){const[x,z]=P(i,o);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,4.5,6),FS(0x2b2b2b));pole.position.set(x,2.25,z);pole.castShadow=true;g.add(pole);
    const fg=new THREE.Mesh(new THREE.PlaneGeometry(2,1.3),new THREE.MeshLambertMaterial({map:tex,side:THREE.DoubleSide}));fg.position.set(x+.9,3.7,z);fg.rotation.x=-.6;fg.castShadow=true;g.add(fg);}
   // alberi tondi, pini, sassi, fiori
@@ -2394,7 +2400,7 @@ function surf(c){
   const dsg=(wx-t.px[i])*t.nx[i]+(wz-t.pz[i])*t.nz[i],d=Math.abs(dsg);let kind,f;
   const pgS=t.pit&&Math.sign(dsg)===t.pit.side?pitGeo(t,i):null;
   if(d<=t.hw||(pgS&&d>=pgS.o1-.5&&d<=pgS.o2+.5)){kind='road';f=1;}else if(!t.gravel&&!t.d.city&&d<=t.hw+2&&t.kerb[i]){kind='kerb';f=.92;}
-  else{kind='grass';off++;if(t.d.city){f=.85;}else if(t.gravel){f=.62;c.drag2+=.035;}else if(t.sandS[i]&&Math.sign(dsg)===t.sandS[i]&&d>t.hw+2.6&&d<=t.hw+2.9+t.sandW[i]){kind='sand';f=.46;c.drag2+=.09;}else{f=.55;c.drag2+=.03;}}
+  else{kind='grass';off++;if(t.d.city){f=.85;}else if(t.gravel){f=comp.gr*1.12*(1-.25*wl)/Math.max(.2,base);c.drag2+=.03;}else if(t.sandS[i]&&Math.sign(dsg)===t.sandS[i]&&d>t.hw+2.6&&d<=t.hw+2.9+t.sandW[i]){kind='sand';f=.46;c.drag2+=.09;}else{f=Math.max(.6,comp.gr*.9*(1-.25*wl)/Math.max(.2,base));c.drag2+=.03;}}
   const tf=1-.16*Math.min(1,((c.T[k]-comp.tOpt)/comp.tWin)**2/4);
   const wf=.84+.16*c.wear[k]-(c.wear[k]<.25?(.25-c.wear[k])*.6:0);
   let fx2=1;if(kind==='road'||kind==='kerb'){if(t.rub)fx2+=.03*rubAt(t,i,dsg);const nm=marbNear(wx,wz);if(nm)fx2*=Math.max(.8,1-.03*nm);}
@@ -2719,7 +2725,7 @@ function relCar(c,dt){if(!REL||!S.tr.rel){c.yy=0;c.air=0;c.gsx=0;c.gsz=0;c.tp=0;
  if(c.lf==null)c.lf=1;if(c.bz==null){c.bz=0;c.bzw=0;}
  if(!c.air&&dt>0){const need=(vg-c.vgP)/Math.max(dt,1e-3);
   if(need<-G*1.04&&c.yw>.5){c.air=1;c.airT=0;c.yw=c.vgP*.82;c.bzw+=.25;c.tpw=Math.min(c.tpw||0,.05);} // le sospensioni assorbono parte della rampa
-  else{c.yy=g;c.yw=vg;c.lf+=(clamp(1+need/G,.05,1.7)-c.lf)*Math.min(1,dt*14);}}
+  else{c.yy=g;c.yw=vg;c.needS=(c.needS||0)+(need-(c.needS||0))*Math.min(1,dt*6);c.lf+=(clamp(1+c.needS/G,.45,1.5)-c.lf)*Math.min(1,dt*8);}}
  if(c.air){c.airT+=dt;c.yw-=G*dt;c.yy+=c.yw*dt;c.lf=0;
   if(c.yy<=g){const imp=vg-c.yw;c.yy=g;c.air=0;c.yw=vg;c.lf=clamp(1+imp*.06,1,1.7);c.bzw-=Math.min(3.2,imp*.5);
    if(imp>3.5&&dt>0){if(c.sv)for(let k=0;k<4;k++)c.sv[k]-=imp*.35;c.hitR=Math.max(c.hitR||0,Math.min(.8,(imp-3)*.08));sfxHit(Math.min(1,(imp-3)*.12),c.x,c.z,'land');for(let k=0;k<6;k++)puff(c.x+rnd(-1,1),c.z+rnd(-1,1),rnd(-2,2),rnd(-2,2),(c.sfc===0?0x9a9a9a:0xc8b08a));}
@@ -2979,8 +2985,8 @@ function updDebris(dt){if(!S||!S.tr)return;const t=S.tr,BW=t.hw+t.ro;
   else if(m.st==='back'){if(walk(m,m.ex,m.ez,4.2)){scene.remove(m.g);return false;}}
   return true;});}
 // spavento: dopo un botto le persone vicine saltano indietro e scappano, poi piano piano tornano al loro posto
-function crowdScare(x,z,force,vx,vz){const F=crowdFx;if(!F||!S||S.mode==='demo')return;const R=9+Math.min(1.5,force)*10;if(!F.sc)F.sc=new Map();
- for(let k=0;k<F.base.length;k++){const p=F.base[k];if(p[1]>1.2)continue;const dx=p[0]-x,dz=p[2]-z,d=Math.hypot(dx,dz);if(d>R)continue;
+function crowdScare(x,z,force,vx,vz){const F=crowdFx;if(!S||S.mode==='demo')return;const R=9+Math.min(1.5,force)*10;if(F&&!F.sc)F.sc=new Map();
+ if(F)for(let k=0;k<F.base.length;k++){const p=F.base[k];if(p[1]>1.2)continue;const dx=p[0]-x,dz=p[2]-z,d=Math.hypot(dx,dz);if(d>R)continue;
   const run=(4.5+Math.random()*4)*(1-d/R*.4)*Math.min(1.4,.6+force);let ux=dx/(d||1),uz=dz/(d||1);if(vx!=null){const vl=Math.hypot(vx,vz);if(vl>3){const px=-vz/vl,pz=vx/vl,sd=Math.sign(dx*px+dz*pz)||1;ux=px*sd*.9+ux*.1;uz=pz*sd*.9+uz*.1;const n=Math.hypot(ux,uz);ux/=n;uz/=n;}}let e=F.sc.get(k);if(e&&e.t>.4)continue;if(!e){e={ox:0,oz:0};F.sc.set(k,e);}
   e.tx=ux*run+rnd(-1,1);e.tz=uz*run+rnd(-1,1);e.t=1.6+Math.random()*1.2;e.back=3+Math.random()*3;e.d=Math.random()*.1;}
  // anche commissari e meccanici vicini fanno un passo indietro
@@ -2994,18 +3000,20 @@ function crowdScare(x,z,force,vx,vz){const F=crowdFx;if(!F||!S||S.mode==='demo')
  if(world&&world.photo)for(const p of world.photo){flee(p.g,p);}
  if(world_rally)for(const q of world_rally.crowd)flee(q.o,q);}
 // un'auto che esce di strada verso la gente: la gente scappa PRIMA che arrivi (guarda dove sarà l'auto fra poco)
-function carScare(dt){if(!S||S.mode==='demo'||!S.tr)return;const t=S.tr;for(const c of S.cars){if(c.gone)continue;const v=Math.hypot(c.vx,c.vy);if(v<4)continue;
+function carNear(x,z,r){if(!S||!S.cars)return false;for(const c of S.cars){if(!c.gone&&Math.abs(c.x-x)<r&&Math.abs(c.z-z)<r&&Math.hypot(c.x-x,c.z-z)<r)return true;}return false;}
+function carScare(dt){if(!S||S.mode==='demo'||!S.tr)return;const t=S.tr;for(const c of S.cars){if(c.gone)continue;const v=Math.hypot(c.vx,c.vy);
+  if(v<4){if(Math.abs(c.cd||0)>t.hw+1){c.csT=(c.csT||0)-dt;if(c.csT<=0){c.csT=.3;crowdScare(c.x,c.z,.05);}}continue;}
   c.csT=(c.csT||0)-dt;if(c.csT>0)continue;c.csT=.2;const ch=Math.cos(c.h),sh=Math.sin(c.h),wx=c.vx*ch-c.vy*sh,wz=c.vx*sh+c.vy*ch;
   // anche se l'auto è ancora in strada: se fra poco sarà fuori (sta tirando dritto in curva), la gente scappa già adesso
   for(const k of[.3,.8,1.4,2,2.8]){const x=c.x+wx*k,z=c.z+wz*k,j=nearest(t,x,z,c.si,Math.ceil((v*k+20)/t.ds)),off=Math.abs((x-t.px[j])*t.nx[j]+(z-t.pz[j])*t.nz[j]);if(off>t.hw+1)crowdScare(x,z,Math.min(1.5,v/16),wx,wz);}}}
 // movimento di fuga (fotografi e pubblico della prova speciale): corrono via, aspettano, poi tornano piano al loro posto
 function updFlee(dt){if(dt<=0)return;const mv=(o,q)=>{if(q.ft==null)return;const P=o.position;let tx,tz,sp;
-  if(q.ft>0){q.ft-=dt;tx=q.hx+q.fx;tz=q.hz+q.fz;sp=7.5;}else{q.fb-=dt;tx=q.hx;tz=q.hz;sp=q.fb>0?0:1.3;}
+  if(q.ft>0){q.ft-=dt;tx=q.hx+q.fx;tz=q.hz+q.fz;sp=7.5;}else{q.fb-=dt;if(q.fb<=0&&carNear(q.hx,q.hz,5))q.fb=1.5;tx=q.hx;tz=q.hz;sp=q.fb>0?0:1.3;}
   if(sp>0){const dx=tx-P.x,dz=tz-P.z,dd=Math.hypot(dx,dz);if(dd>.02){const st=Math.min(dd,sp*dt);P.x+=dx/dd*st;P.z+=dz/dd*st;P.y=GH(P.x,P.z);o.rotation.y=Math.atan2(dx,dz);}}
   if(q.ft<=0&&q.fb<=0&&Math.hypot(P.x-q.hx,P.z-q.hz)<.05){q.ft=null;if(q.y0!=null)q.y0=GH(P.x,P.z);}};
  if(world&&world.photo)for(const p of world.photo)mv(p.g,p);if(world_rally)for(const q of world_rally.crowd)mv(q.o,q);}
 function updScare(dt){const F=crowdFx;if(!F||!F.sc||!F.sc.size)return;const m=F.mat,b1=F.b1,b2=F.b2,tt=performance.now()/1000;
- for(const [k,e] of F.sc){if(e.d>0){e.d-=dt;continue;}const p=F.base[k];let tx=0,tz=0,sp=4;if(e.t>0){e.t-=dt;tx=e.tx;tz=e.tz;sp=8.5;}else{e.back-=dt;sp=e.back>0?0:1.2;}
+ for(const [k,e] of F.sc){if(e.d>0){e.d-=dt;continue;}const p=F.base[k];let tx=0,tz=0,sp=4;if(e.t>0){e.t-=dt;tx=e.tx;tz=e.tz;sp=8.5;}else{e.back-=dt;if(e.back<=0&&carNear(p[0],p[2],5)){e.back=1.5;tx=e.ox;tz=e.oz;}sp=e.back>0?0:1.2;}
   if(sp>0){const dx=tx-e.ox,dz=tz-e.oz,dd=Math.hypot(dx,dz);if(dd>.02){const s=Math.min(dd,sp*dt);e.ox+=dx/dd*s;e.oz+=dz/dd*s;}}
   const runY=e.t>0?Math.abs(Math.sin(tt*16+k))*.25:0,gy=crowdGY(F),yy=p[1]+(REL&&(e.ox||e.oz)?footY(p[0]+e.ox,p[2]+e.oz,.8,.8)-.15-(p[1]>1.2?0:0):gy[k]);
   for(const bm of[b1,b2]){bm.getMatrixAt(k,m);m.elements[12]=p[0]+e.ox;m.elements[14]=p[2]+e.oz;m.elements[13]=yy+runY;bm.setMatrixAt(k,m);}
@@ -3021,16 +3029,16 @@ function updCrowd(dt){const F=crowdFx;if(!F||!S)return;crowdGY(F);F.f++;updScare
 // cartelli distruggibili: se un'auto li prende volano via
 function updBreak(dt){if(!world||!world.brk||!S)return;
  for(const b of world.brk){
-  if(!b.fly&&!b.down){for(const c of S.cars){const v=Math.hypot(c.vx,c.vy);if(v<3)continue;const d=Math.hypot(c.x-b.x,c.z-b.z);if(d<b.r+c.s.len*.42){
+  if(!b.fly&&!b.down){for(const c of S.cars){const v=Math.hypot(c.vx,c.vy);if(v<3)continue;let hit;if(b.post){const ch0=Math.cos(c.h),sh0=Math.sin(c.h),dx=b.x-c.x,dz=b.z-c.z,lx=dx*ch0+dz*sh0,lz=-dx*sh0+dz*ch0;hit=Math.abs(lx)<(c.s.len||4.3)/2+.1&&Math.abs(lz)<(c.s.wid||1.8)/2+.1;}else hit=Math.hypot(c.x-b.x,c.z-b.z)<b.r+c.s.len*.42;if(hit){
     const ch=Math.cos(c.h),sh=Math.sin(c.h),wx=c.vx*ch-c.vy*sh,wz=c.vx*sh+c.vy*ch;
-    b.fly={vx:wx*rnd(.8,1.15)+rnd(-2,2),vz:wz*rnd(.8,1.15)+rnd(-2,2),vy:3+v*.12,wx:rnd(-8,8),wz:rnd(-8,8),y:0};
+    b.fly={vx:wx*rnd(.8,1.15)+rnd(-2,2),vz:wz*rnd(.8,1.15)+rnd(-2,2),vy:(b.post?4.5:3)+v*(b.post?.2:.12),wx:rnd(-8,8)*(b.post?1.8:1),wz:rnd(-8,8)*(b.post?1.8:1),y:0};if(b.post){sfxHit(Math.min(.5,v/40),b.x,b.z,'tyre');for(let k=0;k<3;k++)puff(b.x,b.z,wx*.2+rnd(-1,1),wz*.2+rnd(-1,1),0xf2f2ee);}
     c.vx*=.96;c.vy*=.96;if(dt>0){for(let k=0;k<6;k++)puff(b.x,b.z,wx*.3+rnd(-2,2),wz*.3+rnd(-2,2),0xd9c9a3);}
     addDmg(c,b.x,b.z,.012);break;}}}
   if(b.fly){const f=b.fly;f.vy-=G*dt;b.x+=f.vx*dt;b.z+=f.vz*dt;f.y+=f.vy*dt;b.o.rotation.x+=f.wx*dt;b.o.rotation.z+=f.wz*dt;
    {const t=S.tr,BW=t.hw+t.ro-.5;b.i=b.i==null?nearestFull(t,b.x,b.z):nearest(t,b.x,b.z,b.i,8);const nx=t.nx[b.i],nz=t.nz[b.i],off=(b.x-t.px[b.i])*nx+(b.z-t.pz[b.i])*nz;b.off=off;
     if(Math.abs(off)>BW&&Math.abs(off)<BW+6){const sg=Math.sign(off),pen=Math.abs(off)-BW;b.x-=nx*sg*pen;b.z-=nz*sg*pen;const vn=(f.vx*nx+f.vz*nz)*sg;if(vn>0){f.vx-=nx*sg*vn*1.5;f.vz-=nz*sg*vn*1.5;}}}
-   if(f.y<=0){f.y=0;if(Math.abs(f.vy)<2.5&&Math.hypot(f.vx,f.vz)<1.5){b.down=true;b.fly=null;b.o.rotation.x=-Math.PI/2*(Math.random()<.5?1:-1);b.o.rotation.z=0;b.o.position.set(b.x,.15+GH(b.x,b.z),b.z);if(b.off!=null&&Math.abs(b.off)<S.tr.hw+.3)brkDebris(b);continue;}
-    else{f.vy=-f.vy*.3;f.vx*=.55;f.vz*=.55;f.wx*=.5;f.wz*=.5;}}
+   if(f.y<=0){f.y=0;if(Math.abs(f.vy)<2.5&&Math.hypot(f.vx,f.vz)<1.5){b.down=true;b.fly=null;b.o.rotation.x=-Math.PI/2*(Math.random()<.5?1:-1);b.o.rotation.z=0;b.o.position.set(b.x,(b.post?.1:.15)+GH(b.x,b.z),b.z);if(b.off!=null&&Math.abs(b.off)<S.tr.hw+.3)brkDebris(b);continue;}
+    else{const e=b.post?.5:.3;f.vy=-f.vy*e;f.vx*=b.post?.7:.55;f.vz*=b.post?.7:.55;f.wx*=.5;f.wz*=.5;}}
    b.o.position.set(b.x,(f?f.y:0)+GH(b.x,b.z),b.z);}}}
 // persone low poly (meccanici, personale): corpo + testa, colore della squadra
 function person(col){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(.62,1.1,.46),FSM(col));b.position.y=.55;const hd=new THREE.Mesh(new THREE.IcosahedronGeometry(.27,0),FSM(0xf1c9a5));hd.position.y=1.36;
