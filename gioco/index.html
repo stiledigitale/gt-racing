@@ -2969,7 +2969,7 @@ function followCam0(camObj,st,c,dt){
 }
 // ===== REPLAY con telecamere a bordo pista, come in TV =====
 let REC=null;const RECHZ=30,RF=8;
-function recTick(dt){if(!S||S.mode!=='race'||S.phase==='count')return;
+function recTick(dt){if(!S||(S.mode!=='race'&&S.mode!=='rally')||S.phase==='count')return;
  if(!S.rec){S.rec={t:0,acc:1,fr:[],ts:[],ev:[],n:S.cars.length,cfg:{track:S.track,weather:S.weather,forecast:S.forecast,entries:S.entries.map(e=>({car:e.car,ai:e.ai,col:e.col,num:e.num,name:e.name,setup:e.setup}))}};REC=S.rec;}
  const R=S.rec;R.t+=dt;R.acc+=dt;if(R.acc<1/RECHZ)return;R.acc=Math.min(R.acc-1/RECHZ,1/RECHZ);if(R.fr.length>RECHZ*60*25)return;
  const a=new Float32Array(S.cars.length*RF);S.cars.forEach((c,i)=>{a.set([c.x,c.z,c.h,c.steer,c.brk,Math.hypot(c.vx,c.vy),c.pit&&c.pit.st==='work'?1:c.pit&&c.pit.st==='penstop'?2:0,c.yy||0],i*RF);});R.fr.push(a);R.ts.push(R.t);
@@ -3269,10 +3269,10 @@ function raceResults(){
  save.cr+=cr;if(!save.troph[ev.id]||pos<save.troph[ev.id])save.troph[ev.id]=pos;persist();
  backToMenu();curEv.q=null;curEv.field=eventField(ev,curEv.car);
  const w=rows[0].time;
- panel(`${BASE?'<button class="back" data-a="home">‹ Menu</button>':`<button class="back" data-a="events" data-v="${ev.cls}">‹ Eventi</button>`}<h2>${pos}° posto</h2><p class="mu">${esc(ev.n)} · ${esc(TRACKS[curEv.tr].n)} · ${ev.laps} giri</p>
+ panel(`${BASE?'<button class="back" data-a="home">‹ Menu</button>':`<button class="back" data-a="events" data-v="${ev.cls}">‹ Eventi</button>`}<h2>${pos}° posto</h2><p class="mu">${esc(ev.n)} · ${esc(TRACKS[curEv.tr].n)} · ${ev.rally?'prova speciale':ev.laps+' giri'}</p>
  <div class="bar"><span class="cr">+${fmtCr(cr)}</span>${pos<=3?`<span class="chip"><span class="med ${'gsb'[pos-1]}"></span>Trofeo</span>`:''}</div>
  <table><thead><tr><th>Pos</th><th>Pilota</th><th class="n">Tempo</th></tr></thead><tbody>${rows.map((r,k)=>`<tr class="${r.me?'me':''}"><td>${k+1}</td><td>${esc(r.name)}<br><span class="mu" style="font-size:13px">${esc(r.car)}</span></td><td class="n">${k?'+'+(r.time-w).toFixed(3):fmtT(r.time)}</td></tr>`).join('')}</tbody></table>
- <p class="mu">Miglior giro tuo: ${fmtT(p.best)}</p><div class="row bar"><button class="pri" data-a="event" data-v="${ev.id}">Corri di nuovo</button><button data-a="replaytv">🎬 Replay TV</button><button data-a="replay">📺 Replay libero</button><button data-a="home">Menu</button></div>`);
+ ${ev.rally?'':`<p class="mu">Miglior giro tuo: ${fmtT(p.best)}</p>`}<div class="row bar"><button class="pri" data-a="event" data-v="${ev.id}">Corri di nuovo</button><button data-a="replaytv">🎬 Replay TV</button><button data-a="replay">📺 Replay libero</button><button data-a="home">Menu</button></div>`);
 }
 // prove patente
 function testRef(L,T){
