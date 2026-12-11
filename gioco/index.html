@@ -874,7 +874,9 @@ scene.fog=new THREE.Fog(0xa9d8ef,320,1000);
 const cam=new THREE.PerspectiveCamera(42,1,1,3200);
 const hemi=new THREE.HemisphereLight(0xfff8ee,0x5d7a3c,.55);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff0d2,.82);
-sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-140;sc.right=140;sc.top=140;sc.bottom=-140;sc.near=10;sc.far=360;sun.shadow.bias=-.0006;
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-110;sc.right=110;sc.top=110;sc.bottom=-110;sc.near=10;sc.far=360;sun.shadow.bias=-.0004;sun.shadow.normalBias=.025;
+// il sole segue l'auto a scatti di un «pixel d'ombra»: così l'ombra resta ferma e uniforme invece di tremolare
+function sunFollow(x,y,z){const q=220/2048,sx=Math.round(x/q)*q,sz=Math.round(z/q)*q,sy=Math.round(y/2)*2;sun.position.set(sx+50,110+sy,sz+35);sun.target.position.set(sx,sy,sz);}
 scene.add(sun);scene.add(sun.target);
 function resize(){const w=innerWidth,h=innerHeight;R3.setSize(w,h,false);cam.aspect=w/h;cam.__vo=null;cam.clearViewOffset();cam.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
@@ -884,7 +886,7 @@ const mat=(c,o)=>{const k=c+'|'+(o?JSON.stringify(o):'');if(!MAT[k])MAT[k]=new T
 let world_photo=null,world_rally=null;
 // OSTACOLI SOLIDI fuori strada (alberi, sassi, edifici, gazebo, transenne): cerchi in una griglia per trovarli in fretta
 let COLG=null;const COLC=8;function colAdd(x,z,r,k){if(!COLG)COLG=new Map();const a=Math.floor(x/COLC),b=Math.floor(z/COLC),key=a*100003+b;let L=COLG.get(key);if(!L)COLG.set(key,L=[]);L.push([x,z,r,k]);}
-function objCol(c,dt){if(!COLG||c.gone||c.net||!S||S.mode==='replay')return;const t=S.tr;if(Math.abs(c.cd||0)<t.hw+.4)return;
+function objCol(c,dt){if(!COLG||c.gone||c.net||!S||S.mode==='replay')return;const t=S.tr;if(!t.road&&!t.open)return;if(Math.abs(c.cd||0)<t.hw+.4)return;
  const ch=Math.cos(c.h),sh=Math.sin(c.h),half=(c.s.len||4.3)*.5-.55,rc=Math.min(1,(c.s.wid||1.8)*.5);
  for(const f of[half,0,-half]){const px=c.x+ch*f,pz=c.z+sh*f,a0=Math.floor(px/COLC),b0=Math.floor(pz/COLC);
   for(let a=a0-1;a<=a0+1;a++)for(let b=b0-1;b<=b0+1;b++){const L=COLG.get(a*100003+b);if(!L)continue;
@@ -2191,11 +2193,11 @@ function ding(){const x=AU.ctx;if(!x||!save.opts.audio)return;const t=x.currentT
  for(const[f,d,v]of[[1568,.0,.22],[2093,.06,.14]]){const o=x.createOscillator(),g=x.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(v,t+d+.01);g.gain.exponentialRampToValueAtTime(.001,t+d+.6);o.connect(g);g.connect(AU.mst);o.start(t+d);o.stop(t+d+.65);}}
 function audioOthers(c,t){
  const x=AU.ctx;if(AU.vsS!==S){if(AU.vs)for(const vo of AU.vs){try{vo.o.stop();vo.o2.stop();vo.g.disconnect();}catch(e){}}
-  AU.vs=S.cars.filter(o=>o!==c).map((o,k)=>{const os=x.createOscillator();os.type='sawtooth';const os2=x.createOscillator();os2.type='square';const f=x.createBiquadFilter();f.type='lowpass';f.frequency.value=700;
+  AU.vs=S.cars.map((o,k)=>{const os=x.createOscillator();os.type='sawtooth';const os2=x.createOscillator();os2.type='square';const f=x.createBiquadFilter();f.type='lowpass';f.frequency.value=700;
    const g=x.createGain();g.gain.value=0;const g2=x.createGain();g2.gain.value=.3;const pn=x.createStereoPanner?x.createStereoPanner():null;
    os.connect(f);os2.connect(g2);g2.connect(f);f.connect(g);if(pn){g.connect(pn);pn.connect(AU.mst);}else g.connect(AU.mst);os.start();os2.start();return{car:o,o:os,o2:os2,f,g,pn,det:1+(k%4-1.5)*.02};});AU.vsS=S;}
  const hh=S.camH!=null?S.camH:c.h,ch=Math.cos(hh),sh=Math.sin(hh);
- for(const vo of AU.vs){const o=vo.car,dx=o.x-c.x,dz=o.z-c.z,d=Math.hypot(dx,dz);
+ for(const vo of AU.vs){const o=vo.car;if(o===c){vo.g.gain.setTargetAtTime(0,t,.05);continue;}const dx=o.x-c.x,dz=o.z-c.z,d=Math.hypot(dx,dz); // l'auto che si guarda (anche nel replay) ha il suo motore, non anche questo
   const vol=(.035+o.thr*o.cut*.07)/(1+(d/18)**2);const fr=o.rpm/60*2*vo.det;
   vo.o.frequency.setTargetAtTime(fr,t,.03);vo.o2.frequency.setTargetAtTime(fr*.5,t,.03);vo.f.frequency.setTargetAtTime(450+o.thr*1800+o.rpm*.12,t,.05);vo.g.gain.setTargetAtTime(vol,t,.06);
   if(vo.pn)vo.pn.pan.setTargetAtTime(clamp((-dx*sh+dz*ch)/22,-1,1),t,.08);}
@@ -3316,20 +3318,20 @@ function replayTick(dt){const R=S.rp,fr=REC.fr;if(!R)return;
   // assetto e gomme come in gara: accelerazioni (beccheggio in frenata/accelerazione, rollio in curva), slittamento delle ruote (segni sull'asfalto), fondo
   {const t=S.tr,j=c.si;c.cd=(c.x-t.px[j])*t.nx[j]+(c.z-t.pz[j])*t.nz[j];let rq=A[o+8],sm=A[o+9]|0;c.sfc=sm&3;for(let w=3;w>=0;w--){c.rho[w]=(rq%64)/10;rq=Math.floor(rq/64);c.sk[w]=(sm>>(w+2))&1?'grass':'road';}
    const ax=A[o+10]+(B[o+10]-A[o+10])*u,ay=A[o+11]+(B[o+11]-A[o+11])*u;c.ax+=((ax||0)-(c.ax||0))*Math.min(1,step*12||1);c.ay+=((ay||0)-(c.ay||0))*Math.min(1,step*12||1);}{const s=c.s,fd=s.fd*(c.su?c.su.fd:1);if(v>1){let g=s.gears.length;for(let q=0;q<s.gears.length;q++){if(v/c.R*s.gears[q]*fd*9.55<s.red*.9){g=q+1;break;}}c.gear=g;c.rpm=v/c.R*s.gears[g-1]*fd*9.55;}else{c.gear=1;c.rpm=s.idle;}c.thr=.5;c.cut=1;}const ps=A[o+6];c.pit=ps?{st:ps===1?'work':'penstop'}:null;if(REL){const gy=GH(c.x,c.z),ry=A[o+7]+(B[o+7]-A[o+7])*u,fly=Math.min(A[o+7]-GH(A[o],A[o+1]),B[o+7]-GH(B[o],B[o+1]))>.25;const oA=A[o+7]-GH(A[o],A[o+1]),oB=B[o+7]-GH(B[o],B[o+1]),off=fly?0:clamp(oA+(oB-oA)*u,-.15,.15);c.yy=fly?Math.max(ry,gy):gy+off;c.air=fly?1:0;c.bz=A[o+12]+(B[o+12]-A[o+12])*u||0;relPose(c,R.play?step:0);}});
- if(R.play&&step>0)drafting(step);else for(const c of S.cars){c.wk=0;c.wv=0;}
+ for(const c of S.cars){c.wk=0;c.wv=0;} // nel replay niente effetto visivo della scia
  updVisual(R.play?step:0);
  const c=S.cars[R.focus]||S.cars[0];tvDirect(cam,c,dt,R);
  // SUONI NEL REPLAY: motore ricostruito da velocità e accelerazione registrate, urti e folla agli eventi
  {const v=Math.max(0,c.vx),pv=R.pv&&R.pvc===c?R.pv:v,acc=R.play&&step>0?(v-pv)/step:0;R.pv=v;R.pvc=c;const s=c.s;
   if(v>1){let g=1;for(let k=0;k<s.gears.length;k++){const rpm=v/c.R*s.gears[k]*s.fd*(c.su?c.su.fd:1)*30/Math.PI;if(rpm<s.red*.9){g=k+1;break;}g=k+1;}c.gear=g;c.rpm=v/c.R*s.gears[g-1]*s.fd*(c.su?c.su.fd:1)*30/Math.PI;}else{c.gear=1;c.rpm=s.idle;}
-  c.rpm*=.55+.45*slow;c.thr=R.play?(acc>.6?1:acc>-1.5?.25:0):0;c.cut=1;c.sk=['road','road','road','road'];const lat=Math.abs(c.steer)*v*v/(c.s.L||2.6);const sl=clamp((lat-14)/12,0,1);c.rho=[.9+sl*.4,.9+sl*.4,.9+sl*.4,.9+sl*.4];
+  c.rpm*=.55+.45*slow;c.thr=R.play?(acc>.6?1:acc>-1.5?.25:0):0;c.cut=1;
   audioUpd(c);
   if(R.play){const t0=R.t-step,t1=R.t;for(const q of REC.ev){if(q.t>t0&&q.t<=t1){const cc=S.cars[q.c];if(q.k==='contatto'&&cc)sfxHit(.9,cc.x,cc.z,'car');if(q.k==='sorpasso'||q.k==='arrivo')AU.cBoost=Math.min(1,AU.cBoost+.6);}}}}
- {const yy=c.yy||0;sun.position.set(c.x+50,110+yy,c.z+35);sun.target.position.set(c.x,yy,c.z);}
+ sunFollow(c.x,c.yy||0,c.z);
  const lapEl=$('#tvInfo');if(lapEl){const tt=R.t-REC.ts[0],m=Math.floor(tt/60),s=(tt%60).toFixed(1).padStart(4,'0');lapEl.textContent=(slow<1?'🐢 ':'')+m+':'+s;}}
 function updVisual(dt){updConfetti(dt);updFlags();if(S&&S.show&&S.show.length&&S.phase!=='count')gridShow(dt);
  updSparks(dt);updWake(dt);updCrowd(dt);updTyres(dt);updHay(dt);updBreak(dt);updPhoto(dt);updRallyFx(dt);updPace();rallyBarPos();updDebris(dt);updRain(dt);
- for(const c of S.cars){exhSmoke(c,dt);if(c.pop){c.pop=0;if(dt>0)backfire(c);}const g=c.me.g;g.position.set(c.x,(c.yy||0)+(c.bz||0)-.045,c.z);g.rotation.set(c.tl||0,-c.h,c.tp||0,'YZX');
+ for(const c of S.cars){exhSmoke(c,dt);if(c.pop){c.pop=0;if(dt>0)backfire(c);}const g=c.me.g;g.position.set(c.x,(c.yy||0)+(c.bz||0)-.07,c.z);g.rotation.set(c.tl||0,-c.h,c.tp||0,'YZX');
   pitCrew(c,dt);
   if(dt>0&&c.dz&&c.dz.mot>.35&&Math.random()<(c.dz.mot-.3)*.5){const fx=c.x+Math.cos(c.h)*c.s.len*.38,fz=c.z+Math.sin(c.h)*c.s.len*.38;puff(fx,fz,c.vx*Math.cos(c.h)*.3,c.vx*Math.sin(c.h)*.3,c.dz.mot>.6?0x3a3a3c:0x8a8a8c);}
   const sz=c.sz||[0,0,0,0],zF=(sz[0]+sz[1])/2,zR=(sz[2]+sz[3])/2,zL=(sz[0]+sz[2])/2,zRt=(sz[1]+sz[3])/2;
@@ -3352,7 +3354,7 @@ function updVisual(dt){updConfetti(dt);updFlags();if(S&&S.show&&S.show.length&&S
  if(cam.fov!==42){cam.fov=42;cam.updateProjectionMatrix();}followCam(cam,S,c,dt);camShake(cam,S,c,dt);
  if(S.views)for(const V of S.views){followCam(V.cam,V,V.c,dt);camShake(V.cam,V,V.c,dt);}
  if(S.photo){photoDbg();const F=S.photo,cp2=Math.cos(F.pitch);if(cam.__vo){cam.__vo=0;cam.clearViewOffset();}const yy=c.yy||0;cam.position.set(c.x+F.dist*cp2*Math.cos(F.yaw),yy+.6+F.dist*Math.sin(F.pitch),c.z+F.dist*cp2*Math.sin(F.yaw));cam.up.set(0,1,0);cam.lookAt(c.x,yy+.6,c.z);}
- {const yy=c.yy||0;sun.position.set(c.x+50,110+yy,c.z+35);sun.target.position.set(c.x,yy,c.z);}
+ sunFollow(c.x,c.yy||0,c.z);
 }
 
 /* ================= HUD ================= */
