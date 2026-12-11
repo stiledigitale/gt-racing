@@ -2228,7 +2228,7 @@ function scClear(){for(const o of scene.children.filter(o=>o.userData&&o.userDat
 function startSession(cfg){scClear();
  S=null;{const ho=document.getElementById("handO");if(ho)ho.hidden=true;}for(const k in STOCK)delete STOCK[k];const t=trackData(cfg.track);buildWorld(cfg.track);clearSkids();
  resetTrackLife();weatherInit(cfg.weather||'sereno',cfg.forecast);if(window.__scClean)window.__scClean();if(!t.gravel&&!t.d.city){rubInit(t);updRubber(t);}else if(rubMesh)rubMesh.visible=false;
- dbrReset();if(world&&world.brk)for(const b of world.brk){b.fly=null;b.down=false;b.held=false;b.x=b.x0;b.z=b.z0;b.o.position.set(b.x,0,b.z);b.o.rotation.set(0,b.ry0,0);}
+ dbrReset();if(world&&world.brk)for(const b of world.brk){if(b.y0==null)b.y0=Math.max(b.o.position.y,GH(b.x0,b.z0)-.3);b.fly=null;b.down=false;b.held=false;b.x=b.x0;b.z=b.z0;b.o.position.set(b.x,b.y0,b.z);b.o.rotation.set(0,b.ry0,0);} // cartelli rimessi all'altezza del terreno (non sepolti nella montagna)
  if(S0)for(const c of S0.cars)scene.remove(c.me.g);
  cfg.entries.forEach((e,k)=>{if(e.num==null)e.num=e.ai?[7,11,23,4,88,31,19,55,63,9][k%10]:1;});
  const cars=cfg.entries.map(e=>{const sp=e.ai?stockSpec(e.car):CAR[e.car],me=carMesh(sp,e.col!=null?e.col:sp.col,e.num!=null?e.num:null),c=new Car(sp,e.setup,e.ai?Object.assign({},AIO):playerOpts());c.ai=!!e.ai;c.name=e.name;c.src=e.ai?null:(e.src||null);c.hid=e.hid;c.col=e.col!=null?e.col:sp.col;c.pers={aggr:rnd(.35,1),err:rnd(.6,1.5),late:rnd(0,1)};c.err=null;c.errCd=rnd(6,14);c.skill=e.skill||1;c.vp=profile(t,sp,c.su,c.ai?c.skill:1);c.me=me;scene.add(c.me.g);c.T.fill(e.warm?78:62);return c;});
@@ -2982,7 +2982,7 @@ function updDebris(dt){if(!S||!S.tr)return;const t=S.tr,BW=t.hw+t.ro;
 function crowdScare(x,z,force,vx,vz){const F=crowdFx;if(!F||!S||S.mode==='demo')return;const R=9+Math.min(1.5,force)*10;if(!F.sc)F.sc=new Map();
  for(let k=0;k<F.base.length;k++){const p=F.base[k];if(p[1]>1.2)continue;const dx=p[0]-x,dz=p[2]-z,d=Math.hypot(dx,dz);if(d>R)continue;
   const run=(4.5+Math.random()*4)*(1-d/R*.4)*Math.min(1.4,.6+force);let ux=dx/(d||1),uz=dz/(d||1);if(vx!=null){const vl=Math.hypot(vx,vz);if(vl>3){const px=-vz/vl,pz=vx/vl,sd=Math.sign(dx*px+dz*pz)||1;ux=px*sd*.9+ux*.1;uz=pz*sd*.9+uz*.1;const n=Math.hypot(ux,uz);ux/=n;uz/=n;}}let e=F.sc.get(k);if(e&&e.t>.4)continue;if(!e){e={ox:0,oz:0};F.sc.set(k,e);}
-  e.tx=ux*run+rnd(-1,1);e.tz=uz*run+rnd(-1,1);e.t=1.6+Math.random()*1.2;e.back=3+Math.random()*3;e.d=Math.random()*.25;}
+  e.tx=ux*run+rnd(-1,1);e.tz=uz*run+rnd(-1,1);e.t=1.6+Math.random()*1.2;e.back=3+Math.random()*3;e.d=Math.random()*.1;}
  // anche commissari e meccanici vicini fanno un passo indietro
  for(const m of DBR.mar){const g=m.g.position,dx=g.x-x,dz=g.z-z,d=Math.hypot(dx,dz);if(d<R){g.x+=dx/(d||1)*2;g.z+=dz/(d||1)*2;}}
  // fotografi e pubblico della prova speciale: scappano lontano dall'auto
@@ -2994,9 +2994,10 @@ function crowdScare(x,z,force,vx,vz){const F=crowdFx;if(!F||!S||S.mode==='demo')
  if(world&&world.photo)for(const p of world.photo){flee(p.g,p);}
  if(world_rally)for(const q of world_rally.crowd)flee(q.o,q);}
 // un'auto che esce di strada verso la gente: la gente scappa PRIMA che arrivi (guarda dove sarà l'auto fra poco)
-function carScare(dt){if(!S||S.mode==='demo'||!S.tr)return;const t=S.tr;for(const c of S.cars){if(c.gone)continue;const v=Math.hypot(c.vx,c.vy);if(v<4||Math.abs(c.cd||0)<t.hw+.5)continue;
-  c.csT=(c.csT||0)-dt;if(c.csT>0)continue;c.csT=.25;const ch=Math.cos(c.h),sh=Math.sin(c.h),wx=c.vx*ch-c.vy*sh,wz=c.vx*sh+c.vy*ch;
-  for(const k of[.3,.9,1.6,2.4])crowdScare(c.x+wx*k,c.z+wz*k,Math.min(1.5,v/18),wx,wz);}}
+function carScare(dt){if(!S||S.mode==='demo'||!S.tr)return;const t=S.tr;for(const c of S.cars){if(c.gone)continue;const v=Math.hypot(c.vx,c.vy);if(v<4)continue;
+  c.csT=(c.csT||0)-dt;if(c.csT>0)continue;c.csT=.2;const ch=Math.cos(c.h),sh=Math.sin(c.h),wx=c.vx*ch-c.vy*sh,wz=c.vx*sh+c.vy*ch;
+  // anche se l'auto è ancora in strada: se fra poco sarà fuori (sta tirando dritto in curva), la gente scappa già adesso
+  for(const k of[.3,.8,1.4,2,2.8]){const x=c.x+wx*k,z=c.z+wz*k,j=nearest(t,x,z,c.si,Math.ceil((v*k+20)/t.ds)),off=Math.abs((x-t.px[j])*t.nx[j]+(z-t.pz[j])*t.nz[j]);if(off>t.hw+1)crowdScare(x,z,Math.min(1.5,v/16),wx,wz);}}}
 // movimento di fuga (fotografi e pubblico della prova speciale): corrono via, aspettano, poi tornano piano al loro posto
 function updFlee(dt){if(dt<=0)return;const mv=(o,q)=>{if(q.ft==null)return;const P=o.position;let tx,tz,sp;
   if(q.ft>0){q.ft-=dt;tx=q.hx+q.fx;tz=q.hz+q.fz;sp=7.5;}else{q.fb-=dt;tx=q.hx;tz=q.hz;sp=q.fb>0?0:1.3;}
@@ -3004,7 +3005,7 @@ function updFlee(dt){if(dt<=0)return;const mv=(o,q)=>{if(q.ft==null)return;const
   if(q.ft<=0&&q.fb<=0&&Math.hypot(P.x-q.hx,P.z-q.hz)<.05){q.ft=null;if(q.y0!=null)q.y0=GH(P.x,P.z);}};
  if(world&&world.photo)for(const p of world.photo)mv(p.g,p);if(world_rally)for(const q of world_rally.crowd)mv(q.o,q);}
 function updScare(dt){const F=crowdFx;if(!F||!F.sc||!F.sc.size)return;const m=F.mat,b1=F.b1,b2=F.b2,tt=performance.now()/1000;
- for(const [k,e] of F.sc){if(e.d>0){e.d-=dt;continue;}const p=F.base[k];let tx=0,tz=0,sp=4;if(e.t>0){e.t-=dt;tx=e.tx;tz=e.tz;sp=7;}else{e.back-=dt;sp=e.back>0?0:1.2;}
+ for(const [k,e] of F.sc){if(e.d>0){e.d-=dt;continue;}const p=F.base[k];let tx=0,tz=0,sp=4;if(e.t>0){e.t-=dt;tx=e.tx;tz=e.tz;sp=8.5;}else{e.back-=dt;sp=e.back>0?0:1.2;}
   if(sp>0){const dx=tx-e.ox,dz=tz-e.oz,dd=Math.hypot(dx,dz);if(dd>.02){const s=Math.min(dd,sp*dt);e.ox+=dx/dd*s;e.oz+=dz/dd*s;}}
   const runY=e.t>0?Math.abs(Math.sin(tt*16+k))*.25:0,gy=crowdGY(F),yy=p[1]+(REL&&(e.ox||e.oz)?footY(p[0]+e.ox,p[2]+e.oz,.8,.8)-.15-(p[1]>1.2?0:0):gy[k]);
   for(const bm of[b1,b2]){bm.getMatrixAt(k,m);m.elements[12]=p[0]+e.ox;m.elements[14]=p[2]+e.oz;m.elements[13]=yy+runY;bm.setMatrixAt(k,m);}
