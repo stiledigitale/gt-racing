@@ -2985,8 +2985,11 @@ function updDebris(dt){if(!S||!S.tr)return;const t=S.tr,BW=t.hw+t.ro;
   else if(m.st==='back'){if(walk(m,m.ex,m.ez,4.2)){scene.remove(m.g);return false;}}
   return true;});}
 // spavento: dopo un botto le persone vicine saltano indietro e scappano, poi piano piano tornano al loro posto
-function crowdScare(x,z,force,vx,vz){const F=crowdFx;if(!S||S.mode==='demo')return;const R=9+Math.min(1.5,force)*10;if(F&&!F.sc)F.sc=new Map();
- if(F)for(let k=0;k<F.base.length;k++){const p=F.base[k];if(p[1]>1.2)continue;const dx=p[0]-x,dz=p[2]-z,d=Math.hypot(dx,dz);if(d>R)continue;
+// chi può scappare: solo il pubblico a terra lungo le strade da rally senza guardrail davanti (chi sta sugli spalti o dietro muri e guardrail resta lì)
+function crowdFree(F){if(F.fr)return F.fr;const t=S.tr;F.fr=new Uint8Array(F.base.length);if(!t||!t.road)return F.fr;
+ const gy=crowdGY(F);for(let k=0;k<F.base.length;k++){const p=F.base[k];if(p[1]+gy[k]-GH(p[0],p[2])>.6)continue;const i=nearestFull(t,p[0],p[2]),sd=((p[0]-t.px[i])*t.nx[i]+(p[2]-t.pz[i])*t.nz[i])>0?0:1;let rail=false;for(let j=-6;j<=6;j++){if(t.rail[sd][(i+j+t.N)%t.N]){rail=true;break;}}F.fr[k]=rail?0:1;}return F.fr;}
+function crowdScare(x,z,force,vx,vz){const F=crowdFx;if(!S||S.mode==='demo')return;const R=9+Math.min(1.5,force)*10;if(F&&!F.sc)F.sc=new Map();const FR=F?crowdFree(F):null;
+ if(F)for(let k=0;k<F.base.length;k++){const p=F.base[k];if(!FR[k])continue;const dx=p[0]-x,dz=p[2]-z,d=Math.hypot(dx,dz);if(d>R)continue;
   const run=(4.5+Math.random()*4)*(1-d/R*.4)*Math.min(1.4,.6+force);let ux=dx/(d||1),uz=dz/(d||1);if(vx!=null){const vl=Math.hypot(vx,vz);if(vl>3){const px=-vz/vl,pz=vx/vl,sd=Math.sign(dx*px+dz*pz)||1;ux=px*sd*.9+ux*.1;uz=pz*sd*.9+uz*.1;const n=Math.hypot(ux,uz);ux/=n;uz/=n;}}let e=F.sc.get(k);if(e&&e.t>.4)continue;if(!e){e={ox:0,oz:0};F.sc.set(k,e);}
   e.tx=ux*run+rnd(-1,1);e.tz=uz*run+rnd(-1,1);e.t=1.6+Math.random()*1.2;e.back=3+Math.random()*3;e.d=Math.random()*.1;}
  // anche commissari e meccanici vicini fanno un passo indietro
@@ -2997,7 +3000,7 @@ function crowdScare(x,z,force,vx,vz){const F=crowdFx;if(!S||S.mode==='demo')retu
   // se l'auto arriva lanciata scappano di lato rispetto alla sua traiettoria (non davanti a lei)
   if(vl>3){const px=-vz/vl,pz=vx/vl,sd=Math.sign(dx*px+dz*pz)||(Math.random()<.5?1:-1);ux=px*sd*.9+ux*.1;uz=pz*sd*.9+uz*.1;const n=Math.hypot(ux,uz);ux/=n;uz/=n;}
   q.fx=q.hx+ux*run+rnd(-1.5,1.5)-q.hx;q.fz=q.hz+uz*run+rnd(-1.5,1.5)-q.hz;q.ft=1.4+Math.random();q.fb=4+Math.random()*3;};
- if(world&&world.photo)for(const p of world.photo){flee(p.g,p);}
+ if(S.tr&&S.tr.road&&world&&world.photo)for(const p of world.photo){flee(p.g,p);}
  if(world_rally)for(const q of world_rally.crowd)flee(q.o,q);}
 // un'auto che esce di strada verso la gente: la gente scappa PRIMA che arrivi (guarda dove sarà l'auto fra poco)
 function carNear(x,z,r){if(!S||!S.cars)return false;for(const c of S.cars){if(!c.gone&&Math.abs(c.x-x)<r&&Math.abs(c.z-z)<r&&Math.hypot(c.x-x,c.z-z)<r)return true;}return false;}
@@ -3015,7 +3018,7 @@ function updFlee(dt){if(dt<=0)return;const mv=(o,q)=>{if(q.ft==null)return;const
 function updScare(dt){const F=crowdFx;if(!F||!F.sc||!F.sc.size)return;const m=F.mat,b1=F.b1,b2=F.b2,tt=performance.now()/1000;
  for(const [k,e] of F.sc){if(e.d>0){e.d-=dt;continue;}const p=F.base[k];let tx=0,tz=0,sp=4;if(e.t>0){e.t-=dt;tx=e.tx;tz=e.tz;sp=8.5;}else{e.back-=dt;if(e.back<=0&&carNear(p[0],p[2],5)){e.back=1.5;tx=e.ox;tz=e.oz;}sp=e.back>0?0:1.2;}
   if(sp>0){const dx=tx-e.ox,dz=tz-e.oz,dd=Math.hypot(dx,dz);if(dd>.02){const s=Math.min(dd,sp*dt);e.ox+=dx/dd*s;e.oz+=dz/dd*s;}}
-  const runY=e.t>0?Math.abs(Math.sin(tt*16+k))*.25:0,gy=crowdGY(F),yy=p[1]+(REL&&(e.ox||e.oz)?footY(p[0]+e.ox,p[2]+e.oz,.8,.8)-.15-(p[1]>1.2?0:0):gy[k]);
+  const runY=e.t>0?Math.abs(Math.sin(tt*16+k))*.25:0,gy=crowdGY(F),yy=REL&&(e.ox||e.oz)?GH(p[0]+e.ox,p[2]+e.oz)+(p[1]+gy[k]-GH(p[0],p[2])):p[1]+gy[k];
   for(const bm of[b1,b2]){bm.getMatrixAt(k,m);m.elements[12]=p[0]+e.ox;m.elements[14]=p[2]+e.oz;m.elements[13]=yy+runY;bm.setMatrixAt(k,m);}
   if(e.t<=0&&e.back<=0&&Math.hypot(e.ox,e.oz)<.03){for(const bm of[b1,b2]){bm.getMatrixAt(k,m);m.elements[12]=p[0];m.elements[14]=p[2];m.elements[13]=p[1]+gy[k];bm.setMatrixAt(k,m);}F.sc.delete(k);}}
  b1.instanceMatrix.needsUpdate=true;b2.instanceMatrix.needsUpdate=true;}
