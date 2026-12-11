@@ -456,7 +456,10 @@ function setupOf(id){if(!save.setups[id])save.setups[id]=defSetup(CAR[id]);retur
 // MODALITÀ TEST: patenti messe da parte, tutto sbloccato. Mettere false per la carriera completa.
 const TEST=true;
 // MODALITÀ BASE: si parte semplici, solo Turismo su un circuito d'asfalto. Mettere false per riaprire tutto.
-const BASE=true,BASE_TR='colline',BASE_CARS=['aurora','corsaro'];
+// sul sito pubblico e nell'app desktop la Corsaro GT non c'è (resta nel gioco di Claude)
+const PUB0=/(^|\.)gt-racing\.pages\.dev$/.test(location.hostname)||location.protocol==='file:'||window.GTR_PUBLIC===true;
+const BASE=true,BASE_TR='colline',BASE_CARS=PUB0?['aurora']:['aurora','corsaro'];
+if(PUB0)for(const ev of EVENTS)if(ev.cars&&ev.cars.length>1){const k=ev.cars.indexOf('corsaro');if(k>=0)ev.cars.splice(k,1);}
 // niente linea ideale: c'è il semaforo delle curve
 if(!save.optV||save.optV<2){save.opts.line=false;save.optV=2;}
 // partenza: il motore sale fino ad alti giri e la frizione stacca forte
@@ -4351,7 +4354,7 @@ async function applyPack(pk,builtin){if(!pk||pk.format!=='gt-racing-pack')throw 
  e ogni PC che apre il gioco li carica: se la versione online è più nuova dell'ultima vista, entra nel salvataggio del browser. */
 const SITE='https://gt-racing.pages.dev';
 // sito pubblico e app desktop = solo gioco (niente editor né contenuti); gli editor restano nel gioco di Claude
-const PUBLIC=/(^|\.)gt-racing\.pages\.dev$/.test(location.hostname)||location.protocol==='file:'||window.GTR_PUBLIC===true;
+const PUBLIC=PUB0;
 function siteUrl(p){return(/^https?:$/.test(location.protocol)&&/gt-racing/.test(location.host))?p:SITE+'/'+p;}
 let CLOUD={busy:false,msg:''};
 function packSig(pk){return JSON.stringify([pk.cars,pk.carCfg,pk.tracks,pk.trOv,pk.std,(pk.models||[]).map(m=>m.id+':'+m.data.length)]);}
