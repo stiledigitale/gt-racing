@@ -4276,7 +4276,10 @@ const SITE='https://gt-racing.pages.dev';
 function siteUrl(p){return(/^https?:$/.test(location.protocol)&&/gt-racing/.test(location.host))?p:SITE+'/'+p;}
 let CLOUD={busy:false,msg:''};
 function packSig(pk){return JSON.stringify([pk.cars,pk.carCfg,pk.tracks,pk.trOv,pk.std,(pk.models||[]).map(m=>m.id+':'+m.data.length)]);}
-async function loadCloud(){try{const r=await fetch(siteUrl('content/salvataggio.json')+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const pk=JSON.parse(await r.text());
+async function loadCloud(){try{
+ // prima la copia accanto al gioco (sito, gioco di Claude), poi quella del sito (app desktop, file singolo)
+ let pk=null;for(const u of ['content/salvataggio.json',SITE+'/content/salvataggio.json']){if(u.startsWith('http')&&/gt-racing/.test(location.host))continue;try{const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)continue;const j=JSON.parse(await r.text());if(j&&j.rev&&(!pk||j.rev>pk.rev))pk=j;}catch(e){}}
+ if(!pk)return;
  if(!pk||pk.format!=='gt-racing-pack'||!pk.rev)return;CLOUD.rev=pk.rev;CLOUD.when=pk.saved||pk.created;if(save.cloudRev&&pk.rev<=save.cloudRev)return;
  const n=await applyPack(pk,false);save.cloudRev=pk.rev;save.cloudSig=packSig(pk);persist();toast('Contenuti online aggiornati: '+n);}catch(e){}}
 async function cloudSave(auto){if(CLOUD.busy)return;const pw=save.cloudPw;if(!pw){if(!auto)toast('Scrivi prima la password per il salvataggio online');return;}
