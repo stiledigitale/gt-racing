@@ -803,7 +803,7 @@ class Car{
   const Tb=[Bt*bias/2,Bt*bias/2,Bt*(1-bias)/2,Bt*(1-bias)/2];
   if(o.abs&&v>2){const cp=COMP[su.tire].kpk;for(let i=0;i<4;i++){const sl=-this.kap[i];if(sl>cp*.8)Tb[i]*=clamp(1-(sl-cp*.8)/(cp*.5),.3,1);}}
   Tb[2]+=hb;Tb[3]+=hb;if(this.espB)for(let i=0;i<4;i++)Tb[i]+=this.espB[i];
-  const comp=COMP[su.tire];GRR=this.sfc>0?1.12:1;
+  const comp=COMP[su.tire];GRR=this.sfc>0?1.04:1;
   let FX=0,FY=0,MZ=0;
   for(let i=0;i<4;i++){
    const st=i<2?this.steer+this.dz.sosp*.05*this.dsg:0,c=Math.cos(st),sn=Math.sin(st);
@@ -2420,7 +2420,7 @@ function surf(c){
   const tf=1-.16*Math.min(1,((c.T[k]-comp.tOpt)/comp.tWin)**2/4);
   const wf=.84+.16*c.wear[k]-(c.wear[k]<.25?(.25-c.wear[k])*.6:0);
   let fx2=1;if(kind==='road'||kind==='kerb'){if(t.rub)fx2+=.03*rubAt(t,i,dsg);const nm=marbNear(wx,wz);if(nm)fx2*=Math.max(.8,1-.03*nm);}
-  if(sfc>0)f*=k<2?1.08:.97; // sterrato: l'anteriore morde e il posteriore scivola un po', l'auto entra in curva
+  if(sfc>0)f*=k<2?1.08:1; // sterrato: l'anteriore morde e il posteriore scivola un po', l'auto entra in curva
   c.dirt=c.dirt||[0,0,0,0];c.mu[k]=base*f*tf*wf*fx2*(1-.22*c.dirt[k]);c.sk[k]=kind;
  }
  c.off=off;c.cd=(c.x-t.px[i])*t.nx[i]+(c.z-t.pz[i])*t.nz[i];
@@ -2453,9 +2453,10 @@ function walls(c,dt){if(c.gone)return;dt=dt||1/60;
  // strada aperta: oltre l'inizio e oltre la fine (dopo lo spazio di frenata) c'è una barriera
  if(t.open&&(c.si<4||c.si>t.N-5)){const e=c.si<4?0:t.N-1,sg=c.si<4?-1:1,f=((c.x-t.px[e])*t.tx[e]+(c.z-t.pz[e])*t.tz[e])*sg;if(f>-1){const ux=t.tx[e]*sg,uz=t.tz[e]*sg,pn=f+1;c.x-=ux*pn;c.z-=uz*pn;const wx=c.vx*ch-c.vy*sh,wz=c.vx*sh+c.vy*ch,vn=wx*ux+wz*uz;if(vn>0){const nx2=wx-ux*vn*1.3,nz2=wz-uz*vn*1.3;c.vx=nx2*ch+nz2*sh;c.vy=-nx2*sh+nz2*ch;if(vn>4){c.hitR=Math.min(1,vn/10);addDmg(c,c.x+ux*2,c.z+uz*2,(vn-4)*.04);sfxHit(vn/14,c.x,c.z,'wall');}}}}
  if(tw>0){const v=wvel(c,tpx,tpz),vn=v[0]*tnx+v[1]*tnz;
-  if(vn>0){const m=c.m,I=m*c.a*c.b*1.1,rx=tpx-c.x,rz=tpz-c.z,rn=rx*tnz-rz*tnx,f=clamp(dt*(3+tw*10),0,.85),jn=f*vn/(1/m+rn*rn/I);applyImp(c,-tnx*jn,-tnz*jn,tpx,tpz);
-   const tx=-tnz,tz=tnx,v2=wvel(c,tpx,tpz),vt=v2[0]*tx+v2[1]*tz,rt=rx*tz-rz*tx,jt=clamp(-vt*f*.5/(1/m+rt*rt/I),-jn*.6,jn*.6);applyImp(c,tx*jt,tz*jt,tpx,tpz);}
+  if(vn>0){const m=c.m,I=m*c.a*c.b*1.1,rx=tpx-c.x,rz=tpz-c.z,rn=rx*tnz-rz*tnx,f=clamp(dt*(5+tw*16),0,.9),jn=f*vn/(1/m+rn*rn/I);applyImp(c,-tnx*jn,-tnz*jn,tpx,tpz);
+   const tx=-tnz,tz=tnx,v2=wvel(c,tpx,tpz),vt=v2[0]*tx+v2[1]*tz,rt=rx*tz-rz*tx,jt=clamp(-vt*f*.9/(1/m+rt*rt/I),-jn*.9,jn*.9);applyImp(c,tx*jt,tz*jt,tpx,tpz);}
   else if(Math.hypot(c.vx,c.vy)<3){c.x-=tnx*tw*dt*.8;c.z-=tnz*tw*dt*.8;}
+  {const k=Math.max(0,1-dt*1.6*Math.min(1,tw*2.5));c.vx*=k;c.vy*=k;}
   if(!c.tyIn){c.tyIn=true;const ve=Math.max(0,vn);c.hitR=Math.min(.6,ve/22);if(ve>6)addDmg(c,tpx,tpz,(ve-6)*.018);if(ve>2)sfxHit(Math.min(1,ve/20),tpx,tpz,'tyre');if(ve>6)crowdScare(tpx,tpz,ve/18);if(ve>22)rcIncident(c,1);}}
  else c.tyIn=false;
  if(worst<=0)return;
@@ -2865,6 +2866,7 @@ function updTyres(dt){const W2=TYW;if(!W2||!S||!S.cars||dt<=0)return;const N=W2.
   const wx=c.vx*ch-c.vy*sh,wz=c.vx*sh+c.vy*ch;
   for(let j=-4;j<=4;j++){const L=W2.by.get((c.si+j+N)%N);if(!L)continue;for(const o of L){if(o.y>1.5||o.held)continue;const dx=o.x-c.x,dz=o.z-c.z,lx=dx*ch+dz*sh,lz=-dx*sh+dz*ch;if(Math.abs(lx)>hl||Math.abs(lz)>hw)continue;
    const d=Math.hypot(dx,dz)||1,rvx=wx-o.vx,rvz=wz-o.vz;if(o.on&&rvx*dx+rvz*dz<=0)continue;const k=.75+Math.random()*.3;
+   if(!o.hitC||o.hitC!==c||performance.now()-(o.hitT||0)>600){o.hitC=c;o.hitT=performance.now();const sl=sp>4?.94:.97;c.vx*=sl;c.vy*=sl;c.r*=.9;}
    const lt=Math.min(1,sp/7);tyWake(o,wx*k+dx/d*(.5+1.1*lt)+rnd(-1,1)*lt,(sp<3?.3:1)+sp*.07*Math.random(),wz*k+dz/d*(.5+1.1*lt)+rnd(-1,1)*lt);if(sp<3){o.wx*=.25;o.wy*=.25;o.wz*=.25;}
    // anche le gomme sopra e accanto nella stessa pila
    for(const q of L)if(q!==o&&!q.on&&Math.hypot(q.x-o.x,q.z-o.z)<.5&&q.y>o.y){q.on=true;q.vx=o.vx*.4;q.vz=o.vz*.4;q.vy=0;q.wx=rnd(-3,3);q.wz=rnd(-3,3);tyGrid(q,false);W2.act.add(q);}
