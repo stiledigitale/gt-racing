@@ -2528,7 +2528,7 @@ function carCol(A,B){if(A.gone||B.gone)return;
 }
 // SCIA: dietro a un'altra auto l'aria è già "aperta", la resistenza cala fino al 45%
 function drafting(dt){const cars=S.cars,t=S.tr,N=t.N;
- for(const c of cars){c.wk=0;c.wv=0;}
+ for(const c of cars){c.wk=0;c.wv=0;c.wkL=99;}
  for(const c of cars){let best=0,lead=null;const v=Math.hypot(c.vx,c.vy);
   // la scia conta ad alta velocità: sotto i 50 km/h quasi nulla, piena oltre i 160; più si va piano più bisogna stare vicini
   const sf=clamp((v-14)/31,0,1),rng=7+27*sf;
@@ -2537,8 +2537,8 @@ function drafting(dt){const cars=S.cars,t=S.tr,N=t.N;
    // in curva stretta la scia non c'è: solo nei curvoni ampi
    let km=0;for(let q=0;q<=d;q+=2)km=Math.max(km,Math.abs(t.k[(c.si+q)%N]));const cf=clamp((1/Math.max(km,1e-4)-70)/150,0,1);
    const w=1.4+Math.min(al,rng)*.03;
-   if(lat<4)o.wv=Math.max(o.wv,.45*(1-al/(rng+8))*sf*cf);
-   if(al>rng||lat>w)continue;const s=(1-((al-2.5)/(rng-2.5))**1.3)*(1-(lat/w)**2)*(.25+.75*sf)*sf*cf;if(s>best){best=s;lead=o;}}
+   if(lat<4&&al<=rng){o.wv=Math.max(o.wv,.45*(1-al/rng)*sf*cf);o.wkL=Math.min(o.wkL||99,al);}
+   if(al>rng||lat>w)continue;const s=(1-((al-2.5)/(rng-2.5))**1.3)*(1-(lat/w)**2)*(.25+.75*sf)*sf*cf;if(s>best){best=s;lead=o;}o.wkL=Math.min(o.wkL||99,al);}
   c.draft=best;c.dS=(c.dS||0)+(best-(c.dS||0))*Math.min(1,dt*4);if(lead)lead.wk=Math.max(lead.wk,best);}
 }
 /* ---- pista viva: sporco sulle gomme, gommatura della traiettoria, palline di gomma (marbles) ---- */
@@ -2843,9 +2843,9 @@ function updWake(dt){wakeT+=dt*1.4;
   if(tr.length&&(Math.hypot(tr[0][0]-rx,tr[0][1]-rz)>6||((rx-tr[0][0])*ch+(rz-tr[0][1])*sh)<-.3)){tr.length=0;w.a=0;}
   if(!tr.length||Math.hypot(tr[0][0]-rx,tr[0][1]-rz)>1.05){tr.unshift([rx,rz,GH(rx,rz)]);if(tr.length>WKM)tr.pop();}
   const tg=Math.min(1,Math.max((c.wk||0)*1.4,c.wv||0));w.a+=(tg-w.a)*Math.min(1,dt*(tg>w.a?5:1.6));
-  w.me.visible=w.a>.02&&tr.length>3;if(!w.me.visible)continue;
+  w.me.visible=w.a>.02&&tr.length>3&&(c.wkL||99)<40&&!c.gone;if(!w.me.visible)continue;
   w.m.uniforms.op.value=w.a*.55;w.m.uniforms.t.value=wakeT;
-  const P=w.me.geometry.attributes.position.array,hw=c.s.wid*.52,n=tr.length;
+  const P=w.me.geometry.attributes.position.array,hw=c.s.wid*.52,n=Math.max(2,Math.min(tr.length,Math.round((c.wkL||0)+1))); // la scia arriva fino all'auto che segue, non resta sospesa sulla pista
   for(let k=0;k<WKM;k++){const q=Math.min(k,n-1),p0=k===0?[rx,rz]:tr[q],pa=tr[Math.max(0,q-1)],pb=tr[Math.min(n-1,q+1)];
    let dx=pa[0]-pb[0],dz=pa[1]-pb[1];if(k===0||q===0){dx=ch;dz=sh;}const L=Math.hypot(dx,dz)||1;const nx=-dz/L*hw,nz=dx/L*hw;
    const o=k*6;const y0=(k===0?GH(rx,rz):(p0[2]||0))+.55;P[o]=p0[0]+nx;P[o+1]=y0;P[o+2]=p0[1]+nz;P[o+3]=p0[0]-nx;P[o+4]=y0;P[o+5]=p0[1]-nz;}
