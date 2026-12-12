@@ -527,7 +527,7 @@ const TRD={};
 function regTrack(tk){const o=Object.assign({},tk);delete o.id;delete o.builtin;TRACKS['u'+tk.id]=Object.assign(o,{gravel:!!tk.gravel,auto:tk.auto!==false,objs:tk.objs||[],custom:true,ver:tk.ver||0,uid:tk.id});delete TRD['u'+tk.id];}
 // piste di serie modificabili: l'originale resta salvato, le modifiche dell'utente lo sostituiscono (e si può ripristinare)
 const TR_ORIG={};
-function trBuiltins(){return[...new Set([BASE_TR,'lago','tornanti',...(BASE?[]:Object.keys(TRACKS).filter(k=>!TRACKS[k].custom))])].filter(k=>TRACKS[k]);}
+function trBuiltins(){return[...new Set([BASE_TR,'lago','tornanti','passo',...(BASE?[]:Object.keys(TRACKS).filter(k=>!TRACKS[k].custom))])].filter(k=>TRACKS[k]);}
 function trApplyOv(k){if(!TR_ORIG[k])TR_ORIG[k]=JSON.parse(JSON.stringify(TRACKS[k]));const ov=(save.trOv||{})[k];const base=JSON.parse(JSON.stringify(TR_ORIG[k]));
  if(ov){const o=Object.assign({},ov);delete o.id;delete o.builtin;Object.assign(base,o);}base.ver=((TRACKS[k]&&TRACKS[k].ver)||0)+1;TRACKS[k]=base;delete TRD[k];try{if(world&&world.key&&world.key.startsWith(k+'|'))world.key=null;}catch(e){}}
 function trEditData(k){const t=JSON.parse(JSON.stringify(TRACKS[k]));return Object.assign(t,{id:'b_'+k,builtin:k,objs:t.objs||[],auto:t.auto!==false});}
@@ -772,8 +772,15 @@ class Car{
   const Iz=m*a*b*1.1,v=Math.hypot(this.vx,this.vy);
   const wing=s.wing?su.wing:0,ClA=s.ClA+wing*.11,CdA=s.CdA+wing*.012;
   const q=.5*RHO*v*v,down=q*ClA*(1-this.dz.post*.45),drag=q*CdA*(1+this.dz.ant*.3)*(1-.45*(this.draft||0));
-  const fF=Math.max(0,m*G*b/L-m*this.ax*s.h/L+down*s.aeroF),fR=Math.max(0,m*G*a/L+m*this.ax*s.h/L+down*(1-s.aeroF));
-  const lt=m*this.ay*s.h/s.tw,rf=su.arb,Fz=this.Fz;
+  // sospensioni (stile Live for Speed): il trasferimento di carico non è istantaneo, passa per il rollio e il beccheggio della scocca
+  // una parte arriva subito (geometria), il resto con molle e ammortizzatori: l'auto si appoggia, poi si assesta
+  if(this.sRx==null){this.sRx=this.ax||0;this.sRy=this.ay||0;this.sVx=0;this.sVy=0;}
+  {const wR=2*Math.PI*1.7,zR=.62,wP=2*Math.PI*1.9,zP=.7,tx=this.axR||0,ty=this.ayR||0;
+   this.sVy+=(wR*wR*(ty-this.sRy)-2*zR*wR*this.sVy)*dt;this.sRy+=this.sVy*dt;
+   this.sVx+=(wP*wP*(tx-this.sRx)-2*zP*wP*this.sVx)*dt;this.sRx+=this.sVx*dt;}
+  const axT=.3*(this.axR||0)+.7*this.sRx,ayT=.28*(this.ayR||0)+.72*this.sRy;
+  const fF=Math.max(0,m*G*b/L-m*axT*s.h/L+down*s.aeroF),fR=Math.max(0,m*G*a/L+m*axT*s.h/L+down*(1-s.aeroF));
+  const lt=m*ayT*s.h/s.tw,rf=su.arb,Fz=this.Fz;
   Fz[0]=Math.max(0,fF/2-lt*rf);Fz[1]=Math.max(0,fF/2+lt*rf);Fz[2]=Math.max(0,fR/2-lt*(1-rf));Fz[3]=Math.max(0,fR/2+lt*(1-rf));
   // sui dossi l'auto si alleggerisce (meno aderenza), in compressione pesa di più; in volo le gomme non toccano
   {const lf=this.lf==null?1:this.lf;if(lf!==1)for(let k=0;k<4;k++)Fz[k]*=lf;}
@@ -810,15 +817,17 @@ class Car{
    const vxb=this.vx-this.r*this.py[i],vyb=this.vy+this.r*this.px[i];
    const vxw=vxb*c+vyb*sn,vyw=-vxb*sn+vyb*c;
    const den=Math.max(Math.abs(vxw),2.2),alp=Math.atan(vyw/den);
-   const mu=(this.air?0:this.mu[i])*clamp(1-.05*(Fz[i]/Fz0-1),.78,1.1);
+   const mu=(this.air?0:this.mu[i])*clamp(1-.1*(Fz[i]/Fz0-1),.72,1.12); // gomma più caricata = meno aderenza in proporzione (il carico spostato conta)
    const Ie=1.1+(coupled&&drv[i]?s.Ie*ratio*ratio/nd:0);
-   const wfree=vxw/R,sa=Math.tan(alp)/(comp.apk*Math.sqrt(clamp(Fz[i]/Fz0,.3,2.5))*(i>1?RSTF*GRR:FSTF));
+   const wfree=vxw/R,sa0=Math.tan(alp)/(comp.apk*Math.sqrt(clamp(Fz[i]/Fz0,.3,2.5))*(i>1?RSTF*GRR:FSTF));
+   // lunghezza di rilassamento: la gomma costruisce la forza laterale mentre rotola (circa 35 cm), non di colpo
+   if(!this.saR)this.saR=[0,0,0,0];this.saR[i]+=(sa0-this.saR[i])*Math.min(1,Math.abs(vxw)*dt/.35+dt*6);const sa=this.saR[i];
    let w=this.w[i],fxs=0,fys=0,kap=0,rho=0;const hh=dt/4;
    for(let k=0;k<4;k++){
     kap=(w*R-vxw)/den;const sk=kap/comp.kpk;rho=Math.hypot(sa,sk);
     let fx=0,fy=0;if(rho>1e-5){const F=mu*Fz[i]*MF(rho);fx=F*sk/rho*LONGK;
      // priorità alla tenuta laterale: frenando l'auto continua a curvare (davanti più che dietro)
-     const fyc=-F*sa/rho,asa=Math.abs(sa),fyp=asa>1e-5?-Math.sign(sa)*mu*Fz[i]*MF(asa)*.92:0,lp=i<2?LATP:LATP*.85;
+     const fyc=-F*sa/rho,asa=Math.abs(sa),fyp=asa>1e-5?-Math.sign(sa)*mu*Fz[i]*MF(asa)*.92:0,lp=i<2?LATP:LATP*1.25; // dietro la tenuta laterale ha più priorità: frenando in curva il posteriore non scappa via
      fy=(fyc+(fyp-fyc)*lp)*(i>1&&this.hb>.1?.62:1);}
     fxs+=fx;fys+=fy;
     let wn=w-fx*R*hh/Ie;if((w-wfree)*(wn-wfree)<0)wn=wfree;
@@ -844,7 +853,7 @@ class Car{
   if((this.gsx||this.gsz)&&!holdB){const c0=Math.cos(this.h),s0=Math.sin(this.h);FX-=m*G*(this.gsx*c0+this.gsz*s0);FY-=m*G*(-this.gsx*s0+this.gsz*c0);}
   const axr=FX/m,ayr=FY/m;
   this.vx+=(axr+this.r*this.vy)*dt;this.vy+=(ayr-this.r*this.vx)*dt;this.r+=MZ/Iz*dt;
-  const kf=Math.min(1,dt/.06);this.ax+=(axr-this.ax)*kf;this.ay+=(ayr-this.ay)*kf;
+  const kf=Math.min(1,dt/.06);this.ax+=(axr-this.ax)*kf;this.ay+=(ayr-this.ay)*kf;this.axR=clamp(axr,-30,30);this.ayR=clamp(ayr,-30,30);
   if(v<.5&&thr<.02&&(this.brk>.05||this.hb>.05)){this.vx*=.92;this.vy*=.92;this.r*=.9;if(v<.15&&this.brk>.3){this.vx=0;this.vy=0;this.r=0;}}
   this.h+=this.r*dt;
   const ch=Math.cos(this.h),sh=Math.sin(this.h);
@@ -2106,7 +2115,7 @@ function playerDrive(c,dt){
  // sullo sterrato l'auto va fatta scorrere: serve molto più angolo (controsterzo, derapata), quindi il limite è più largo
  const gv=c.sfc>0,smart=Math.min(c.s.steer,gv?.06+c.s.L*G*2.4/Math.max(v*v,1):.035+c.s.L*G*1.55/Math.max(v*v,1));
  let tg=P.an?P.st*(smart+(c.s.steer-smart)*(1-save.pad.spd)*clamp(1-v/18,0,1)):P.st*Math.min(c.s.steer,smart*1.05);
- if(o.cs&&v>4){const be=Math.atan2(c.vy,Math.abs(c.vx));tg+=clamp(be,-.5,.5)*(P.st===0?.75:.45)*(P.an?.5:1);}
+ if(o.cs&&v>4){const be=Math.atan2(c.vy,Math.abs(c.vx));tg+=clamp(be,-.55,.55)*(P.st===0?.85:.6)*(P.an?.8:1);}
  tg=clamp(tg,-c.s.steer,c.s.steer);
  const rate=P.an?4:(Math.sign(tg-c.steer)!==Math.sign(c.steer)?3.6:2.0);
  c.steer+=clamp(tg-c.steer,-rate*dt,rate*dt);
@@ -2239,7 +2248,7 @@ function audioUpd(c){
 let S=null;
 function playerOpts(){const o=save.opts;return{auto:o.auto,abs:o.abs,tcs:o.tcs,esp:o.esp,cs:o.cs,dmg:o.dmg}}
 const AIO={auto:true,abs:true,tcs:2,esp:true,cs:false,dmg:true};
-function place(c,i,off,v){const t=S.tr,N=t.N;i=((i%N)+N)%N;c.x=t.px[i]+t.nx[i]*off;c.z=t.pz[i]+t.nz[i]*off;c.h=Math.atan2(t.tz[i],t.tx[i]);c.vx=v;c.vy=0;c.r=0;c.ax=0;c.ay=0;c.steer=0;c.si=i;c.prevSi=i;c.w.fill(v/c.R);
+function place(c,i,off,v){const t=S.tr,N=t.N;i=((i%N)+N)%N;c.sRx=null;c.saR=null;c.axR=0;c.ayR=0;c.x=t.px[i]+t.nx[i]*off;c.z=t.pz[i]+t.nz[i]*off;c.h=Math.atan2(t.tz[i],t.tx[i]);c.vx=v;c.vy=0;c.r=0;c.ax=0;c.ay=0;c.steer=0;c.si=i;c.prevSi=i;c.w.fill(v/c.R);
  if(v>1){const s=c.s;let g=1;for(let k=0;k<s.gears.length;k++){const rpm=v/c.R*s.gears[k]*s.fd*c.su.fd*30/Math.PI;if(rpm<s.red*.82){g=k+1;break;}g=k+1;}c.gear=g;c.rpm=v/c.R*s.gears[g-1]*s.fd*c.su.fd*30/Math.PI;}else{c.gear=1;c.rpm=c.s.idle;}
  c.mark=[null,null,null,null];}
 function resetCar(c,pen){const t=S.tr;const i=c.si;place(c,i,clamp(t.lo[i],-t.hw+1.5,t.hw-1.5),0);c.valid=false;if(pen&&c===S.player)flash('Riposizionato',1.2,28);}
@@ -4647,11 +4656,12 @@ function tedFit(){const p=TED.d.pts;let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const q of
  TED.cx=(a+b)/2;TED.cz=(c+d)/2;TED.sc=Math.min(ted.width/(b-a+120),ted.height/(d-c+120));}
 const w2s=(x,z)=>[(x-TED.cx)*TED.sc+ted.width/2,(z-TED.cz)*TED.sc+ted.height/2];
 const s2w=(sx,sy)=>[(sx-ted.width/2)/TED.sc+TED.cx,(sy-ted.height/2)/TED.sc+TED.cz];
-function tedCurve(){const c=new THREE.CatmullRomCurve3(TED.d.pts.map(p=>new THREE.Vector3(p[0],0,p[1])),true,'centripetal');return c.getSpacedPoints(Math.max(200,Math.round(c.getLength()/3)));}
+function tedCurve(){const c=new THREE.CatmullRomCurve3(TED.d.pts.map(p=>new THREE.Vector3(p[0],0,p[1])),!TED.d.stage,'centripetal'); // prova speciale: strada aperta, non un anello
+return c.getSpacedPoints(Math.max(200,Math.round(c.getLength()/3)));}
 function tedCheck(){
  const d=TED.d;if(d.pts.length<4){TED.chk={len:0,minR:0,bad:[],msg:['Servono almeno 4 punti.']};return;}
- const t=buildTD({hw:d.hw,ro:d.ro,pts:d.pts},'tmp');const W=d.hw+d.ro,bad=[];let md=1e9;
- for(let i=0;i<t.N;i+=2)for(let j=i+20;j<t.N;j+=2){const di=Math.min(j-i,t.N-(j-i));if(di*t.ds<70)continue;const dd=Math.hypot(t.px[i]-t.px[j],t.pz[i]-t.pz[j]);if(dd<2*W+2){bad.push([t.px[i],t.pz[i]]);}md=Math.min(md,dd);}
+ const t=buildTD({hw:d.hw,ro:d.ro,pts:d.pts,stage:d.stage},'tmp');const W=d.hw+d.ro,bad=[];let md=1e9;
+ for(let i=0;i<t.N;i+=2)for(let j=i+20;j<t.N;j+=2){const di=t.open?j-i:Math.min(j-i,t.N-(j-i));if(di*t.ds<70)continue;const dd=Math.hypot(t.px[i]-t.px[j],t.pz[i]-t.pz[j]);if(dd<2*W+2){bad.push([t.px[i],t.pz[i]]);}md=Math.min(md,dd);}
  let mk=0,mi=0;for(let i=0;i<t.N;i++)if(Math.abs(t.k[i])>mk){mk=Math.abs(t.k[i]);mi=i;}
  const minR=1/Math.max(mk,1e-6),msg=[];
  if(bad.length)msg.push('Due tratti di pista sono troppo vicini o si incrociano (zone rosse).');
@@ -4667,7 +4677,7 @@ function tedDraw(){
  for(let x=Math.floor(x0/50)*50;x<x1;x+=50){const[sx]=w2s(x,0);c.beginPath();c.moveTo(sx,0);c.lineTo(sx,Hd);c.stroke();}
  for(let z=Math.floor(z0/50)*50;z<z1;z+=50){const[,sy]=w2s(0,z);c.beginPath();c.moveTo(0,sy);c.lineTo(Wd,sy);c.stroke();}
  if(d.zones)for(const zn of d.zones){const q=zn.p;if(!q||q.length<6)continue;c.beginPath();for(let i=0;i<q.length;i+=2){const[sx,sy]=w2s(q[i],q[i+1]);i?c.lineTo(sx,sy):c.moveTo(sx,sy);}c.closePath();c.fillStyle=zn.c;c.fill();}
- if(d.pts.length>=3){const pts=tedCurve();const path=()=>{c.beginPath();pts.forEach((p,i)=>{const[sx,sy]=w2s(p.x,p.z);i?c.lineTo(sx,sy):c.moveTo(sx,sy);});c.closePath();};
+ if(d.pts.length>=3){const pts=tedCurve();const path=()=>{c.beginPath();pts.forEach((p,i)=>{const[sx,sy]=w2s(p.x,p.z);i?c.lineTo(sx,sy):c.moveTo(sx,sy);});if(!d.stage)c.closePath();};
   c.lineJoin='round';c.lineCap='round';
   path();c.strokeStyle='#8a6a42';c.lineWidth=Math.max(2,2*(d.hw+d.ro)*sc+3*dp);c.stroke();
   path();c.strokeStyle=d.gravel?'#6f8a3c':'#55963a';c.lineWidth=Math.max(2,2*(d.hw+d.ro)*sc);c.stroke();
@@ -4699,7 +4709,7 @@ function tedDraw(){
  if(TED.mode==='rilievo'&&(TED.rtool||'terra')==='quota'){elFix(d);d.pts.forEach((p,k)=>{const[sx,sy]=w2s(p[0],p[1]),e=+d.el[k]||0,sel=TED.sel&&TED.sel.k==='p'&&TED.sel.i===k;const lo=Math.min(0,...d.el),hi=Math.max(1,...d.el),u=(e-lo)/Math.max(1,hi-lo);
    c.beginPath();c.arc(sx,sy,(sel?14:12)*dp,0,TAU);c.fillStyle=`hsl(${200-u*170},70%,${sel?62:50}%)`;c.fill();c.lineWidth=(sel?3:2)*dp;c.strokeStyle=sel?'#fff':'#111';c.stroke();
    c.fillStyle='#fff';c.font=`800 ${11*dp}px Barlow`;c.textAlign='center';c.textBaseline='middle';c.fillText(Math.round(e),sx,sy+.5);});}
- if(TED.mode==='punti')d.pts.forEach((p,k)=>{const[sx,sy]=w2s(p[0],p[1]);const sel=TED.sel&&TED.sel.k==='p'&&TED.sel.i===k;c.beginPath();c.arc(sx,sy,(sel?10:8)*dp,0,TAU);c.fillStyle=k===0?'#ffd23a':sel?'#e5332a':'#fff';c.fill();c.lineWidth=2*dp;c.strokeStyle='#111';c.stroke();
+ if(TED.mode==='punti')d.pts.forEach((p,k)=>{const[sx,sy]=w2s(p[0],p[1]);const sel=TED.sel&&TED.sel.k==='p'&&TED.sel.i===k;c.beginPath();c.arc(sx,sy,(sel?10:8)*dp,0,TAU);c.fillStyle=k===0?(d.stage?'#3ccf5a':'#ffd23a'):d.stage&&k===d.pts.length-1?'#ffd23a':sel?'#e5332a':'#fff';c.fill();c.lineWidth=2*dp;c.strokeStyle='#111';c.stroke();
   c.fillStyle='#111';c.font=`700 ${11*dp}px Barlow`;c.textAlign='center';c.textBaseline='middle';c.fillText(k+1,sx,sy+.5);});
  {const RT={terra:(TED.tdir||1)>0?'⬆ Tocca o trascina sulla mappa per ALZARE il terreno':'⬇ Tocca o trascina sulla mappa per ABBASSARE il terreno',quota:'Tocca un punto per cambiarne la quota',dosso:'Tocca la pista: nuovo dosso · trascina per spostare',colline:'Tocca il prato: nuova collina · trascina per spostare'};const tx=TED.mode==='rilievo'?RT[TED.rtool||'terra']:TED.mode==='punti'?'Trascina i punti · doppio clic sulla pista: nuovo punto':'Clic: piazza "'+tedPropName(TED.prop)+'" · trascina per spostare';c.font=`600 ${13*dp}px Barlow`;const tw=c.measureText(tx).width;
  c.fillStyle='rgba(14,16,19,.75)';c.fillRect(10*dp,Hd-36*dp,tw+16*dp,26*dp);c.fillStyle='#fff';c.textAlign='left';c.textBaseline='middle';c.fillText(tx,18*dp,Hd-23*dp);}
@@ -4857,7 +4867,7 @@ function renderTED(){
   ${d.pitAt!=null?sl('pitAt','Centro dei box (metri dal traguardo)',-((ch.len||1000)/2|0),((ch.len||1000)/2|0),5,d.pitAt,x=>(x>0?'+':'')+Math.round(x)+' m'):''}
   ${sl('pitLen','Lunghezza della corsia box',80,240,10,d.pitLen||140,x=>x+' m')}
 `:TED.mode==='rilievo'?tedRelHtml(d,s,sl):TED.mode==='punti'?`
-  <p class="mu" style="font-size:14px">Trascina i punti bianchi; il giallo è il traguardo. Doppio clic sulla pista aggiunge un punto. Rotellina per lo zoom, trascina il prato per spostarti.</p>
+  <p class="mu" style="font-size:14px">Trascina i punti bianchi; ${d.stage?'il verde è la partenza e il giallo è l\'arrivo della prova':'il giallo è il traguardo'}. Doppio clic sulla pista aggiunge un punto. Rotellina per lo zoom, trascina il prato per spostarti.</p>
   ${s&&s.k==='p'?`<div class="bar"><span class="chip">Punto ${s.i+1}</span><button data-a="taddpt">Aggiungi punto dopo</button><button data-a="tdelsel">Elimina punto</button><button data-a="tstart">Metti qui il traguardo</button></div>`:''}
   ${sl('hw','Larghezza carreggiata',4,10,.5,d.hw,x=>(x*2)+' m')}
   ${sl('ro','Vie di fuga (fino alla staccionata)',2,20,.5,d.ro,x=>x+' m')}
