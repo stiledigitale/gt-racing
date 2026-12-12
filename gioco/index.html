@@ -658,6 +658,16 @@ function GH(x,z){return REL?GHr(REL,x,z):0;}
 // pendenza media su 2 m (liscia: niente scatti tra una cella e l'altra)
 function GHg(x,z){if(!REL)return[0,0];const e=1.2;return[(GH(x+e,z)-GH(x-e,z))/(2*e),(GH(x,z+e)-GH(x,z-e))/(2*e)];}
 // alza sul terreno tutto ciò che è stato costruito in piano (piste, nastri, guardrail, oggetti, alberi)
+// spezza i triangoli (o le linee) finché nessun lato supera L metri: serve per appoggiare superfici grandi sul terreno in pendenza
+function subdivGeo(geo,L){const g0=geo.index?geo.toNonIndexed():geo,P=g0.attributes.position.array,out=[],L2=L*L;
+ const tri=(a,b,c,d)=>{const ab=(a[0]-b[0])**2+(a[1]-b[1])**2,bc=(b[0]-c[0])**2+(b[1]-c[1])**2,ca=(c[0]-a[0])**2+(c[1]-a[1])**2,m=Math.max(ab,bc,ca);
+  if(m<=L2||d>14){out.push(...a,...b,...c);return;}const M=(u,v)=>[(u[0]+v[0])/2,(u[1]+v[1])/2,(u[2]+v[2])/2];
+  if(m===ab){const q=M(a,b);tri(a,q,c,d+1);tri(q,b,c,d+1);}else if(m===bc){const q=M(b,c);tri(a,b,q,d+1);tri(a,q,c,d+1);}else{const q=M(c,a);tri(a,b,q,d+1);tri(q,b,c,d+1);}};
+ for(let i=0;i<P.length;i+=9)tri([P[i],P[i+1],P[i+2]],[P[i+3],P[i+4],P[i+5]],[P[i+6],P[i+7],P[i+8]],0);
+ const ng=new THREE.BufferGeometry();ng.setAttribute('position',new THREE.Float32BufferAttribute(out,3));ng.computeVertexNormals();return ng;}
+function subdivLines(geo,L){const P=geo.attributes.position.array,out=[];for(let i=0;i<P.length;i+=6){const n=Math.max(1,Math.ceil(Math.hypot(P[i+3]-P[i],P[i+4]-P[i+1])/L));
+ for(let k=0;k<n;k++){const u=k/n,w=(k+1)/n;out.push(P[i]+(P[i+3]-P[i])*u,P[i+1]+(P[i+4]-P[i+1])*u,P[i+2],P[i]+(P[i+3]-P[i])*w,P[i+1]+(P[i+4]-P[i+1])*w,P[i+5]);}}
+ const ng=new THREE.BufferGeometry();ng.setAttribute('position',new THREE.Float32BufferAttribute(out,3));return ng;}
 function reliefPass(g){if(!REL)return;const m=new THREE.Matrix4(),mi=new THREE.Matrix4(),v=new THREE.Vector3(),p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3();
  for(const o of g.children){if(o.userData.noRel)continue;
   // oggetti ripetuti (alberi, sassi…): appoggiati sul punto più basso sotto di loro e un po' affondati, mai a sbalzo sul pendio
@@ -688,7 +698,7 @@ function reliefMesh(t,gravel){const R=t.rel,step=Math.max(1,Math.round(Math.max(
   tc.offsetHSL(0,0,(rr()-.5)*.035);
   for(let j=0;j<3;j++){const v=idx[q+j],o=(q+j)*3;TP[o]=pos[v*3];TP[o+1]=pos[v*3+1];TP[o+2]=pos[v*3+2];TC[o]=tc.r;TC[o+1]=tc.g;TC[o+2]=tc.b;}}
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(TP,3));geo.setAttribute('color',new THREE.BufferAttribute(TC,3));geo.computeVertexNormals();
- const m=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:0,specular:0}));m.receiveShadow=true;m.userData.noRel=true;m.userData.terrain=true;return m;}
+ const m=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:0,specular:0,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:4}));m.receiveShadow=true;m.userData.noRel=true;m.userData.terrain=true;return m;} // il terreno cede sempre il passo a ciò che ci sta appoggiato sopra (superfici, nastri d'erba)
 function nearest(t,x,z,hint,win){const N=t.N;let best=hint,bd=1e18;for(let j=-win;j<=win;j++){const i=(hint+j+N)%N,dx=x-t.px[i],dz=z-t.pz[i],d=dx*dx+dz*dz;if(d<bd){bd=d;best=i;}}return best}
 function nearestFull(t,x,z){let best=0,bd=1e18;for(let i=0;i<t.N;i++){const dx=x-t.px[i],dz=z-t.pz[i],d=dx*dx+dz*dz;if(d<bd){bd=d;best=i;}}return best}
 
@@ -1154,11 +1164,13 @@ function buildWorld(id){
  if(d.zones&&d.zones.length){const ord={prato:0,campo:1,bosco:2,asfalto:3,acqua:4},by=new Map();
   for(const zn of d.zones){const p=zn.p;if(!p||p.length<6)continue;const sh=new THREE.Shape();sh.moveTo(p[0],-p[1]);for(let i=2;i<p.length;i+=2)sh.lineTo(p[i],-p[i+1]);
    const key=zn.k+'|'+zn.c;if(!by.has(key))by.set(key,{k:zn.k,c:zn.c,s:[]});by.get(key).s.push(sh);}
-  for(const q of by.values()){const geo=new THREE.ShapeGeometry(q.s),o=ord[q.k]||0,wat=q.k==='acqua';
+  // con i saliscendi le superfici vanno spezzate in triangoli piccoli, così si appoggiano al terreno (un triangolo enorme taglierebbe colline e pista)
+  const zE=REL?Math.max(3,REL.cs*(REL.mstep||1)):0;
+  for(const q of by.values()){let geo=new THREE.ShapeGeometry(q.s);const o=ord[q.k]||0,wat=q.k==='acqua';const eg0=wat?new THREE.EdgesGeometry(geo):null;if(zE)geo=subdivGeo(geo,zE);
    const mt=wat?new THREE.MeshPhongMaterial({color:q.c,shininess:30,specular:0x2a4a5a,flatShading:true}):new THREE.MeshLambertMaterial({color:q.c});
-   const m=new THREE.Mesh(geo,mt);m.rotation.x=-Math.PI/2;m.position.y=-.075+o*.008;m.receiveShadow=true;g.add(m);
+   const m=new THREE.Mesh(geo,mt);m.rotation.x=-Math.PI/2;m.position.y=zE?.006+o*.002:-.075+o*.008;m.receiveShadow=true;g.add(m);
    // argini del fiume: bordo chiaro sabbioso
-   if(wat){const eg=new THREE.EdgesGeometry(geo);const ln=new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:0xd9cfa8}));ln.rotation.x=-Math.PI/2;ln.position.y=-.035;g.add(ln);}}}
+   if(wat){const eg=zE?subdivLines(eg0,zE):eg0;const ln=new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:0xd9cfa8}));ln.rotation.x=-Math.PI/2;ln.position.y=zE?.03:-.035;g.add(ln);}}}
  // spazio libero per lato a ogni punto (metà distanza dal tratto di pista più vicino): le fasce d'erba non si sovrappongono
  const room=[new Float32Array(N).fill(70),new Float32Array(N).fill(70)],roomG=[new Float32Array(N).fill(70),new Float32Array(N).fill(70)];
  for(let i=0;i<N;i++)for(let j=0;j<N;j+=2){const di=Math.min(Math.abs(i-j),N-Math.abs(i-j));if(di*t.ds<50)continue;const dx=t.px[j]-t.px[i],dz=t.pz[j]-t.pz[i];if(Math.abs(dx)>150||Math.abs(dz)>150)continue;const dd=Math.hypot(dx,dz)/2,dn=dx*t.nx[i]+dz*t.nz[i],s=dn>0?0:1;if(dd<roomG[s][i])roomG[s][i]=dd;
