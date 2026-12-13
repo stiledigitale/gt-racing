@@ -2467,7 +2467,11 @@ function onCross(c){
 }
 function progress(c){return c.cross*S.tr.len+c.si*S.tr.ds-(c.cross===0?0:0)}
 // visuale su un'altra vettura: + quella davanti, - quella dietro, 0 torna alla tua
-function viewCar(dir){if(!S||S.mode==='demo')return;const ord=order();let cur=S.viewC&&S.cars.includes(S.viewC)?S.viewC:S.player;
+function viewCar(dir){if(!S||S.mode==='demo')return;
+ // nel replay + e - passano all'auto davanti / dietro in classifica (la regia automatica si ferma: scegli tu chi seguire)
+ if(S.rp){const R=S.rp,ord=order(),cur=S.cars[R.focus!=null?R.focus:0]||S.cars[0];let i=ord.indexOf(cur);if(i<0)i=0;const nc=dir?ord[(i+dir+ord.length)%ord.length]:ord[0];
+  R.focus=S.cars.indexOf(nc);R.cam=-1;R.look=null;R.tele=null;if(R.prog){R.prog=null;tvCap('');}R.hl=false;if(typeof tvBarUpd==='function')tvBarUpd();
+  flash((nc.name||nc.s.n)+' · P'+(ord.indexOf(nc)+1),1.3,26);return;}const ord=order();let cur=S.viewC&&S.cars.includes(S.viewC)?S.viewC:S.player;
  let nc=S.player;if(dir){const i=ord.indexOf(cur);nc=ord[(i+dir+ord.length)%ord.length];}
  S.viewC=nc===S.player?null:nc;S.camH=null;
  const pos=ord.indexOf(nc)+1;flash(nc===S.player?'La tua vettura':('Visuale: '+(nc.name||nc.s.n)+' · P'+pos),1.3,26);}
@@ -3833,7 +3837,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='14122026.0047';
+const GTR_VER='14122026.0049';
 function renderHome(){
  const sp=CAR[save.active];
  if(BASE){
