@@ -1534,6 +1534,8 @@ function buildWorld(id){
     inst(new THREE.BoxGeometry(t.ds+.02,1.6,.06),new THREE.MeshLambertMaterial({color:0xcfe6f2,transparent:true,opacity:.35}),pw,i=>{const[x,z]=P(i,pitSide*(W+.75));dm.position.set(x,1.85,z);dm.rotation.y=-ang(i);},false);}
     // box in blocchi da 60 m e piazzole gialle davanti
     const imo=LOOK==='imola',bA=imo?16:5,bL=imo?sLen-24:sLen-10,blk=30,nB=Math.max(1,Math.floor(bL/(blk+2)));const garFront=PO2;
+    // piazzale in asfalto tra la corsia box e i garage (prima c'era l'erba)
+    ribbon(pitSide,()=>PO2,()=>garFront+8.3,.062,()=>0x6a6b70,i=>{const q=(i-sA+N)%N;return q>=bA-3&&q<=bA+bL+3;});
     const boxSlots=[];
     // torre di controllo in fondo ai box
     if(LOOK==='imola'){place(makeTowerImola(),(sA+sLen-3)%N,pitSide,garFront+5,6);place(makeDirImola(),(sA+5)%N,pitSide,garFront+6,10);}else{const ti=(sA+sLen-2)%N,tw=new THREE.Group();const bs=new THREE.Mesh(new THREE.BoxGeometry(4,13,4),FS(0xf2f3f5));bs.position.y=6.5;tw.add(bs);
@@ -2192,8 +2194,11 @@ function pitLane(c,dt,v){const t=S.tr,L=t.pit;if(!L){c.inPit=false;return;}const
 const PITV=16.2;
 function slotOf(c){const L=S&&S.tr.pit;if(!L||!L.slots||!L.slots.length)return null;const k=S.cars.indexOf(c);return L.slots[(k*2+1)%L.slots.length];}
 function pitRequest(c){if(!S||!S.tr.pit||c.pit||S.phase!=='run'||S.mode==='test')return;c.pitReq=!c.pitReq;if(c===S.player){flash(c.pitReq?'Box! Entri al prossimo passaggio':'Richiesta box annullata',1.6,28);radio(c.pitReq?'Ricevuto, box box, rientra questo giro':'Ok, resta fuori',1);}}
-function pitCheck(c){const t=S.tr,L=t.pit;if(!L||c.pit||!c.pitReq||S.phase!=='run')return;
- const d=((L.sA-c.si)%t.N+t.N)%t.N;if(d>L.T+2&&d<L.T+14){c.pit={st:'in',slot:slotOf(c),stuck:0};c.pitReq=false;if(!c.ai&&S.mode!=='demo'&&c===S.player){c.pit.o=pitPlan(c);S.pitMenu=c;$('#ovl').classList.add('side');renderPitMenu();}}}
+function pitCheck(c){const t=S.tr,L=t.pit;if(!L||c.pit||S.phase!=='run')return;
+ const d=((L.sA-c.si)%t.N+t.N)%t.N;
+ // la CPU ci ripensa anche poco prima dell'ingresso box (pioggia arrivata, danni, penalità): non aspetta il giro dopo
+ if(c.ai&&!c.pitReq&&d>L.T+14&&d<L.T+60&&c.pitLook!==c.cross){c.pitLook=c.cross;aiPitDecide(c);}
+ if(!c.pitReq)return;if(d>L.T+2&&d<L.T+14){c.pit={st:'in',slot:slotOf(c),stuck:0};c.pitReq=false;if(!c.ai&&S.mode!=='demo'&&c===S.player){c.pit.o=pitPlan(c);S.pitMenu=c;$('#ovl').classList.add('side');renderPitMenu();}}}
 function recTyre(c){const w=WX.w,k=c.su.tire,cp=COMP[k];if(w>.55)return'bagnato';if(w>.22)return'inter';return cp.wetT||!COMP[k].muW?(c.s.tire==='semi'?'semi':c.s.tire):k;}
 function lapsLeft(c){return S.mode==='race'?Math.max(0,S.laps-Math.max(c.cross,1)+1):3;}
 function pitPlan(c){const left=lapsLeft(c),lf=c.lapFuel||Math.max(.6,S.tr.len/1000*.55),rt=recTyre(c),mw=Math.min(...c.wear);
@@ -2250,7 +2255,7 @@ function pitGo(){const c=S&&S.pitMenu;if(!c)return;S.pitMenu=null;closeOvl();$('
 function aiPitDecide(c){if(!c.ai||S.mode!=='race'||!S.tr.pit)return;const left=lapsLeft(c);if(left<1||c.pitReq||c.pit)return;
  const cp=COMP[c.su.tire],w=WX.w,lf=c.lapFuel||1;
  const wrong=(w>.5&&!cp.wetT)||(w>.25&&w<=.5&&!cp.wetT&&left>1)||(w<.12&&cp.wetT&&left>1)||(w<.3&&c.su.tire==='bagnato'&&left>1);
- if(wrong||c.dmg>.4||Math.min(...c.wear)<.28||c.fuel<lf*1.15||c.pen>0)c.pitReq=true;}
+ if(wrong||c.dmg>(left>2?.28:.45)||Math.min(...c.wear)<.28||c.fuel<lf*1.15||c.pen>0)c.pitReq=true;}
 function playerDrive(c,dt){
  const P=c.src?readSrc(c,dt):readIn(dt),v=Math.hypot(c.vx,c.vy),o=c.o;
  // sterzo 'intelligente': oltre una certa velocità serve solo un piccolo angolo per sfruttare tutta l'aderenza
@@ -3274,9 +3279,12 @@ function updBreak(dt){if(!world||!world.brk||!S)return;
 function person(col){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(.62,1.1,.46),FSM(col));b.position.y=.55;const hd=new THREE.Mesh(new THREE.IcosahedronGeometry(.27,0),FSM(0xf1c9a5));hd.position.y=1.36;
  const hel=new THREE.Mesh(new THREE.SphereGeometry(.29,8,5,0,Math.PI*2,0,Math.PI/2),FSM(0x1d1e21));hel.position.y=1.4;g.add(b,hd,hel);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});return g;}
 // meccanici attorno all'auto durante la sosta (ruote, pistola, sollevatori davanti e dietro)
-function pitCrew(c,dt){const on=c.pit&&c.pit.st==='work';
- if(on&&!c.crew){const ch=Math.cos(c.h),sh=Math.sin(c.h),L=c.s.len/2,W=c.s.wid/2,spots=[[L+.7,0],[-L-.7,0],[c.a*.95,W+.55],[c.a*.95,-W-.55],[-c.b*.95,W+.55],[-c.b*.95,-W-.55],[0,W+1.3],[0,-W-1.3]];
-  c.crew=spots.map(([a,b],k)=>{const p=person(k<2?0x2b2d31:(c.col||0xe5332a));p.position.set(c.x+a*ch-b*sh,GH(c.x+a*ch-b*sh,c.z+a*sh+b*ch),c.z+a*sh+b*ch);p.rotation.y=-Math.atan2(c.z-p.position.z,c.x-p.position.x)+Math.PI/2;p.userData.ph=Math.random()*6;p.userData.role=k<2?'jack':k<6?'wheel':'fuel';
+function pitCrew(c,dt){const work=c.pit&&c.pit.st==='work';let on=work,px=c.x,pz=c.z,ph=c.h;
+ // i meccanici escono dal garage e aspettano alla piazzola quando l'auto sta arrivando (non compaiono solo a macchina ferma)
+ if(!work&&c.pit&&c.pit.slot!=null&&c.pit.st!=='out'&&S.tr.pit){const t=S.tr,sl=c.pit.slot,dd=((sl-c.si)%t.N+t.N)%t.N;if(dd*t.ds<120){on=true;if(!c.crew){const L=t.pit,o=L.o1+(L.o2-L.o1)*.75+2.6;px=t.px[sl]+t.nx[sl]*L.side*o;pz=t.pz[sl]+t.nz[sl]*L.side*o;ph=Math.atan2(t.tz[sl],t.tx[sl]);}}}
+ if(work&&c.crew&&c.crewWait){c.crew.forEach(p=>scene.remove(p));c.crew=null;}
+ if(on&&!c.crew){c.crewWait=!work;const ch=Math.cos(ph),sh=Math.sin(ph),L=c.s.len/2,W=c.s.wid/2,spots=[[L+.7,0],[-L-.7,0],[c.a*.95,W+.55],[c.a*.95,-W-.55],[-c.b*.95,W+.55],[-c.b*.95,-W-.55],[0,W+1.3],[0,-W-1.3]];
+  c.crew=spots.map(([a,b],k)=>{const p=person(k<2?0x2b2d31:(c.col||0xe5332a));p.position.set(px+a*ch-b*sh,GH(px+a*ch-b*sh,pz+a*sh+b*ch),pz+a*sh+b*ch);p.rotation.y=-Math.atan2(pz-p.position.z,px-p.position.x)+Math.PI/2;p.userData.ph=Math.random()*6;p.userData.role=k<2?'jack':k<6?'wheel':'fuel';
    // chi cambia le ruote sta inginocchiato, chi alza l'auto è chinato sul cric
    if(k>=2&&k<6){p.scale.y=.62;}else if(k<2){p.scale.y=.82;}scene.add(p);return p;});
   // gomme nuove, carrello attrezzi e ricambi accanto all'auto
@@ -3284,8 +3292,8 @@ function pitCrew(c,dt){const on=c.pit&&c.pit.st==='work';
   for(let k=0;k<4;k++){const ty=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.26,12),tyM);ty.position.set(0,.13+k*.27,0);kit.add(ty);const r=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.27,8),rim);r.position.copy(ty.position);kit.add(r);}
   const cart=new THREE.Mesh(new THREE.BoxGeometry(1,.8,.6),FSM(0xd8433a));cart.position.set(1.4,.4,0);kit.add(cart);const lid=new THREE.Mesh(new THREE.BoxGeometry(1.02,.08,.62),FSM(0x2b2b2b));lid.position.set(1.4,.84,0);kit.add(lid);
   const part=new THREE.Mesh(new THREE.BoxGeometry(.9,.25,.5),FSM(0x9aa3ad));part.position.set(-1.2,.13,0);kit.add(part);
-  const kx=-c.b-1.6,kz=W+1.7;kit.position.set(c.x+kx*ch-kz*sh,GH(c.x+kx*ch-kz*sh,c.z+kx*sh+kz*ch),c.z+kx*sh+kz*ch);kit.rotation.y=-c.h;scene.add(kit);c.crew.push(kit);}
- if(on&&c.crew){const tt=performance.now()/1000;c.crew.forEach(p=>{const u=p.userData;if(!u.role)return;
+  const kx=-c.b-1.6,kz=W+1.7;kit.position.set(px+kx*ch-kz*sh,GH(px+kx*ch-kz*sh,pz+kx*sh+kz*ch),pz+kx*sh+kz*ch);kit.rotation.y=-ph;scene.add(kit);c.crew.push(kit);}
+ if(work&&c.crew){const tt=performance.now()/1000;c.crew.forEach(p=>{const u=p.userData;if(!u.role)return;
    // avvitatore: piccoli scatti di rotazione e su-giù, niente spinte avanti-indietro
    if(u.role==='wheel'){p.position.y=Math.abs(Math.sin(tt*14+u.ph))*.03;p.children[0].rotation.z=Math.sin(tt*22+u.ph)*.08;}
    else if(u.role==='jack'){p.position.y=0;}else{p.children[0].rotation.y=Math.sin(tt*1.5+u.ph)*.15;}});c.me.g.position.y=.12;}
@@ -3810,7 +3818,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='13122026.2326';
+const GTR_VER='13122026.2337';
 function renderHome(){
  const sp=CAR[save.active];
  if(BASE){
