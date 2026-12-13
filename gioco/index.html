@@ -708,7 +708,8 @@ function nearestFull(t,x,z){let best=0,bd=1e18;for(let i=0;i<t.N;i++){const dx=x
 
 // profilo di velocità limite (stesso modello per IA, linea ideale e tempi di riferimento)
 // aderenza del fondo: asfalto (bagnato = meno grip), ghiaia (scorre), terra (asciutta tiene un po' di più, bagnata è fango)
-function surfMu(comp,wl,sf){return sf===0?tyreMu(comp,wl)*ASPH:sf===2?comp.gr*(1.04-.36*wl):comp.gr*(1-.18*wl);}
+// sterrato: aderenza quasi da asfalto (5% in meno) così l'auto sta in strada; con gomme da sterrato anche di più
+function surfMu(comp,wl,sf){return sf===0?tyreMu(comp,wl)*ASPH:sf===2?comp.gr*(1.04-.36*wl):Math.max(comp.gr*(1-.18*wl),tyreMu(comp,wl)*ASPH*.95);}
 function sfAt(t,i){return t&&t.sf?t.sf[i]:(t&&t.gravel?1:0);}
 function perf(t,sp,su,skill){
  const comp=COMP[su.tire],m=sp.mass+su.fuel*.74+75;
@@ -2585,7 +2586,7 @@ function surf(c){
   const tf=1-.16*Math.min(1,((c.T[k]-comp.tOpt)/comp.tWin)**2/4);
   const wf=.84+.16*c.wear[k]-(c.wear[k]<.25?(.25-c.wear[k])*.6:0);
   let fx2=1;if(kind==='road'||kind==='kerb'){if(t.rub)fx2+=.03*rubAt(t,i,dsg);const nm=marbNear(wx,wz);if(nm)fx2*=Math.max(.8,1-.03*nm);}
-  if(sfc>0)f*=k<2?1.15:.96; // sterrato: l'anteriore morde e il posteriore scivola un po', l'auto entra in curva
+  if(sfc>0)f*=k<2?1.05:1; // sterrato: l'anteriore morde e il posteriore scivola un po', l'auto entra in curva
   c.dirt=c.dirt||[0,0,0,0];c.mu[k]=base*f*tf*wf*fx2*(1-.22*c.dirt[k]);c.sk[k]=kind;
  }
  c.off=off;c.cd=(c.x-t.px[i])*t.nx[i]+(c.z-t.pz[i])*t.nz[i];
@@ -3803,7 +3804,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='13122026.2314';
+const GTR_VER='13122026.2317';
 function renderHome(){
  const sp=CAR[save.active];
  if(BASE){
