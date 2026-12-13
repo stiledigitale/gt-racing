@@ -1104,9 +1104,13 @@ function makeBridge(span){const g=new THREE.Group(),y=6.2;
  return g;}
 function makeBoard(){const g=new THREE.Group();const bd=new THREE.Mesh(new THREE.BoxGeometry(5,2.4,.2),new THREE.MeshLambertMaterial({map:textTex('GT','#f2c418','#1b1c1f',256,128)}));bd.position.y=3.2;bd.rotation.x=-.7;g.add(bd);
  const po=new THREE.Mesh(new THREE.BoxGeometry(.25,3,.25),FSM(0x2b2b2b));po.position.y=1.5;g.add(po);return g;}
-function signProp(sgn){const g=new THREE.Group();const bd=new THREE.Mesh(new THREE.PlaneGeometry(3,1.15),chevMat(sgn));bd.position.y=1.5;bd.rotation.x=-.95;g.add(bd);
- const bk=new THREE.Mesh(new THREE.BoxGeometry(3.1,1.2,.08),FSM(0x2b2b2b));bk.position.set(0,0,-.05);bd.add(bk);
- for(const px of[-1,1]){const po=new THREE.Mesh(new THREE.BoxGeometry(.12,1.4,.12),FSM(0x3a3a3a));po.position.set(px*1.1,.7,-.2);g.add(po);}return g;}
+// cartello di direzione: palo singolo e cartello quadrato in verticale, freccia nera su bianco
+const _chevSq={};function chevSqMat(d2){if(_chevSq[d2])return _chevSq[d2];const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.fillStyle='#f6f6f3';x.fillRect(0,0,96,96);x.strokeStyle='#161616';x.lineWidth=5;x.strokeRect(2.5,2.5,91,91);x.fillStyle='#161616';x.beginPath();
+ if(d2>0){x.moveTo(30,16);x.lineTo(62,48);x.lineTo(30,80);x.lineTo(46,80);x.lineTo(78,48);x.lineTo(46,16);}else{x.moveTo(66,16);x.lineTo(34,48);x.lineTo(66,80);x.lineTo(50,80);x.lineTo(18,48);x.lineTo(50,16);}x.fill();
+ const tx=new THREE.CanvasTexture(c);return _chevSq[d2]=new THREE.MeshLambertMaterial({map:tx,emissive:0x8a8a8a,emissiveMap:tx});}
+function signProp(sgn){const g=new THREE.Group();const bd=new THREE.Mesh(new THREE.PlaneGeometry(1.1,1.1),chevSqMat(sgn));bd.position.set(0,1.75,.05);g.add(bd);
+ const bk=new THREE.Mesh(new THREE.BoxGeometry(1.16,1.16,.06),FSM(0xd9d9d6));bk.position.set(0,1.75,0);g.add(bk);
+ const po=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,2.3,6),FSM(0x8f969e));po.position.set(0,1.15,-.05);g.add(po);return g;}
 function makeProp(type){
  let o;
  if(type.startsWith('m:')){const M=MODELS[type.slice(2)];if(!M)return null;o=fitModel(M.obj,8);}
@@ -1233,6 +1237,10 @@ function buildWorld(id){
  for(let i=0;i<N;i++)for(let j=0;j<N;j+=2){const di=Math.min(Math.abs(i-j),N-Math.abs(i-j));if(di*t.ds<50)continue;const dx=t.px[j]-t.px[i],dz=t.pz[j]-t.pz[i];if(Math.abs(dx)>150||Math.abs(dz)>150)continue;const dd=Math.hypot(dx,dz)/2,dn=dx*t.nx[i]+dz*t.nz[i],s=dn>0?0:1;if(dd<roomG[s][i])roomG[s][i]=dd;
   // spazio vero di lato (per box, tribune, parcheggi): conta solo i tratti che stanno di fianco, non quelli più avanti sullo stesso rettilineo
   if(Math.abs(dn)>Math.abs(dx*t.tx[i]+dz*t.tz[i])*.6&&dd<room[s][i])room[s][i]=dd;}
+ // lato interno delle curve strette: le fasce (erba, sabbia, cordoli larghi) non possono andare oltre il centro della curva,
+ // altrimenti si incrociano e fanno le «pieghe» e i dentini all'apice. Le si ferma prima, sfumando.
+ if(!t.road)for(let i=0;i<N;i++){let km=0,ks=0;for(let q=-8;q<=8;q++){const k=t.k[(i+q+N)%N];if(Math.abs(k)>km){km=Math.abs(k);ks=Math.sign(k);}}
+  if(km>1e-4){const lim=Math.max(hw+1,.88/km),s=ks>0?0:1;if(lim<room[s][i])room[s][i]=lim;if(lim<roomG[s][i])roomG[s][i]=lim;}}
  for(const r of [...room,...roomG]){const c2=r.slice();for(let i=0;i<N;i++){let m=1e9;for(let j=-4;j<=4;j++)m=Math.min(m,c2[(i+j+N)%N]);r[i]=m;}
   // ammorbidito (senza mai superare il minimo): i bordi di sabbia ed erba non fanno più i dentini
   const c3=r.slice();for(let i=0;i<N;i++){let a=0;for(let j=-6;j<=6;j++)a+=c3[(i+j+N)%N];r[i]=Math.min(c3[i],a/13);}}
@@ -1634,9 +1642,7 @@ function buildWorld(id){
    const tx=new THREE.CanvasTexture(c);return new THREE.MeshLambertMaterial({map:tx});};
   const chM={1:chev(1),'-1':chev(-1)};
   for(const[i,o,sgn]of sig){const sgp=new THREE.Group();const[x,z]=P(i,o);sgp.position.set(x,0,z);sgp.rotation.y=Math.atan2(-t.tx[i],-t.tz[i]);
-   const bd=new THREE.Mesh(new THREE.PlaneGeometry(3,1.15),chM[sgn]);bd.position.y=1.5;bd.rotation.x=-.95;sgp.add(bd);
-   const bk=new THREE.Mesh(new THREE.BoxGeometry(3.1,1.2,.08),FS(0x2b2b2b));bk.position.set(0,0,-.05);bd.add(bk);
-   for(const px of[-1,1]){const po=new THREE.Mesh(new THREE.BoxGeometry(.12,1.4,.12),FS(0x3a3a3a));po.position.set(px*1.1,.7,-.2);sgp.add(po);}
+   sgp.add(signProp(sgn));
    sgp.traverse(m=>{if(m.isMesh)m.castShadow=true});g.add(sgp);brk.push({o:sgp,r:1.6});}
   // paracarri di plastica a bordo strada (bianchi con la fascia nera e il catarifrangente): se li prendi saltano via e rimbalzano
   if(t.road&&t.rail&&deco){const pg=new THREE.CylinderGeometry(.09,.11,1.05,6);pg.translate(0,.52,0);const bg=new THREE.CylinderGeometry(.095,.095,.22,6);bg.translate(0,.78,0);const rg=new THREE.BoxGeometry(.05,.12,.2);
@@ -2248,7 +2254,7 @@ function playerDrive(c,dt){
  const P=c.src?readSrc(c,dt):readIn(dt),v=Math.hypot(c.vx,c.vy),o=c.o;
  // sterzo 'intelligente': oltre una certa velocità serve solo un piccolo angolo per sfruttare tutta l'aderenza
  // sullo sterrato l'auto va fatta scorrere: serve molto più angolo (controsterzo, derapata), quindi il limite è più largo
- const gv=c.sfc>0,smart=Math.min(c.s.steer,gv?.06+c.s.L*G*2.4/Math.max(v*v,1):.035+c.s.L*G*1.55/Math.max(v*v,1));
+ const gv=c.sfc>0,smart=Math.min(c.s.steer,gv?.1+c.s.L*G*3.6/Math.max(v*v,1):.035+c.s.L*G*1.55/Math.max(v*v,1));
  let tg=P.an?P.st*(smart+(c.s.steer-smart)*(1-save.pad.spd)*clamp(1-v/18,0,1)):P.st*Math.min(c.s.steer,smart*1.05);
  if(o.cs&&v>4){const be=Math.atan2(c.vy,Math.abs(c.vx));tg+=clamp(be,-.55,.55)*(P.st===0?.85:.6)*(P.an?.8:1);}
  tg=clamp(tg,-c.s.steer,c.s.steer);
@@ -2579,7 +2585,7 @@ function surf(c){
   const tf=1-.16*Math.min(1,((c.T[k]-comp.tOpt)/comp.tWin)**2/4);
   const wf=.84+.16*c.wear[k]-(c.wear[k]<.25?(.25-c.wear[k])*.6:0);
   let fx2=1;if(kind==='road'||kind==='kerb'){if(t.rub)fx2+=.03*rubAt(t,i,dsg);const nm=marbNear(wx,wz);if(nm)fx2*=Math.max(.8,1-.03*nm);}
-  if(sfc>0)f*=k<2?1.08:1; // sterrato: l'anteriore morde e il posteriore scivola un po', l'auto entra in curva
+  if(sfc>0)f*=k<2?1.15:.96; // sterrato: l'anteriore morde e il posteriore scivola un po', l'auto entra in curva
   c.dirt=c.dirt||[0,0,0,0];c.mu[k]=base*f*tf*wf*fx2*(1-.22*c.dirt[k]);c.sk[k]=kind;
  }
  c.off=off;c.cd=(c.x-t.px[i])*t.nx[i]+(c.z-t.pz[i])*t.nz[i];
@@ -3797,7 +3803,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='13122026.2308';
+const GTR_VER='13122026.2314';
 function renderHome(){
  const sp=CAR[save.active];
  if(BASE){
