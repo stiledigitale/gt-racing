@@ -1395,8 +1395,8 @@ function buildWorld(id){
    bars.push([at(2.7,0),.35,3.2],[at(1.6,-1.5),2.2,.25],[at(1.6,1.5),2.2,.25]);
    const c2=document.createElement('canvas');c2.width=c2.height=64;const x2=c2.getContext('2d');x2.fillStyle='#f4f4f0';x2.font='800 54px "Barlow Condensed",Arial';x2.textAlign='center';x2.textBaseline='middle';x2.fillText(String(k+1),32,36);
    const nm=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1.6),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c2),transparent:true}));nm.rotation.x=-Math.PI/2;nm.rotation.z=-ang(i)-Math.PI/2;
-   const[nx2,nz2]=at(3.9,(k%2?-1:1)*-0.2);nm.position.set(nx2,.04,nz2);g.add(nm);}
-  inst(new THREE.BoxGeometry(1,.02,1),gw,bars,([pp,lx,lz],k)=>{const i=(N-6-Math.floor(k/3)*5)%N;dm.position.set(pp[0],.035,pp[1]);dm.rotation.y=-ang(i);dm.scale.set(lx,1,lz);},false);
+   const[nx2,nz2]=at(3.9,(k%2?-1:1)*-0.2);nm.position.set(nx2,.06+(REL?GH(nx2,nz2):0),nz2);nm.userData.noRel=true;g.add(nm);}
+  {const gim=inst(new THREE.BoxGeometry(1,.02,1),gw,bars,([pp,lx,lz],k)=>{const i=(N-6-Math.floor(k/3)*5)%N;dm.position.set(pp[0],.055+(REL?GH(pp[0],pp[1]):0),pp[1]);dm.rotation.y=-ang(i);dm.scale.set(lx,1,lz);},false);if(gim)gim.userData.noRel=true;} // piazzole appoggiate sull'asfalto anche con i saliscendi (prima finivano sotto)
   // portale con 5 semafori
   const gi=(N-2)%N,gp=new THREE.Group(),span=hw+2.4;const post=FSM(0x2b2e33);
   for(const sd of[1,-1]){const p2=new THREE.Mesh(new THREE.BoxGeometry(.6,6.5,.6),post);p2.position.set(0,3.25,sd*span);gp.add(p2);}
@@ -3833,7 +3833,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='14122026.0019';
+const GTR_VER='14122026.0047';
 function renderHome(){
  const sp=CAR[save.active];
  if(BASE){
