@@ -2888,7 +2888,7 @@ function sessionUpd(dt){carScare(dt);updFlee(dt);handUpd(dt);mpTick(dt);
  if(S.phase==='count'&&(S.preT>0||S.show)){if(S.preT>0)S.preT-=dt;gridShow(dt);const sk=K.enter||K[' ']||(PAD.gp&&PAD.gp.buttons[0]&&PAD.gp.buttons[0].pressed);if(sk)S.preT=Math.min(S.preT,.01);if(S.preT>0){$('#hMsg').textContent=S.preT>4.2?'Il personale lascia la griglia…':'';return;}
   // il semaforo si accende solo quando tutto il personale è uscito di pista (al massimo 12 s di attesa)
   if(S.show&&S.show.some(m=>!m.userData.out)){S.waitT=(S.waitT||0)+dt;if(S.waitT<6&&!sk){$('#hMsg').textContent='Il personale lascia la griglia…';return;}for(const m of S.show)m.userData.out=true;}$('#hMsg').textContent='';}
- if(S.phase==='count'){S.countT-=dt;const n=clamp(Math.ceil(5-(S.countT-.2)/.75),0,5);const L=$('#lights').children;
+ if(S.phase==='count'){if(S.online&&S.goWall)S.countT=Math.min(6.7,(S.goWall-Date.now())/1000);else S.countT-=dt;const n=clamp(Math.ceil(5-(S.countT-.2)/.75),0,5);const L=$('#lights').children;
   if(n!==S.lightN){if(n>0)sfxBeep(620,.18);S.lightN=n;}
   for(let i=0;i<L.length;i++)L[i].className=i<n?'on':'';
   if(gLights)gLights.forEach((m,i)=>m.emissive.setHex(i<n?0xff2010:0x220000));
@@ -4066,7 +4066,7 @@ document.addEventListener('click',e=>{
   case'mpShare':{const url=mpInvite(),txt='Corri con me su GT Racing Motorsport! Codice stanza: '+MP.code;if(navigator.share)navigator.share({title:'GT Racing Motorsport',text:txt,url}).catch(()=>{});else{try{navigator.clipboard.writeText(txt+' · '+url).then(()=>toast('Invito copiato'),()=>toast(txt+' · '+url));}catch(e){toast(txt+' · '+url);}}break;}
   case'mpWa':{const url=mpInvite();window.open('https://wa.me/?text='+encodeURIComponent('Corri con me su GT Racing Motorsport! Codice stanza: '+MP.code+' · '+url),'_blank');break;}
   case'mpLaps':MP.cfg.laps=+v;mpSend({t:'cfg',cfg:MP.cfg});renderLobby();break;
-  case'mpGo':{if(!MP||!MP.host)break;const order=MP.peers.slice(0,8).map(p=>({pid:p.pid,name:p.name,car:p.car,col:p.col,num:p.num})).sort(()=>Math.random()-.5);const m={t:'go',tr:MP.cfg.tr,laps:MP.cfg.laps,order};mpSend(m);mpStart(m);break;}
+  case'mpGo':{if(!MP||!MP.host)break;const order=MP.peers.slice(0,8).map(p=>({pid:p.pid,name:p.name,car:p.car,col:p.col,num:p.num})).sort(()=>Math.random()-.5);const m={t:'go',tr:MP.cfg.tr,laps:MP.cfg.laps,order,at:Date.now()+2500};mpSend(m);mpStart(m);break;}
   case'cexp':exportPack();break;
   case'csave':cloudSave(false);break;
   case'cauto':save.opts.cloudAuto=v==='1';persist();renderContent();break;
@@ -4562,14 +4562,18 @@ function transport(){return QS0.get('net')==='local'&&'BroadcastChannel' in wind
 let MP=null;
 function mpCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=A[Math.floor(Math.random()*A.length)];return s;}
 function mpMeta(){const car=save.active&&CAR[save.active]?save.active:BASE_CARS[0],cf=save.carCfg[car]||{};return{pid:myPid,name:nick(),car,col:cf.color!=null?cf.color:0xe5332a,num:cf.num!=null?cf.num:1,ts:MP.ts,ready:!!MP.ready};}
-function mpOpen(code){if(MP)mpLeave();MP={code,ts:Date.now(),peers:[],host:false,cfg:{tr:BASE_TR,laps:3},state:'lobby',st:'conn',buf:{},pst:{},fin:{}};
+function mpOpen(code){if(MP)mpLeave();MP={code,ts:Date.now(),peers:[],host:false,cfg:{tr:BASE_TR,laps:3},state:'lobby',st:'conn',buf:{},pst:{},fin:{},clk:{off:0,rtt:1e9}};
+ // sincronizzazione orologio con chi organizza (come NTP): serve per partire tutti insieme
+ MP.clkIv=setInterval(()=>{if(MP&&!MP.host&&MP.st==='ok'&&MP.state==='lobby'){MP.clk.rtt*=1.05;mpSend({t:'pi',a:Date.now()});}},1200);
  MP.ch=transport().chan(code,mpMsg,l=>{const old=new Set(MP.peers.map(p=>p.pid));const nw=l.filter(Boolean).filter(p=>!old.has(p.pid)&&p.pid!==myPid);if(MP.state==='lobby'&&old.size)for(const p of nw)toast('🏁 '+(p.name||'Un pilota')+' è entrato in sala');MP.peers=l.filter(Boolean).sort((a,b)=>a.ts-b.ts||(a.pid<b.pid?-1:1));const wasH=MP.host;MP.host=MP.peers.length?MP.peers[0].pid===myPid:true;
    if(MP.host&&!wasH&&MP.state==='lobby')mpSend({t:'cfg',cfg:MP.cfg});if(MP.state==='race')mpPeersRace();else if(MP.state==='lobby')renderLobby();},
   s=>{MP.st=s;if(s==='ok')MP.ch.track(mpMeta());renderLobby();});
  renderLobby();}
 function mpSend(p){if(MP&&MP.ch)MP.ch.send(Object.assign({f:myPid},p));}
-function mpLeave(){if(!MP)return;try{MP.ch.leave();}catch(e){}if(S&&S.online)S.online=false;MP=null;}
+function mpLeave(){if(!MP)return;clearInterval(MP.clkIv);try{MP.ch.leave();}catch(e){}if(S&&S.online)S.online=false;MP=null;}
 function mpMsg(m){if(!MP||!m||m.f===myPid)return;
+ if(m.t==='pi'){if(MP.host)mpSend({t:'po',to:m.f,a:m.a,b:Date.now()});return;}
+ if(m.t==='po'){if(m.to===myPid){const now=Date.now(),rtt=now-m.a;if(rtt>=0&&rtt<=MP.clk.rtt){MP.clk.rtt=rtt;MP.clk.off=m.b-(m.a+now)/2;}}return;}
  if(m.t==='cfg'&&!MP.host){MP.cfg=m.cfg;if(MP.state==='lobby')renderLobby();}
  else if(m.t==='go'){mpStart(m);}
  else if(m.t==='s'&&MP.state==='race')mpRecv(m);
@@ -4597,7 +4601,9 @@ function mpStart(m){if(!MP)return;MP.state='race';MP.fin={};MP.buf={};MP.pst={};
  entries.push(mk(mine));for(const p of order)if(p.pid!==myPid)entries.push(mk(p));
  for(const p of order)grid.push(entries.findIndex(e=>(e.net||myPid)===p.pid));
  curEv=null;startSession({mode:'race',track:m.tr,laps:m.laps,entries,grid,online:true,onEnd:()=>raceResults()});
- S.cars.forEach((c,i)=>{c.net=entries[i].net||null;if(c.net){c.me.g.visible=true;}});S.preT=0;S.show=null;S.countT=4.2;S.rc=null;S.onlineT=0;}
+ S.cars.forEach((c,i)=>{c.net=entries[i].net||null;if(c.net){c.me.g.visible=true;}});S.preT=0;S.show=null;S.countT=4.2;S.rc=null;S.onlineT=0;
+ // partenza allo stesso istante per tutti: ora del «via» di chi organizza, convertita con lo scarto d'orologio misurato in sala
+ S.goWall=m.at&&(MP.host||MP.clk.rtt<1500)?m.at-(MP.host?0:MP.clk.off)+4200:Date.now()+4200;}
 /* ===== SINCRONIZZAZIONE MULTIGIOCATORE
  Ognuno simula la sua auto e la manda 15 volte al secondo (10 con più di 4 piloti, 3 da fermo) in forma compatta, con l'ora della SUA gara.
  Chi riceve stima per ogni pilota lo scarto tra gli orologi e il disturbo della rete (jitter) e mostra l'auto con un ritardo che si adatta
@@ -4606,12 +4612,12 @@ function mpStart(m){if(!MP)return;MP.state='race';MP.fin={};MP.buf={};MP.pst={};
 const MPF=['x','z','h','vx','vy','r','y','st','g','rpm','si','cr','b','th','d','tv','ts'];
 function mpRecv(m){let o;if(Array.isArray(m.p)){o={};MPF.forEach((k,i)=>o[k]=m.p[i]);}else o=Object.assign({},m,{ts:m.ts!=null?m.ts:null});
  const now=performance.now();o.rt=now;const P=MP.pst[m.f]||(MP.pst[m.f]={off:null,jit:8,dly:110,dt:66,lts:null});
- if(o.ts==null){o.ts=now;}else{const d=now-o.ts;if(P.off==null||d<P.off)P.off=d;else P.off+=(d-P.off)*.01;P.jit+=(Math.abs(d-P.off)-P.jit)*.08;if(P.lts!=null&&o.ts>P.lts)P.dt+=(o.ts-P.lts-P.dt)*.1;}
+ if(o.ts==null){o.ts=now;}else{const d=now-o.ts;if(P.off==null||d<P.off)P.off=d;else P.off+=Math.min(d-P.off,P.jit*2+5)*.004;P.jit+=(Math.abs(d-P.off)-P.jit)*.08;if(P.lts!=null&&o.ts>P.lts)P.dt+=(o.ts-P.lts-P.dt)*.1;}
  if(P.lts!=null&&o.ts<=P.lts)return;P.lts=o.ts;const b=MP.buf[m.f]||(MP.buf[m.f]=[]);b.push(o);if(b.length>40)b.shift();}
 function mpTick(dt){if(!S||!S.online||!MP||MP.state!=='race')return;const c0=S.player;S.onlineT=(S.onlineT||0)+dt;
- const sp=Math.hypot(c0.vx,c0.vy),hz=sp<.3&&S.phase!=='count'?3:MP.peers.length>4?10:15;
+ const sp=Math.hypot(c0.vx,c0.vy),hz=sp<.3&&S.phase!=='count'?4:MP.peers.length>4?8:MP.peers.length>2?12:15;
  if(S.onlineT>=1/hz){S.onlineT=0;const r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
-  mpSend({t:'s',p:[r2(c0.x),r2(c0.z),r3(c0.h),r2(c0.vx),r2(c0.vy),r3(c0.r),r2(c0.yy||0),r3(c0.steer),c0.gear,Math.round(c0.rpm/10)*10,c0.si,c0.cross,r2(c0.brk),r2(c0.thr),r2(c0.dmg||0),Math.round(c0.trav||0),Math.round(S.t*1000)]});}
+  mpSend({t:'s',p:[r2(c0.x),r2(c0.z),r3(c0.h),r2(c0.vx),r2(c0.vy),r3(c0.r),r2(c0.yy||0),r3(c0.steer),c0.gear,Math.round(c0.rpm/10)*10,c0.si,c0.cross,r2(c0.brk),r2(c0.thr),r2(c0.dmg||0),Math.round(c0.trav||0),Math.round(performance.now())]});}
  const now=performance.now();
  for(const c of S.cars){if(!c.net)continue;const b=MP.buf[c.net],P=MP.pst[c.net];if(!b||!b.length||!P){if(MP.peers.length&&!MP.peers.some(p=>p.pid===c.net))mpGone(c);continue;}
   const want=clamp(P.dt*1.3+P.jit*2.5+15,60,260);P.dly+=(want-P.dly)*Math.min(1,dt*.8);
@@ -4621,6 +4627,9 @@ function mpTick(dt){if(!S||!S.online||!MP||MP.state!=='race')return;const c0=S.p
    const[ax,az]=wv(a),[ex,ez]=wv(e);tx=h00*a.x+h10*D*ax+h01*e.x+h11*D*ex;tz=h00*a.z+h10*D*az+h01*e.z+h11*D*ez;
    let dh=e.h-a.h;dh=Math.atan2(Math.sin(dh),Math.cos(dh));th=a.h+dh*u;}
   else{const q=T<b[0].ts?b[0]:z,x=clamp((T-q.ts)/1000,0,.3),[qx,qz]=wv(q);tx=q.x+qx*x;tz=q.z+qz*x;th=q.h+(q.r||0)*x;}
+  // posizione ADESSO (non in ritardo): dall'ultimo messaggio si prosegue con velocità e rotazione per il tempo che ha impiegato ad arrivare
+  // (max 0,25 s). Così in un sorpasso le due auto si vedono dove sono davvero, non qualche metro indietro; l'interpolazione resta come riserva.
+  {const lat=Math.min(100,MP.clk.rtt<1e8?MP.clk.rtt/2:40),age=clamp((now-(P.off||0)-z.ts+lat)/1000,0,.3);if(age>0&&now-z.rt<400){let x=z.x,zz=z.z,hh=z.h;const n=4,st=age/n;for(let q=0;q<n;q++){const[vx2,vz2]=wv({vx:z.vx,vy:z.vy,h:hh});x+=vx2*st;zz+=vz2*st;hh+=(z.r||0)*st;}tx=x;tz=zz;th=hh;}}
   // correzione morbida: niente scatti per piccoli errori, salto diretto se l'auto è stata spostata (ripartenza, box)
   const ex=tx-c.x,ez=tz-c.z;if(c.mpOk&&ex*ex+ez*ez<16){const k=1-Math.exp(-dt*22);c.x+=ex*k;c.z+=ez*k;let dh=th-c.h;dh=Math.atan2(Math.sin(dh),Math.cos(dh));c.h+=dh*k;}else{c.x=tx;c.z=tz;c.h=th;c.mpOk=true;}
   c.vx=z.vx;c.vy=z.vy;c.r=z.r;c.steer=z.st;c.gear=z.g;c.rpm=z.rpm;c.thr=z.th;c.brk=z.b;c.dmg=z.d;
