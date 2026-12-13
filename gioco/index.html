@@ -3823,7 +3823,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='13122026.2347';
+const GTR_VER='13122026.2351';
 function renderHome(){
  const sp=CAR[save.active];
  if(BASE){
@@ -4802,7 +4802,7 @@ async function loadCloud(){try{
  // prima la copia accanto al gioco (sito, gioco di Claude), poi quella del sito (app desktop, file singolo)
  let pk=null;for(const u of ['content/salvataggio.json',SITE+'/content/salvataggio.json']){if(u.startsWith('http')&&/gt-racing/.test(location.host))continue;try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),4000);const r=await fetch(u+'?t='+Date.now(),{cache:'no-store',signal:ac.signal});clearTimeout(tm);if(!r.ok)continue;const j=JSON.parse(await r.text());if(j&&j.rev&&(!pk||j.rev>pk.rev))pk=j;}catch(e){}}
  if(!pk)return;
- if(!pk||pk.format!=='gt-racing-pack'||!pk.rev)return;CLOUD.rev=pk.rev;CLOUD.when=pk.saved||pk.created;if(save.cloudRev&&pk.rev<=save.cloudRev)return;
+ if(!pk||pk.format!=='gt-racing-pack'||!pk.rev)return;CLOUD.rev=pk.rev;CLOUD.when=pk.saved||pk.created;if(save.cloudRev&&pk.rev<=save.cloudRev&&!(PUBLIC&&packSig(pk)!==save.cloudSig))return; // sul sito pubblico vale sempre il salvataggio online
  const n=await applyPack(pk,false);save.cloudRev=pk.rev;save.cloudSig=packSig(pk);persist();toast('Contenuti online aggiornati: '+n);}catch(e){}}
 async function cloudSave(auto){if(CLOUD.busy||PUBLIC)return;
  const db=window.claude&&window.claude.use?await window.claude.use('db').catch(()=>null):null;
