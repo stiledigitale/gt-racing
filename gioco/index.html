@@ -2399,7 +2399,13 @@ function scClear(){for(const o of scene.children.filter(o=>o.userData&&o.userDat
 function startSession(cfg){scClear();
  S=null;{const ho=document.getElementById("handO");if(ho)ho.hidden=true;}for(const k in STOCK)delete STOCK[k];const t=trackData(cfg.track);buildWorld(cfg.track);clearSkids();
  resetTrackLife();weatherInit(cfg.weather||'sereno',cfg.forecast);if(window.__scClean)window.__scClean();if(!t.gravel&&!t.d.city){rubInit(t);updRubber(t);}else if(rubMesh)rubMesh.visible=false;
- dbrReset();if(world&&world.brk)for(const b of world.brk){if(b.y0==null)b.y0=Math.max(b.o.position.y,GH(b.x0,b.z0)-.3);b.fly=null;b.down=false;b.held=false;b.x=b.x0;b.z=b.z0;b.o.position.set(b.x,b.y0,b.z);b.o.rotation.set(0,b.ry0,0);} // cartelli rimessi all'altezza del terreno (non sepolti nella montagna)
+ dbrReset();if(world&&world.brk){
+  // base dei cartelli e dei paracarri sul suolo VISIBILE (erba/banchina disegnate), non sulla quota media del terreno: così non restano sospesi
+  let gnd=null;const rcG=new THREE.Raycaster(),dnV=new THREE.Vector3(0,-1,0);
+  for(const b of world.brk){if(b.y0!=null)continue;if(!gnd){gnd=[];world.g.traverse(q=>{if(q.isMesh&&!q.isInstancedMesh&&q.geometry&&(q.userData.terrain||q.material&&q.material.vertexColors))gnd.push(q);});}
+   rcG.set(new THREE.Vector3(b.x0,GH(b.x0,b.z0)+6,b.z0),dnV);rcG.far=12;const h=rcG.intersectObjects(gnd,false)[0];b.gOff=h?clamp(h.point.y-GH(b.x0,b.z0),-.6,.3):0;b.y0=GH(b.x0,b.z0)+b.gOff;}
+ }
+ if(world&&world.brk)for(const b of world.brk){b.fly=null;b.down=false;b.held=false;b.x=b.x0;b.z=b.z0;b.o.position.set(b.x,b.y0,b.z);b.o.rotation.set(0,b.ry0,0);} // cartelli rimessi all'altezza del terreno (non sepolti nella montagna)
  if(S0)for(const c of S0.cars)scene.remove(c.me.g);
  cfg.entries.forEach((e,k)=>{if(e.num==null)e.num=e.ai?[7,11,23,4,88,31,19,55,63,9][k%10]:1;});
  const cars=cfg.entries.map(e=>{const sp=e.ai?stockSpec(e.car):CAR[e.car],me=carMesh(sp,e.col!=null?e.col:sp.col,e.num!=null?e.num:null),c=new Car(sp,e.setup,e.ai?Object.assign({},AIO):playerOpts());c.ai=!!e.ai;c.name=e.name;c.src=e.ai?null:(e.src||null);c.hid=e.hid;c.col=e.col!=null?e.col:sp.col;c.pers={aggr:rnd(.35,1),err:rnd(.6,1.5),late:rnd(0,1)};c.err=null;c.errCd=rnd(6,14);c.skill=e.skill||1;c.vp=profile(t,sp,c.su,c.ai?c.skill:1);c.me=me;scene.add(c.me.g);c.T.fill(e.warm?78:62);return c;});
@@ -3261,9 +3267,9 @@ function updBreak(dt){if(!world||!world.brk||!S)return;
   if(b.fly){const f=b.fly;f.vy-=G*dt;b.x+=f.vx*dt;b.z+=f.vz*dt;f.y+=f.vy*dt;b.o.rotation.x+=f.wx*dt;b.o.rotation.z+=f.wz*dt;
    {const t=S.tr,BW=t.hw+t.ro-.5;b.i=b.i==null?nearestFull(t,b.x,b.z):nearest(t,b.x,b.z,b.i,8);const nx=t.nx[b.i],nz=t.nz[b.i],off=(b.x-t.px[b.i])*nx+(b.z-t.pz[b.i])*nz;b.off=off;
     if(Math.abs(off)>BW&&Math.abs(off)<BW+6){const sg=Math.sign(off),pen=Math.abs(off)-BW;b.x-=nx*sg*pen;b.z-=nz*sg*pen;const vn=(f.vx*nx+f.vz*nz)*sg;if(vn>0){f.vx-=nx*sg*vn*1.1;f.vz-=nz*sg*vn*1.1;f.vx*=.5;f.vz*=.5;f.wx*=.3;f.wz*=.3;}}}
-   if(f.y<=0){f.y=0;if(Math.abs(f.vy)<3.2&&Math.hypot(f.vx,f.vz)<4){b.down=true;b.fly=null;b.o.rotation.x=-Math.PI/2*(Math.random()<.5?1:-1);b.o.rotation.z=0;b.o.position.set(b.x,(b.post?.1:.15)+GH(b.x,b.z),b.z);if(b.off!=null&&Math.abs(b.off)<S.tr.hw+.3)brkDebris(b);continue;}
+   if(f.y<=0){f.y=0;if(Math.abs(f.vy)<3.2&&Math.hypot(f.vx,f.vz)<4){b.down=true;b.fly=null;b.o.rotation.x=-Math.PI/2*(Math.random()<.5?1:-1);b.o.rotation.z=0;b.o.position.set(b.x,(b.post?.1:.15)+GH(b.x,b.z)+(b.gOff||0),b.z);if(b.off!=null&&Math.abs(b.off)<S.tr.hw+.3)brkDebris(b);continue;}
     else{const e=b.post?.35:.18;f.vy=-f.vy*e;f.vx*=b.post?.55:.4;f.vz*=b.post?.55:.4;f.wx*=.35;f.wz*=.35;}}
-   b.o.position.set(b.x,(f?f.y:0)+GH(b.x,b.z),b.z);}}}
+   b.o.position.set(b.x,(f?f.y:0)+GH(b.x,b.z)+(b.gOff||0),b.z);}}}
 // persone low poly (meccanici, personale): corpo + testa, colore della squadra
 function person(col){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(.62,1.1,.46),FSM(col));b.position.y=.55;const hd=new THREE.Mesh(new THREE.IcosahedronGeometry(.27,0),FSM(0xf1c9a5));hd.position.y=1.36;
  const hel=new THREE.Mesh(new THREE.SphereGeometry(.29,8,5,0,Math.PI*2,0,Math.PI/2),FSM(0x1d1e21));hel.position.y=1.4;g.add(b,hd,hel);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});return g;}
@@ -3804,7 +3810,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='13122026.2321';
+const GTR_VER='13122026.2326';
 function renderHome(){
  const sp=CAR[save.active];
  if(BASE){
