@@ -3797,7 +3797,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='13122026.2143';
+const GTR_VER='13122026.2303';
 function renderHome(){
  const sp=CAR[save.active];
  if(BASE){
@@ -4300,6 +4300,7 @@ document.addEventListener('click',e=>{
   case'photooff':photoOff();break;
   case'zoomc':{save.opts.zoom=((save.opts.zoom||0)+1)%6;persist();b.textContent='Zoom: '+ZOOMN[save.opts.zoom];break;}
   case'settings2':{save.opts.cam=save.opts.cam==='fissa'?'ruota':'fissa';persist();b.textContent='Telecamera: '+save.opts.cam;break;}
+  case'cpull':{if(!CLOUD.pullAsk){CLOUD.pullAsk=true;CLOUD.msg='Tocca ancora «Riprendi dal sito» per confermare: le modifiche fatte solo su questo PC verranno sostituite.';renderContent();setTimeout(()=>{CLOUD.pullAsk=false;},8000);break;}CLOUD.pullAsk=false;CLOUD.msg='';save.cloudRev=0;persist();loadCloud().then(()=>{if(world)world.key=null;toast('Contenuti ripresi dal sito');if(document.querySelector('#cloudBox'))renderContent();});break;}
   case'retire':{const c=S.player;if(c&&!c.dnf){c.dnf=true;c.ret0=true;c.dnfT=S.t;c.pitReq=false;c.vx=c.vy=c.r=0;c.x=1e4;c.z=1e4;if(c.me&&c.me.g)c.me.g.visible=false;if(S.rc)S.rc.log.push('Ritirato: '+(c.name||'Tu'));}S.paused=false;closeOvl();retireChoice();break;}
   case'retWatch':{S.paused=false;closeOvl();S.retWatch=true;S.spec=true;S.specC=null;S.specT=0;flash('Guardi la gara · Pausa per uscire',2,26);break;}
   case'retOut':{S.paused=false;closeOvl();S.spec=false;if(S.phase!=='end')endRace();break;}
@@ -4798,7 +4799,8 @@ function renderContent(){if(PUBLIC)return;const nm=Object.keys(MODELS).filter(k=
   <p class="mu" style="font-size:14px;margin-top:8px">Il file contiene tutto: auto, regolazioni, piste, modifiche alle piste di serie e i modelli 3D (anche quelli usati come oggetti nelle piste). Caricandolo su un altro dispositivo ritrovi tutto. <b>Mandalo a Claude</b> e diventa un modulo fisso del gioco, per tutti.</p></div>
  <div class="card" id="cloudBox"><b>☁ Salvataggio per il sito</b> <span class="mu">· gt-racing.pages.dev e app desktop</span>
   <p class="mu" style="font-size:14px;margin:6px 0">Salva auto, regolazioni, piste e modelli 3D; poi scrivi a Claude «pubblica» e finiscono nel repository e sul sito per tutti. ${CLOUD.rev?'Versione sul sito: '+esc(new Date(CLOUD.when||CLOUD.rev).toLocaleString().slice(0,17)):''}</p>
-  <div class="bar"><button class="pri" data-a="csave"${CLOUD.busy?' disabled':''}>${CLOUD.busy?'Salvo…':'☁ Salva per il sito'}</button></div>
+  <div class="bar"><button class="pri" data-a="csave"${CLOUD.busy?' disabled':''}>${CLOUD.busy?'Salvo…':'☁ Salva per il sito'}</button><button data-a="cpull">⟳ Riprendi dal sito</button></div>
+  <p class="mu" style="font-size:13px;margin:4px 0 0">«Riprendi dal sito» rimette su questo PC auto, regolazioni e piste come sono sul sito (le modifiche fatte solo qui vengono sostituite).</p>
   <div class="tog" style="margin-top:6px"><span>Salva da solo quando esci dagli editor</span><div class="opts"><button class="${save.opts.cloudAuto!==false?'on':''}" data-a="cauto" data-v="1">Sì</button><button class="${save.opts.cloudAuto===false?'on':''}" data-a="cauto" data-v="0">No</button></div></div>
   ${CLOUD.msg?`<p class="mu" style="font-size:14px;margin-top:6px">${esc(CLOUD.msg)}</p>`:''}</div>
  <h3>Moduli inclusi nel gioco</h3>${mods.length?mods.map(p=>`<div class="card"><b>${esc(p.name)}</b><span class="mu"> · ${[p.nc&&p.nc+' auto',p.nt&&p.nt+' piste',p.nm&&p.nm+' modelli 3D'].filter(Boolean).join(', ')||'regolazioni'}</span></div>`).join(''):'<p class="mu">Nessun modulo aggiuntivo per ora.</p>'}`);}
