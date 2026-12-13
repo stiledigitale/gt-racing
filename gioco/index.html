@@ -897,11 +897,11 @@ function skyCenter(x,z){CLOUDS.position.set(x,0,z);}
 function skyTick(dt){SKYDOME.position.copy(cam.position);SKYDOME.position.y=cam.position.y*.3;for(const c of CLOUDS.children){c.position.x+=c.userData.v*dt;if(c.position.x>1700)c.position.x=-1700;}}
 scene.fog=new THREE.Fog(0xa9d8ef,320,1000);
 const cam=new THREE.PerspectiveCamera(42,1,1,3200);
-const hemi=new THREE.HemisphereLight(0xfff8ee,0x5d7a3c,.55);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xfff0d2,.82);
-sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-110;sc.right=110;sc.top=110;sc.bottom=-110;sc.near=10;sc.far=360;sun.shadow.bias=-.0004;sun.shadow.normalBias=.025;
+const hemi=new THREE.HemisphereLight(0xfff8ee,0x5d7a3c,.48);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff0d2,.9);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-110;sc.right=110;sc.top=110;sc.bottom=-110;sc.near=10;sc.far=360;sc.updateProjectionMatrix();sun.shadow.bias=-.0004;sun.shadow.normalBias=.025; // senza updateProjectionMatrix l'area delle ombre restava di 10 m: niente ombre in giro
 // il sole segue l'auto a scatti di un «pixel d'ombra»: così l'ombra resta ferma e uniforme invece di tremolare
-function sunFollow(x,y,z){const q=220/2048,sx=Math.round(x/q)*q,sz=Math.round(z/q)*q,sy=Math.round(y/2)*2;sun.position.set(sx+50,110+sy,sz+35);sun.target.position.set(sx,sy,sz);}
+function sunFollow(x,y,z){const q=220/2048,sx=Math.round(x/q)*q,sz=Math.round(z/q)*q,sy=Math.round(y/2)*2;sun.position.set(sx+62,98+sy,sz+44);sun.target.position.set(sx,sy,sz);}
 scene.add(sun);scene.add(sun.target);
 function resize(){const w=innerWidth,h=innerHeight;R3.setSize(w,h,false);cam.aspect=w/h;cam.__vo=null;cam.clearViewOffset();cam.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
@@ -1298,6 +1298,14 @@ function buildWorld(id){
  if(city)g.add(quads(t,-W,W,.01,()=>true,()=>0xb9b2a6));
  // corsie di fuga in sabbia solo all'esterno delle curve
  const SFC=[[0x45464d,0x45464d],[0xb3a790,0xaa9e86],[0x93714a,0x8b6a45]],asph=quads(t,-hw,hw,.02,()=>true,i=>{const q=t.sf?t.sf[i]:(gravel?1:0);return SFC[q][(i>>3)%2];});g.add(asph);g.userData.asph=asph;
+  // stacchi irregolari tra asfalto e sterrato/terra: chiazze di terra sparse sull'asfalto vicino al cambio di fondo (non una riga dritta)
+  if(t.sf&&t.mixed){const PP=[],CC=[],cc=new THREE.Color();let seed=7;const rr=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+   for(let i=1;i<N;i++){const a0=t.sf[i-1],b0=t.sf[i];if(a0===b0||(a0>0&&b0>0))continue;const dq=a0>0?a0:b0,dir=a0>0?1:-1,i0=a0>0?i:i-1;cc.set(SFC[dq][0]);
+    for(let k=0;k<9;k++){const ii=i0+dir*k;if(ii<0||ii>=N)break;const n=Math.round((9-k)*1.6*rr()+(9-k)*.8);
+     for(let m=0;m<n;m++){const lat=(rr()*2-1)*(hw-.4),al=(rr()-.5)*t.ds,R0=(.35+rr()*1.6)*(1-k/11),cx=t.px[ii]+t.nx[ii]*lat+t.tx[ii]*al,cz=t.pz[ii]+t.nz[ii]*lat+t.tz[ii]*al,nv=7,pts=[];
+      for(let v=0;v<nv;v++){const an=v/nv*Math.PI*2+rr()*.5,rd=R0*(.55+rr()*.6);pts.push([cx+Math.cos(an)*rd*1.5,cz+Math.sin(an)*rd]);}
+      for(let v=0;v<nv;v++){const A=pts[v],B=pts[(v+1)%nv];PP.push(cx,.026,cz,B[0],.026,B[1],A[0],.026,A[1]);for(let q=0;q<3;q++)CC.push(cc.r,cc.g,cc.b);}}}}
+   if(PP.length){const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(PP,3));gg.setAttribute('color',new THREE.Float32BufferAttribute(CC,3));gg.computeVertexNormals();const pm=new THREE.Mesh(gg,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));pm.receiveShadow=true;g.add(pm);}}
  if(!gravel||t.mixed){const onA=i=>!t.sf||t.sf[i]===0;g.add(quads(t,hw-.62,hw-.32,.03,onA,()=>0xf4f4f0));g.add(quads(t,-hw+.32,-hw+.62,.03,onA,()=>0xf4f4f0));}
  // cordoli rialzati a blocchi bianco/rossi
  if(!gravel&&!city){const ks=[];for(let i=0;i<N;i+=2)if(t.kerb[i])for(const sd of[1,-1])ks.push([i,sd,(i>>1)%2]);
@@ -2049,6 +2057,8 @@ function carMesh(sp,col,num){
   const n=key==='exh'?(q.n||2):D.pair?2:1;for(let k=0;k<n;k++){const m=D.mk(q.s||1,blm);m.position.set(q.x,q.y,n===2?(k?-1:1)*Math.abs(q.z):q.z);m.userData.part=key;pgp.add(m);list.push(m);}parts[key]=list;}
  return{g,body,wheels,bl:{material:blm},parts,pg:pgp};
 }
+let _blobM=null;function blobMat(){if(_blobM)return _blobM;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');const gr=x.createRadialGradient(64,64,6,64,64,63);gr.addColorStop(0,'rgba(0,0,0,.72)');gr.addColorStop(.62,'rgba(0,0,0,.5)');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(0,0,128,128);
+ return _blobM=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});}
 /* ================= INPUT ================= */
 const K={};
 addEventListener('keydown',e=>{
@@ -2727,18 +2737,18 @@ const dtMesh=new THREE.InstancedMesh(new THREE.CircleGeometry(.5,7).rotateX(-Mat
 {const m=new THREE.Matrix4().makeScale(0,0,0);for(let k=0;k<DTN;k++)dtMesh.setMatrixAt(k,m);}
 function resetTrackLife(){mbOn.fill(0);mbI=0;mbMesh.count=0;dtL.fill(0);const m=new THREE.Matrix4().makeScale(0,0,0);for(let k=0;k<DTN;k++)dtMesh.setMatrixAt(k,m);dtMesh.instanceMatrix.needsUpdate=true;}
 function marbNear(x,z){const b=mbGrid.get(((x/4)|0)*7919+((z/4)|0));if(!b)return 0;let n=0;for(const k of b){const dx=mbP[k*2]-x,dz=mbP[k*2+1]-z;if(dx*dx+dz*dz<.5)n++;}return n;}
-function trackLife(dt){const t=S.tr;if(t.gravel||t.d.city)return;if(!t.rub)rubInit(t);
+function trackLife(dt){const t=S.tr;if(t.d.city)return;const rally=!!t.gravel;if(!rally&&!t.rub)rubInit(t);
  const _m=trackLife.m||(trackLife.m=new THREE.Matrix4()),N=t.N;
  for(const c of S.cars){const v=Math.hypot(c.vx,c.vy),ch=Math.cos(c.h),sh=Math.sin(c.h);c.dirt=c.dirt||[0,0,0,0];
   // gommatura: ogni passaggio sulla traiettoria scurisce l'asfalto
   // la gomma si deposita dove passano davvero le ruote, non solo sulla traiettoria ideale
-  if(v>8&&c.lastRub!==c.si&&Math.abs(c.cd)<t.hw){c.lastRub=c.si;const hw2=c.s.wid*.42;for(const o of[c.cd-hw2,c.cd+hw2])rubAdd(t,c.si,o,.03*(c.thr>.7||c.brk>.3?1.5:1));t.rubDirty=true;}
-  for(let k=0;k<4;k++){const wx=c.x+c.px[k]*ch-c.py[k]*sh,wz=c.z+c.px[k]*sh+c.py[k]*ch,off=c.sk[k]!=='road'&&c.sk[k]!=='kerb';
+  if(!rally&&v>8&&c.lastRub!==c.si&&Math.abs(c.cd)<t.hw){c.lastRub=c.si;const hw2=c.s.wid*.42;for(const o of[c.cd-hw2,c.cd+hw2])rubAdd(t,c.si,o,.03*(c.thr>.7||c.brk>.3?1.5:1));t.rubDirty=true;}
+  for(let k=0;k<4;k++){const wx=c.x+c.px[k]*ch-c.py[k]*sh,wz=c.z+c.px[k]*sh+c.py[k]*ch,off=(c.sk[k]!=='road'&&c.sk[k]!=='kerb')||(rally&&sfAt(t,c.si)>0); // rally: sterrato e terra sporcano le gomme, che poi lasciano terra sull'asfalto
    // sporco: fuori pista si attacca alle gomme, in pista si pulisce piano e lascia terra sull'asfalto
    if(off)c.dirt[k]=Math.min(1,c.dirt[k]+dt*(.15+v*.035));else{c.dirt[k]=Math.max(0,c.dirt[k]-dt*v*.0035);
     if(c.dirt[k]>.08&&v>3&&Math.random()<c.dirt[k]*v*dt*.7){const q=dtI;dtI=(dtI+1)%DTN;dtP[q*3]=wx+rnd(-.2,.2);dtP[q*3+1]=wz+rnd(-.2,.2);dtP[q*3+2]=rnd(0,6.28);dtY[q]=GH(dtP[q*3],dtP[q*3+1]);dtL[q]=1;if(Math.random()<.05)puff(wx,wz,-c.vx*ch*.1,-c.vx*sh*.1,0xb09a6c);}}
    // palline di gomma: le gomme sotto sforzo le lanciano verso l'esterno della traiettoria
-   if(!off&&v>14&&c.rho[k]>.8&&Math.random()<dt*1.6*c.rho[k]){const q=mbI;mbI=(mbI+1)%MBN;const side=-(Math.sign(c.ay)||1),lx=-sh*side,lz=ch*side;
+   if(!rally&&!off&&v>14&&c.rho[k]>.8&&Math.random()<dt*1.6*c.rho[k]){const q=mbI;mbI=(mbI+1)%MBN;const side=-(Math.sign(c.ay)||1),lx=-sh*side,lz=ch*side;
     mbP[q*2]=wx+lx*rnd(.4,1.6);mbP[q*2+1]=wz+lz*rnd(.4,1.6);mbV[q*2]=lx*rnd(.5,2.5)+c.vx*ch*.05;mbV[q*2+1]=lz*rnd(.5,2.5)+c.vx*sh*.05;mbOn[q]=1;}}}
  // movimento delle palline: rotolano, rallentano, le auto che ci passano sopra le spostano
  mbGrid=new Map();let n=0;
@@ -2754,7 +2764,7 @@ function trackLife(dt){const t=S.tr;if(t.gravel||t.d.city)return;if(!t.rub)rubIn
  for(let q=0;q<DTN;q++){if(dtL[q]<=0)continue;dtL[q]=Math.max(0,dtL[q]-dt/70);const s=dtL[q]<=0?0:.5+dtL[q]*.6;
   _s.makeRotationY(dtP[q*3+2]);_s.scale(new THREE.Vector3(s*1.3,1,s*.8));_s.setPosition(dtP[q*3],.075+dtY[q],dtP[q*3+1]);dtMesh.setMatrixAt(q,_s);}
  dtMesh.instanceMatrix.needsUpdate=true;
- if(t.rubDirty&&(trackLife.f=(trackLife.f||0)+1)%30===0){t.rubDirty=false;updRubber(t);}}
+ if(!rally&&t.rubDirty&&(trackLife.f=(trackLife.f||0)+1)%30===0){t.rubDirty=false;updRubber(t);}}
 // gommatura: griglia lungo la pista e di traverso (fasce da ~1,1 m), si scurisce dove passano le gomme
 function rubInit(t){t.rubB=Math.max(10,Math.round(t.hw*2/.6));t.rubW=t.hw*2/t.rubB;t.rub=new Float32Array(t.N*t.rubB);}
 function rubAdd(t,i,off,a){const B=t.rubB,f=(off+t.hw)/t.rubW-.5,b0=Math.floor(f),w=f-b0;for(const[b,k]of[[b0,1-w],[b0+1,w]])if(b>=0&&b<B){const q=i*B+b;t.rub[q]=Math.min(1,t.rub[q]+a*k);}}
@@ -3414,7 +3424,7 @@ function followCam0(camObj,st,c,dt){
 }
 // ===== REPLAY con telecamere a bordo pista, come in TV =====
 let REC=null;const RECHZ=30,RF=13; // x,z,h,sterzo,freno,v,box,quota, slittamento 4 ruote, fondo, acc. long., acc. lat., sospensione
-function recTick(dt){if(!S||(S.mode!=='race'&&S.mode!=='rally')||S.phase==='count')return;
+function recTick(dt){if(!S||(S.mode!=='race'&&S.mode!=='rally')||S.phase==='count'||S.paused)return; // in pausa non si registra: il replay non resta fermo
  if(!S.rec){S.rec={t:0,acc:1,fr:[],ts:[],ev:[],n:S.cars.length,cfg:{track:S.track,weather:S.weather,forecast:S.forecast,entries:S.entries.map(e=>({car:e.car,ai:e.ai,col:e.col,num:e.num,name:e.name,setup:e.setup}))}};REC=S.rec;}
  const R=S.rec;R.t+=dt;R.acc+=dt;if(R.acc<1/RECHZ)return;R.acc=Math.min(R.acc-1/RECHZ,1/RECHZ);if(R.fr.length>RECHZ*60*25)return;
  const a=new Float32Array(S.cars.length*RF);S.cars.forEach((c,i)=>{let rq=0,sm=c.sfc||0;for(let w=0;w<4;w++){rq=rq*64+Math.min(63,Math.round((c.rho&&c.rho[w]||0)*10));if(c.sk&&c.sk[w]==='grass')sm|=4<<w;}
@@ -3823,7 +3833,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='13122026.2351';
+const GTR_VER='14122026.0019';
 function renderHome(){
  const sp=CAR[save.active];
  if(BASE){
