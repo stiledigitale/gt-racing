@@ -195,6 +195,8 @@ kbd{font:600 13px Barlow;background:#2b3038;border:1px solid var(--ln);border-ra
 .ht{padding:.9vh 9px!important;display:grid!important;grid-template-columns:auto minmax(0,1fr);column-gap:6px;row-gap:2px;align-items:center;min-width:0;overflow:hidden;align-content:start}.ht i{grid-row:1;font-size:clamp(15px,2.4vh,19px)}.ht b{grid-row:1;min-width:0;font-size:clamp(13px,2.1vh,16px);line-height:1.1;overflow-wrap:break-word;hyphens:auto}.ht small{grid-column:1/-1;min-width:0;font-size:clamp(10px,1.5vh,12px);line-height:1.2;overflow-wrap:break-word}
 @media(max-width:760px){.hm{padding:18px 16px}.hm-grid{width:100%;grid-template-columns:repeat(2,1fr)}}
 #tvLogo{position:fixed;right:22px;top:18px;z-index:55;font:italic 900 26px 'Barlow Condensed',sans-serif;color:#fff;background:linear-gradient(100deg,#e5332a,#9d120c);padding:6px 14px;border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.4);letter-spacing:.04em}#tvLogo b{color:#fff}#tvLogo span{background:#fff;color:#e5332a;padding:0 6px;border-radius:3px;margin-left:4px}#tvLogo i{display:block;font:700 11px Barlow,sans-serif;letter-spacing:.35em;text-align:right;opacity:.85}#tvLogo[hidden],#tvBar[hidden]{display:none}
+#specBar[hidden]{display:none}#specBar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:56;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:96vw;background:rgba(8,9,11,.85);padding:6px 10px;border-radius:12px;color:#fff;font:700 15px Barlow,sans-serif}#specBar button{min-width:44px;min-height:40px;font-size:16px}#specBar #specName{min-width:120px;text-align:center}
+@media (max-width:900px),(max-height:520px){#tvBar{flex-wrap:wrap;justify-content:center;max-width:96vw;white-space:normal;padding:6px 8px;gap:4px;font-size:13px}#tvBar button{min-height:36px;padding:4px 8px}}
 #tvBar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:55;display:flex;gap:6px;white-space:nowrap;align-items:center;background:rgba(8,9,11,.85);padding:8px 12px;border-radius:12px;color:#fff;font:700 15px Barlow,sans-serif}#tvCar{min-width:110px;text-align:center}#tvInfo{min-width:60px;text-align:center;color:#f2c418}
 #panel[hidden]{display:none!important}.pre3 .tog{flex-wrap:wrap}.pre3 .opts{flex-wrap:wrap}
 #ovl.side{background:none!important;place-items:center end;pointer-events:none}#ovl.side .box{pointer-events:auto;max-width:430px;margin-right:16px;max-height:92vh;overflow:auto}
@@ -330,7 +332,7 @@ body.nohud #hud>*:not(#bPause):not(#bHud):not(#lights){visibility:hidden}
  <div id="touch"><button data-t="l" style="left:16px;bottom:16px">‹</button><button data-t="r" style="left:116px;bottom:16px">›</button><button data-t="b" style="right:116px;bottom:16px">FRENO</button><button data-t="g" style="right:16px;bottom:16px">GAS</button><button data-t="u" style="right:16px;bottom:116px;width:62px;height:62px">+</button><button data-t="d" style="right:90px;bottom:116px;width:62px;height:62px">−</button><button data-t="h" style="left:16px;bottom:116px;width:62px;height:62px;font-size:15px">(P)</button><button data-t="x" style="right:164px;bottom:116px;width:62px;height:62px;font-size:14px;font-weight:800">BOX</button></div>
 </div>
 <div id="photoBar" hidden><span>📷 Trascina per girare · rotellina o +/− per lo zoom · frecce per ruotare<br><small id="photoDbg" style="opacity:.6;font-size:11px"></small></span><button class="pri" data-a="photoshot">Scatta</button><button data-a="photooff">Esci</button></div>
-<div id="cineV"></div><div id="tvCap"></div><div id="tvLogo" hidden><b>GT</b> RACING <span>TV</span><i>REPLAY</i></div>
+<div id="specBar" hidden><button data-a="speccar" data-v="-1">‹</button><span id="specName"></span><button data-a="speccar" data-v="1">›</button><button data-a="specauto" id="specAuto">🎬 Regia</button><button data-a="specout">🏁 Risultati</button></div><div id="cineV"></div><div id="tvCap"></div><div id="tvLogo" hidden><b>GT</b> RACING <span>TV</span><i>REPLAY</i></div>
 <div id="tvBar" hidden><button data-a="tvback">⏪ 10s</button><button id="tvPlay" data-a="tvplay">⏸</button><button data-a="tvfwd">10s ⏩</button><button id="tvSp" data-a="tvsp">x1</button><button id="tvSlow" title="Tieni premuto (o barra spaziatrice) per il rallentatore">🐢 Tieni premuto</button><button id="tvDir" data-a="tvdir">🎬 Replay TV</button><button id="tvHl" data-a="tvhl">⭐ Salienti</button><button data-a="tvcar" data-v="-1">‹</button><span id="tvCar"></span><button data-a="tvcar" data-v="1">›</button><span id="tvInfo"></span><button class="pri" data-a="tvexit">Esci</button></div>
 <div id="toast" hidden></div>
 <div id="ui"><div id="panel"></div><div id="ovl" hidden><div class="box" id="ovlBox"></div></div></div>
@@ -1243,10 +1245,6 @@ function buildWorld(id){
  for(let i=0;i<N;i++)for(let j=0;j<N;j+=2){const di=Math.min(Math.abs(i-j),N-Math.abs(i-j));if(di*t.ds<50)continue;const dx=t.px[j]-t.px[i],dz=t.pz[j]-t.pz[i];if(Math.abs(dx)>150||Math.abs(dz)>150)continue;const dd=Math.hypot(dx,dz)/2,dn=dx*t.nx[i]+dz*t.nz[i],s=dn>0?0:1;if(dd<roomG[s][i])roomG[s][i]=dd;
   // spazio vero di lato (per box, tribune, parcheggi): conta solo i tratti che stanno di fianco, non quelli più avanti sullo stesso rettilineo
   if(Math.abs(dn)>Math.abs(dx*t.tx[i]+dz*t.tz[i])*.6&&dd<room[s][i])room[s][i]=dd;}
- // lato interno delle curve strette: le fasce (erba, sabbia, cordoli larghi) non possono andare oltre il centro della curva,
- // altrimenti si incrociano e fanno le «pieghe» e i dentini all'apice. Le si ferma prima, sfumando.
- if(!t.road)for(let i=0;i<N;i++){let km=0,ks=0;for(let q=-8;q<=8;q++){const k=t.k[(i+q+N)%N];if(Math.abs(k)>km){km=Math.abs(k);ks=Math.sign(k);}}
-  if(km>1e-4){const lim=Math.max(hw+1,.88/km),s=ks>0?0:1;if(lim<room[s][i])room[s][i]=lim;if(lim<roomG[s][i])roomG[s][i]=lim;}}
  for(const r of [...room,...roomG]){const c2=r.slice();for(let i=0;i<N;i++){let m=1e9;for(let j=-4;j<=4;j++)m=Math.min(m,c2[(i+j+N)%N]);r[i]=m;}
   // ammorbidito (senza mai superare il minimo): i bordi di sabbia ed erba non fanno più i dentini
   const c3=r.slice();for(let i=0;i<N;i++){let a=0;for(let j=-6;j<=6;j++)a+=c3[(i+j+N)%N];r[i]=Math.min(c3[i],a/13);}}
@@ -1264,8 +1262,16 @@ function buildWorld(id){
    const inner=(()=>{let cx=0,cz=0;for(let i=0;i<N;i++){cx+=t.px[i];cz+=t.pz[i];}cx/=N;cz/=N;let sgn=0;for(let i=0;i<N;i+=8)sgn+=(cx-t.px[i])*t.nx[i]+(cz-t.pz[i])*t.nz[i];return sgn>0?1:-1;})();t.innerSide=inner;
    const sides=d.pitSide==='in'?[inner]:d.pitSide==='out'?[-inner]:[1,-1];let best=null;
    for(const sd of sides){let m=1e9;for(let q=-len/2-T;q<=len/2+T;q++)m=Math.min(m,room[sd>0?0:1][(ic+q+N)%N]);if(!best||m>best[1])best=[sd,m];}
-   const o2=Math.min(W+13.5,best[1]-1.5);if(o2>=W+6){mk(best[0],ic-(len>>1),len,o2);if(fL<len){PL.fullA=PL.sA;PL.fullLen=len;}}else t.pitErr='Non c\'è spazio per i box in quel punto: spostali o allontana il tratto di pista vicino.';}}
+   let o2=Math.min(W+13.5,best[1]-1.5),ic2=ic;
+   // niente spazio nel punto scelto: cerco il tratto più vicino dove i box ci stanno (meglio box un po' spostati che nessun box)
+   if(o2<W+6&&!t.open){for(let dq=4;dq<N/2&&o2<W+6;dq+=4)for(const sg of[1,-1]){const cc=(ic+sg*dq+N)%N;for(const sd of sides){let m=1e9;for(let q=-len/2-T;q<=len/2+T;q++)m=Math.min(m,room[sd>0?0:1][(cc+q+N)%N]);const oo=Math.min(W+13.5,m-1.5);if(oo>=W+6&&oo>o2){o2=oo;best=[sd,m];ic2=cc;}}if(o2>=W+6)break;}
+    if(o2>=W+6)t.pitErr='Box spostati di '+Math.round(Math.abs(((ic2-ic+N+N/2)%N)-N/2)*t.ds)+' m: nel punto scelto non c\'era spazio.';}
+   if(o2>=W+6){mk(best[0],ic2-(len>>1),len,o2);if(fL<len){PL.fullA=PL.sA;PL.fullLen=len;}}else t.pitErr='Non c\'è spazio per i box in quel punto: spostali o allontana il tratto di pista vicino.';}}
  t.pit=PL;
+ // lato interno delle curve strette: le fasce (erba, sabbia, cordoli larghi) non possono andare oltre il centro della curva,
+ // altrimenti si incrociano e fanno le «pieghe» e i dentini all'apice. Le si ferma prima, sfumando.
+ if(!t.road)for(let i=0;i<N;i++){let km=0,ks=0;for(let q=-8;q<=8;q++){const k=t.k[(i+q+N)%N];if(Math.abs(k)>km){km=Math.abs(k);ks=Math.sign(k);}}
+  if(km>1e-4){const lim=Math.max(hw+1,.88/km),s=ks>0?0:1;if(lim<room[s][i])room[s][i]=lim;if(lim<roomG[s][i])roomG[s][i]=lim;}}
  // varco pedonale dalla griglia ai box (da qui il personale lascia la pista prima del via)
  t.gate=(N-6-38+N)%N;t.gateSide=PL?PL.side:1;const nearGate=(i,sd)=>sd===t.gateSide&&Math.abs(((i-t.gate+N+N/2)%N)-N/2)<=2;
  // nastro con larghezza variabile per lato
@@ -2472,6 +2478,7 @@ function onCross(c){
 function progress(c){return c.cross*S.tr.len+c.si*S.tr.ds-(c.cross===0?0:0)}
 // visuale su un'altra vettura: + quella davanti, - quella dietro, 0 torna alla tua
 function viewCar(dir){if(!S||S.mode==='demo')return;
+ if(S.spec&&!S.rp){const ord=order().filter(c=>!c.ret0),cur=S.specC&&ord.includes(S.specC)?S.specC:ord[0];const i=ord.indexOf(cur),nc=dir?ord[(i+dir+ord.length)%ord.length]:ord[0];S.specC=nc;S.specT=1e9;S.specMan=true;flash((nc.name||nc.s.n)+' · P'+(ord.indexOf(nc)+1),1.2,26);return;}
  // nel replay + e - passano all'auto davanti / dietro in classifica (la regia automatica si ferma: scegli tu chi seguire)
  if(S.rp){const R=S.rp,ord=order(),cur=S.cars[R.focus!=null?R.focus:0]||S.cars[0];let i=ord.indexOf(cur);if(i<0)i=0;const nc=dir?ord[(i+dir+ord.length)%ord.length]:ord[0];
   R.focus=S.cars.indexOf(nc);R.cam=-1;R.look=null;R.tele=null;if(R.prog){R.prog=null;tvCap('');}R.hl=false;if(typeof tvBarUpd==='function')tvBarUpd();
@@ -2546,7 +2553,9 @@ function aiDrive(c,dt){
  desired=clamp(desired,minO,maxO);
  const dev=desired-t.lo[ti];
  c.aiOff+=clamp(dev-c.aiOff,-dt*2.6,dt*2.6);
- let off=clamp(clamp(t.lo[ti]+c.aiOff,minO,maxO),-lim,lim);if(c.err&&c.err.k==='fuori')off=c.err.side*(t.hw+1.3);
+ let off=clamp(clamp(t.lo[ti]+c.aiOff,minO,maxO),-lim,lim);
+ // sospensione rotta: l'auto tira da un lato e il pilota corregge in ritardo → serpeggia (si vede)
+ if(c.dz&&c.dz.sosp>.08){const w=c.dz.sosp;off=clamp(off+c.dsg*w*.9+Math.sin(S.t*(1.3+w)+(c.idx||0))*w*1.3,-lim,lim);}if(c.err&&c.err.k==='fuori')off=c.err.side*(t.hw+1.3);
  const tx=t.px[ti]+t.nx[ti]*off,tz=t.pz[ti]+t.nz[ti]*off,dx=tx-c.x,dz=tz-c.z,ch=Math.cos(c.h),sh=Math.sin(c.h);
  const lx=dx*ch+dz*sh,ly=-dx*sh+dz*ch;
  let st=lx<0?Math.sign(ly)*c.s.steer:Math.atan(2*c.s.L*ly/Math.max(lx*lx+ly*ly,1));
@@ -2561,6 +2570,8 @@ function aiDrive(c,dt){
  const late=c.aiIns?1.04+.07*P2.aggr*(.5+P2.late):attack?1.02+.065*P2.aggr*(.5+P2.late):1;
  {let vb=1e9;const nb=Math.round((v*.55+4)/t.ds);for(let k=2;k<=nb;k+=2)vb=Math.min(vb,c.vp[(c.si+k)%N]);const braking=vb<v-3;
   if(braking)vt*=late*(1.012+.012*(c.skill||1)-(c.yield>0?.035:0));
+ // auto danneggiata: sospensione storta e carrozzeria rotta = meno velocità in curva e in staccata (come per il giocatore)
+ if(c.dz){const z=c.dz,dmS=z.sosp*.24+Math.max(z.ant,z.post)*.1+Math.max(z.sx,z.dx)*.06;if(dmS>0)vt*=1-Math.min(.35,dmS);}
   // errori umani: lungo in staccata, bloccaggio, troppo gas in uscita, esitazione
   if(c.err){c.err.t-=dt;if(c.err.t<=0){c.err=null;c.o.abs=true;c.o.tcs=2;}}
   else if(S.phase==='run'&&c!==S.player){c.errCd-=dt;
@@ -2917,7 +2928,7 @@ function rcUpdate(dt){if(S.rc&&S.rc.sc&&S.phase!=='run'&&S.phase!=='count'){cons
  // sorpassi in regime di safety car o bandiera rossa: penalità
  const ord=order();ord.forEach((c,k)=>{if(c.lastPos!=null&&k<c.lastPos&&(rc.sc||rc.red)&&!c.pit){const passed=ord[k+1];if(passed&&!passed.pit&&passed.fin==null&&(passed.stopT||0)<1&&Math.hypot(passed.vx,passed.vy)>6)addPen(c,5,'sorpasso in regime di '+(rc.red?'bandiera rossa':'safety car'));}c.lastPos=k;});}
 // limiti della pista: 3 avvertimenti poi 5 secondi
-function trackLimit(c){if(!S.rc||S.mode!=='race'||S.phase!=='run'||c.pit)return;c.tlw=(c.tlw||0)+1;
+function trackLimit(c){if(!S.rc||S.mode!=='race'||S.phase!=='run'||c.pit||c.dnf||c.fin!=null)return;c.tlw=(c.tlw||0)+1;
  if(c.tlw>=3){c.tlw=0;addPen(c,5,'limiti della pista');}else if(c===S.player)flash('Limiti della pista: avvertimento '+c.tlw+'/3',1.6,24);}
 // sospensioni: ogni ruota segue il profilo del fondo (cordoli a gobbe, erba irregolare) con molla e smorzatore;
 // il carico che cambia sulla gomma cambia l'aderenza, e la scocca beccheggia e rolla di conseguenza
@@ -2990,6 +3001,8 @@ function handUpd(dt){if(!S||!(S.handT>0))return;S.handT-=dt;let el=$('#handO');i
  el.hidden=false;el.querySelector('b').textContent=Math.max(1,Math.ceil(S.handT-.3));
  if(S.handT<=0){S.player.ai=false;el.hidden=true;flash('Guidi tu!',1.1,36);}}
 function sessionUpd(dt){carScare(dt);updFlee(dt);handUpd(dt);mpTick(dt);
+ if(S.tr&&S.tr.pitErr&&!S.pitErrShown&&S.mode!=='demo'){S.pitErrShown=1;setTimeout(()=>{if(S)flash('🛠 '+S.tr.pitErr,5,24);},1500);}
+ {const sb=$('#specBar');if(sb){const on=!!(S.spec&&S.phase!=='end');if(sb.hidden===on)sb.hidden=!on;if(on){const c=S.specC,ord=order(),t2=c?(c.name||c.s.n)+' · P'+(ord.indexOf(c)+1):'Regia';const el=$('#specName');if(el.textContent!==t2)el.textContent=t2;$('#specAuto').classList.toggle('pri',!S.specMan);}}}
  if(S.retWatch&&S.phase==='run'&&S.cars.every(c=>c.fin!=null||c.dnf||c.gone)){S.spec=false;endRace();}
  if(S.phase==='count'&&(S.preT>0||S.show)){if(S.preT>0)S.preT-=dt;gridShow(dt);const sk=K.enter||K[' ']||(PAD.gp&&PAD.gp.buttons[0]&&PAD.gp.buttons[0].pressed);if(sk)S.preT=Math.min(S.preT,.01);if(S.preT>0){$('#hMsg').textContent=S.preT>4.2?'Il personale lascia la griglia…':'';return;}
   // il semaforo si accende solo quando tutto il personale è uscito di pista (al massimo 12 s di attesa)
@@ -3561,7 +3574,7 @@ function updVisual(dt){updConfetti(dt);updFlags();if(S&&S.show&&S.show.length&&S
   pitCrew(c,dt);
   if(dt>0&&c.dz&&c.dz.mot>.35&&Math.random()<(c.dz.mot-.3)*.5){const fx=c.x+Math.cos(c.h)*c.s.len*.38,fz=c.z+Math.sin(c.h)*c.s.len*.38;puff(fx,fz,c.vx*Math.cos(c.h)*.3,c.vx*Math.sin(c.h)*.3,c.dz.mot>.6?0x3a3a3c:0x8a8a8c);}
   const sz=c.sz||[0,0,0,0],zF=(sz[0]+sz[1])/2,zR=(sz[2]+sz[3])/2,zL=(sz[0]+sz[2])/2,zRt=(sz[1]+sz[3])/2;
-  {const B=c.me.body;B.rotation.z=clamp(c.ax>0?Math.min(c.ax*.0022,.018):Math.max(c.ax*.0035,-.035),-.03,.015)+clamp((zF-zR)/Math.max(1,c.s.L),-.08,.08);B.rotation.x=clamp(-c.ay*.008,-.035,.035)+clamp(-(zL-zRt)/Math.max(1,c.s.tw),-.1,.1);B.position.y=clamp((zF+zR+zL+zRt)/4,-.04,.12);}
+  {const B=c.me.body;B.rotation.z=clamp(c.ax>0?Math.min(c.ax*.0022,.018):Math.max(c.ax*.0035,-.035),-.03,.015)+clamp((zF-zR)/Math.max(1,c.s.L),-.08,.08);B.rotation.x=clamp(-c.ay*.008,-.035,.035)+clamp(-(zL-zRt)/Math.max(1,c.s.tw),-.1,.1)+(c.dz?c.dz.sosp*.075*(c.dsg||1):0);if(c.dz)B.rotation.z+=c.dz.ant*.03-c.dz.post*.02;B.position.y=clamp((zF+zR+zL+zRt)/4,-.04,.12);}
   c.me.wheels.forEach((w,i)=>{w.piv.rotation.y=i<2?-c.steer:0;w.spin.rotation.z=-c.spin[i];if(w.y0==null)w.y0=w.piv.position.y;w.piv.position.y=w.y0+clamp(sz[i],-.05,.12);});
   c.me.bl.material.emissive.setHex(c.brk>.1?0xff2010:0x000000);
   const v=Math.hypot(c.vx,c.vy),ch=Math.cos(c.h),sh=Math.sin(c.h);
@@ -3841,7 +3854,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='14122026.1138';
+const GTR_VER='14122026.1209';
 function renderHome(){
  const sp=CAR[save.active];
  if(BASE){
@@ -4349,6 +4362,9 @@ document.addEventListener('click',e=>{
    const fb=()=>{try{const ta=document.createElement('textarea');ta.value=L;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();const r=document.execCommand('copy');ta.remove();if(r)ok();else toast('Link del gioco: '+L);}catch(e){toast('Link del gioco: '+L);}};
    try{navigator.clipboard.writeText(L).then(ok,fb);}catch(e){fb();}break;}
   case'retire':{const c=S.player;if(c&&!c.dnf){c.dnf=true;c.ret0=true;c.dnfT=S.t;c.pitReq=false;c.vx=c.vy=c.r=0;c.x=1e4;c.z=1e4;if(c.me&&c.me.g)c.me.g.visible=false;if(S.rc)S.rc.log.push('Ritirato: '+(c.name||'Tu'));}S.paused=false;closeOvl();retireChoice();break;}
+  case'speccar':{if(!S||!S.spec)break;const ord=order().filter(c=>!c.ret0),cur=S.specC&&ord.includes(S.specC)?S.specC:ord[0];let i=ord.indexOf(cur);const nc=ord[(i+(+v||1)+ord.length)%ord.length];S.specC=nc;S.specT=1e9;S.specMan=true;flash((nc.name||nc.s.n)+' · P'+(ord.indexOf(nc)+1),1.2,26);break;}
+  case'specauto':{if(!S)break;S.specMan=false;S.specT=0;S.specC=null;flash('Regia automatica',1,24);break;}
+  case'specout':{if(!S)break;if(S.retWatch){S.spec=false;if(S.phase!=='end')endRace();}else{S.spec=false;S.specC=null;for(const c of S.cars)if(c.specH){c.ai=false;c.specH=false;}flash('Torni a guidare',1,24);}break;}
   case'retWatch':{S.paused=false;closeOvl();S.retWatch=true;S.spec=true;S.specC=null;S.specT=0;flash('Guardi la gara · Pausa per uscire',2,26);break;}
   case'retOut':{S.paused=false;closeOvl();S.spec=false;if(S.phase!=='end')endRace();break;}
   case'quit':{const m=S.mode;S.paused=false;closeOvl();backToMenu();if(m==='test')renderLic();else if(m==='free')renderHome();else if(curEv)renderPre();else renderHome();break;}
