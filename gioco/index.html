@@ -1160,7 +1160,7 @@ function placeObjs(g,t,d,brk){
  const inRun=ob=>{if(t.d.city||t.road)return false;const[i,o]=offT(ob),q=o>0?0:1,r=(ob.t==='pino'?1.6:ob.t==='sasso'?1.5:2.4)*(ob.s||1),sand=t.sw?t.sw[q][i]:0;return Math.abs(o)-r<Math.max(Wf+.5,t.hw+2.9+sand+1.5);};
  const B={albero:[],pino:[],sasso:[]};// ingombri delle costruzioni già piazzate (tribune, box, torri, gazebo, case, bus): niente alberi dentro o sopra
  const FP=[];{const bb=new THREE.Box3(),sz=new THREE.Vector3();for(const ch of g.children){if(ch.isInstancedMesh||ch.isLine||ch.isPoints)continue;bb.setFromObject(ch);if(bb.isEmpty())continue;bb.getSize(sz);if(sz.y<1.6||sz.x>140||sz.z>140||sz.x*sz.z<4)continue;FP.push([bb.min.x-2,bb.max.x+2,bb.min.z-2,bb.max.z+2]);}}
- const inFP=ob=>{for(const f of FP)if(ob.x>f[0]&&ob.x<f[1]&&ob.z>f[2]&&ob.z<f[3])return true;return false;};
+ const inFP=ob=>{for(const f of FP)if(ob.x>f[0]&&ob.x<f[1]&&ob.z>f[2]&&ob.z<f[3])return true;for(const c of t.noTree||[])if(Math.hypot(ob.x-c[0],ob.z-c[1])<c[2])return true;return false;};
  const BS=new Set();for(const ob of d.objs||[])if(B[ob.t]&&!onPit(ob)&&!inRun(ob)&&!inFP(ob)){B[ob.t].push(ob);BS.add(ob);}
  const dm=new THREE.Object3D(),col=new THREE.Color(),greens=[0x6cc13e,0x58ad35,0x82cf4c,0x4b9a32,0x9ad45a,0x63b83a],pg=[0x2f7a35,0x37853b,0x2a6e30];
  const IDX=new Map();(d.objs||[]).forEach((o,k)=>IDX.set(o,k));const ins=(geo,mt,list,fn,sh=true)=>{if(!list.length)return;const im=new THREE.InstancedMesh(geo,mt,list.length);im.userData.oids=list.map(o=>IDX.get(o));list.forEach((ob,k)=>{dm.position.set(ob.x,0,ob.z);dm.rotation.set(0,-(ob.r||0)*Math.PI/180,0);dm.scale.setScalar(ob.s||1);const c=fn(ob,k);dm.updateMatrix();im.setMatrixAt(k,dm.matrix);if(c!=null){col.set(c);im.setColorAt(k,col);}});im.castShadow=sh;im.receiveShadow=true;g.add(im);};
@@ -1244,7 +1244,7 @@ function faunaBuild(g,t){const F={an:[],fl:[]};const N=t.N;
  // prove speciali: punti di attraversamento su tratti abbastanza dritti, ben visibili da lontano
  if(t.open&&t.d&&!t.d.city){const kinds=['cervo','lepre','coniglio','cervo','lepre','coniglio'];let last=-1e9,n=0;const i0=(t.startI||0)+Math.round(150/t.ds),i1=(t.finI||N-1)-Math.round(90/t.ds);
   const cand=[];for(let i=i0;i<i1;i++){let ok=true;for(let q=-Math.round(70/t.ds);q<=Math.round(10/t.ds);q++){const j=i+q;if(j<0||j>=N||Math.abs(t.k[j])>1/70){ok=false;break;}}if(ok)cand.push(i);}
-  const nearJ=i=>(t.jersey||[]).some(([ja,jb])=>i>=ja-Math.round(25/t.ds)&&i<=jb+Math.round(25/t.ds));
+  const nearJ=i=>(t.jersey||[]).some(([ja,jb])=>i>=ja-Math.round(25/t.ds)&&i<=jb+Math.round(25/t.ds))||(t.noTree||[]).some(c=>Math.hypot(c[0]-t.px[i],c[1]-t.pz[i])<60);
   for(let a=0;a<cand.length&&n<6;a++){const i=cand[(a*7919)%cand.length];if(nearJ(i)||F.an.some(x=>Math.abs(x.i-i)*t.ds<220))continue;const kind=kinds[n%kinds.length];const o=faunaAnimal(kind);o.visible=false;g.add(o);
    F.an.push({o,i,kind,sd:Math.random()<.5?1:-1,dz:(Math.random()-.5)*10,st:'wait',u:0,ph:0,sp:kind==='cervo'?8.5:kind==='lepre'?10:5.5});n++;}}
  // uccelli: stormi che volano larghi sopra la pista e il bosco
@@ -1284,7 +1284,7 @@ function jerseyWall(g,t,segs){const N=t.N;t.jersey=(t.jersey||[]).concat(segs.ma
 function buildWorld(id){
  const wkey=id+'|'+(TRACKS[id].ver||0);if(world&&world.key===wkey){tyReset();hayReset();return world;}HAYL=[];HAY=null;world_photo=null;COLG=null;if(world_rally&&world_rally.conf)for(const m of world_rally.conf.ims)scene.remove(m);world_rally=null;gLights=null;crowdFx=null;TYW=null;
  if(world){scene.remove(world.g);world.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});}
- const t=trackData(id),d=t.d,g=new THREE.Group(),brk=[];t.jersey=[];LOOK=d.look||'';let standInfo=null;const flagList=[],marshList=[];
+ const t=trackData(id),d=t.d,g=new THREE.Group(),brk=[];t.jersey=[];t.noTree=[];LOOK=d.look||'';let standInfo=null;const flagList=[],marshList=[];
  const gravel=t.gravel,city=d.city;
  const hw=t.hw,W=hw+t.ro,dm=new THREE.Object3D(),N=t.N;
  const FS=FSM;
@@ -1722,17 +1722,23 @@ function buildWorld(id){
   // la folla: corpo + testa, salta quando passano le auto
   for(let k=crowd.length-1;k>=0;k--){const p=crowd[k];if(p[4]>=0&&inPit(p[0],p[2],p[1]>1?14:6))crowd.splice(k,1);}
   // STRADA: pubblico in piedi a bordo strada (niente tribune), soprattutto nei tornanti, e fotografi col flash
-  if(t.road&&deco){const PH=[],JS=[];apex.forEach((i,q)=>{const inn=Math.sign(t.k[i])||1;for(const sd of[inn,-inn]){const sp=sd===inn?13:8;let fr=true;for(let q=-sp-3;q<=sp+3;q++)if(!t.rail[sd>0?0:1][Math.min(N-1,Math.max(0,i+q))]){fr=false;break;}const off=fr?hw+2.6:W+2.5;addCrowdLine(i,sd,off+.6,sp);if(!fr)JS.push([i-sp-6,i+sp+6,sd*(off-.9)]);
-    // un altro tratto di strada vicino dietro al pubblico (tornanti): barriera anche alle spalle
-    {let rm=1e9;for(let q=-sp-6;q<=sp+6;q++)rm=Math.min(rm,room[sd>0?0:1][Math.min(N-1,Math.max(0,i+q))]);if(rm<off+16)JS.push([i-sp-6,i+sp+6,sd*(off+3.6)]);}for(let q=-sp;q<=sp;q+=3)occ.push([...P((i+q+N)%N,sd*(off+1.5)),4]);}
-    {const sd=Math.sign(t.k[i])||1,j=(i+(q%2?7:-7)+N)%N,[x,z]=P(j,sd*(W+2.3));const ph=person([0x2b2d31,0x3d4a5a,0x6b3a2a][q%3]);const cm=new THREE.Mesh(new THREE.BoxGeometry(.26,.2,.18),FS(0x111111));cm.position.set(0,1.32,.32);ph.add(cm);
+  if(t.road&&deco){const PH=[];
+   // pubblico della prova speciale: pochi gruppi ma fitti, sulle alture sopra la strada (o all'interno delle curve), senza muri
+   const gh=(x,z)=>REL?GH(x,z):0,a0=(t.startI||0)+Math.round(90/t.ds),a1=(t.finI||N-1)-Math.round(60/t.ds);const spots=[];
+   // alture: punti più alti della strada a 15–40 m di lato, scelti lungo tutta la prova
+   const cands=[];for(let i=a0;i<a1;i+=4){const inn=Math.sign(t.k[i])||1,rh=gh(t.px[i],t.pz[i]);for(const sd of[1,-1])for(let off=W+3;off<=W+30;off+=1.5){if(room[sd>0?0:1][i]<off+4)break;const[x,z]=P(i,sd*off);const h=gh(x,z)-rh;if(h<2.5)continue;cands.push({i,sd,off,h,sc:Math.min(h,9)*1.3-off*.12+(sd===inn&&Math.abs(t.k[i])>1/80?2.5:0)+Math.min(3,Math.abs(t.k[i])*120)});}}
+   cands.sort((a,b)=>b.sc-a.sc);for(const c of cands){if(spots.length>=9)break;if(spots.some(s2=>Math.abs(s2.i-c.i)*t.ds<110))continue;spots.push(c);}
+   // poche alture: qualche gruppo anche all'interno delle curve strette (le auto lì non arrivano)
+   for(const i of apex.filter(i=>i>a0&&i<a1).sort((a,b)=>Math.abs(t.k[b])-Math.abs(t.k[a]))){if(spots.length>=7)break;const inn=Math.sign(t.k[i])||1;if(spots.some(s2=>Math.abs(s2.i-i)*t.ds<110)||room[inn>0?0:1][i]<W+12)continue;spots.push({i,sd:inn,off:W+3,h:0});}
+   spots.forEach((s2,q)=>{const{i,sd,off}=s2,gi=cgroups.length,sp=5;let n=0;
+    for(let k=-sp;k<=sp;k++)for(let r=0;r<5;r++){if(Math.random()<.12)continue;const[x,z]=P((i+k+N)%N,sd*(off+r*.8+rnd(-.15,.25)));const[x2,z2]=[x+t.tx[i]*rnd(-.6,.6),z+t.tz[i]*rnd(-.6,.6)];crowd.push([x2,.02,z2,SHIRT[(Math.random()*SHIRT.length)|0],gi]);n++;}
+    const[cx,cz]=P(i,sd*(off+1.6));if(n)cgroups.push([cx,cz,0]);t.noTree=(t.noTree||[]).concat([[cx,cz,sp*t.ds+8]]);for(let k=-sp;k<=sp;k+=2)occ.push([...P((i+k+N)%N,sd*(off+1.6)),5]);
+    // fotografo davanti al gruppo
+    {const j=(i+(q%2?sp+2:-sp-2)+N)%N,[x,z]=P(j,sd*(off+.4));const ph=person([0x2b2d31,0x3d4a5a,0x6b3a2a][q%3]);const cm=new THREE.Mesh(new THREE.BoxGeometry(.26,.2,.18),FS(0x111111));cm.position.set(0,1.32,.32);ph.add(cm);
      const lens=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.22,6).rotateX(Math.PI/2),FS(0x222222));lens.position.set(0,1.32,.48);ph.add(lens);
      const fl=new THREE.Mesh(new THREE.SphereGeometry(.35,8,6),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));fl.position.set(0,1.4,.65);fl.visible=false;ph.add(fl);
      const gl=new THREE.Mesh(new THREE.PlaneGeometry(4,4),new THREE.MeshBasicMaterial({map:flareTex(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));gl.position.copy(fl.position);gl.visible=false;ph.add(gl);
      ph.position.set(x,0,z);ph.lookAt(t.px[i],0,t.pz[i]);ph.traverse(m=>{if(m.isMesh&&m!==fl&&m!==gl)m.castShadow=true;});g.add(ph);PH.push({g:ph,fl,gl,x,z,cd:0,t:0});}});
-   jerseyWall(g,t,JS);
-   // nelle curve strette le file si stringono: chi non è davvero dietro una barriera (o un guardrail) non lo metto
-   for(let k=crowd.length-1;k>=0;k--){const p=crowd[k];if(p[1]>1)continue;const i=nearestFull(t,p[0],p[2]),o=(p[0]-t.px[i])*t.nx[i]+(p[2]-t.pz[i])*t.nz[i];if(Math.abs(o)>W+9)continue;const rl=t.rail[o>0?0:1][i]&&Math.abs(o)>hw+2;if(!rl&&!jerseyProt(t,p[0],p[2]))crowd.splice(k,1);}
    // fotografo in mezzo alla strada su un rettilineo, in lontananza: scatta col flash mentre l'auto arriva e all'ultimo corre a bordo strada
    if(t.open){const mid=[];const win=Math.round(130/t.ds);let lastI=-1e9;
     for(let i=(t.startI||0)+Math.round(150/t.ds);i<(t.finI||N)-Math.round(60/t.ds)&&mid.length<2;i++){let ok=true;for(let q=-win;q<=4;q++){const j=i+q;if(j<0||Math.abs(t.k[j])>1/260){ok=false;break;}}
@@ -4026,7 +4032,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='14122026.2122';
+const GTR_VER='14122026.2136';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
