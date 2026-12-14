@@ -53,6 +53,7 @@ button.pri{background:var(--red);border-color:var(--red);color:#fff}button:disab
  #split{top:92px;min-width:0;padding:2px 10px;flex-direction:row;gap:8px;align-items:baseline;background:rgba(10,12,16,.7)}#split small{font-size:9px}#split b{font-size:15px}#split i{font-size:13px}}
 .cloudBtn{position:fixed;right:12px;top:12px;align-items:flex-end;z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:1px;font:800 15px Barlow,system-ui,sans-serif;padding:9px 14px;border-radius:12px;border:2px solid #ffcf33;background:linear-gradient(#ffd84a,#f2a400);color:#1b1300;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}.cloudBtn small{font:600 11px system-ui,sans-serif;opacity:.75}.cloudBtn b{display:inline-block;min-width:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:#c4161c;color:#fff;font-size:12px;text-align:center}.cloudBtn.dirty{animation:cbPulse 1.6s ease-in-out infinite}@keyframes cbPulse{0%,100%{box-shadow:0 4px 14px rgba(0,0,0,.35)}50%{box-shadow:0 0 0 6px rgba(255,207,51,.45)}}
 .hm-link{position:fixed;right:10px;bottom:26px;z-index:6;font:600 13px system-ui,sans-serif;padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.35);color:#fff;cursor:pointer}.hm-link:hover{background:rgba(0,0,0,.55)}
+.hm-row{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}.hm-row .hm-dev{margin-top:0}.hm-nick{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:3px 12px!important;border-radius:6px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);color:#fff;font:700 14px/1.2 'Barlow',system-ui,sans-serif;cursor:pointer}.hm-nick span{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hm-nick i{font-style:normal;opacity:.75}.hm-nick.new{border-color:#f2c418;box-shadow:0 0 0 0 rgba(242,196,24,.6);animation:nkP 1.8s ease-in-out infinite}@keyframes nkP{50%{box-shadow:0 0 0 5px rgba(242,196,24,.25)}}
 .hm-dev{display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:4px 12px;border-radius:6px;background:#f2c418;color:#14110a;font:800 13px/1.2 'Barlow',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;box-shadow:0 2px 10px rgba(0,0,0,.35)}.hm-dev b{width:14px;height:10px;background:repeating-linear-gradient(135deg,#14110a 0 3px,#f2c418 3px 6px);border-radius:2px}
 .hm-ver{position:fixed;right:10px;bottom:8px;font:600 11px/1 system-ui,sans-serif;color:#fff;opacity:.5;letter-spacing:.5px;pointer-events:none;z-index:5}
 </style>
@@ -179,9 +180,9 @@ kbd{font:600 13px Barlow;background:#2b3038;border:1px solid var(--ln);border-ra
 #edSplit i{display:block;background:rgba(255,255,255,.35);border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.4)}#edSplit.v i{width:4px;height:56px}#edSplit.h i{width:56px;height:4px}
 #edSplit:hover i,#edSplit.drag i{background:var(--red)}
 @media(max-width:760px){body.edmode #panel{top:auto;height:var(--edh,46vh);width:100%;border-right:0;border-top:1px solid var(--ln)}body.edmode #ted{left:0;width:100vw;height:calc(100vh - var(--edh,46vh))}}
-#ovl{pointer-events:auto;position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,11,13,.55)}
+#ovl{pointer-events:auto;position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,11,13,.55);z-index:70}
 #ovl[hidden]{display:none}
-#ovl .box{width:min(440px,92vw);max-height:90vh;overflow:auto;background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:22px}
+#ovl .box{width:min(440px,92vw);max-height:90vh;overflow:auto;background:#15181d;border:1px solid var(--ln);border-radius:14px;padding:22px}
 .bigmed{font:800 46px 'Barlow Condensed',sans-serif}
 #panel.wide{width:100%;overflow:hidden;display:flex;flex-direction:column;padding:16px 22px 12px;background:rgba(10,11,14,.94)}
 #panel.wide h2{margin:2px 0}#panel.wide .back{align-self:flex-start}
@@ -486,7 +487,7 @@ const DIFFN=['Facile','Normale','Difficile','Pro'],DIFFSK=[-.07,0,.012,.022];
 // ===== LINGUE: italiano (base), inglese, spagnolo, francese, tedesco =====
 const LANGS=['it','en','es','fr','de'],LANGN={it:'Italiano',en:'English',es:'Español',fr:'Français',de:'Deutsch'};
 let LANG=LANGS.includes(save.opts.lang)?save.opts.lang:'it';
-const I18N={"CORRI":["RACE","CORRER","COURIR","RENNEN"],"Gara Turismo":["Touring Race","Carrera Turismo","Course Tourisme","Tourenwagen-Rennen"],"GIOCA":["PLAY","JUGAR","JOUER","SPIELEN"],"Trequarti":["Chase","Persecución","Poursuite","Verfolgung"],"Cofano":["Hood","Capó","Capot","Motorhaube"],"Effetti sonori":["Sound effects","Efectos de sonido","Effets sonores","Soundeffekte"],"In sviluppo":["In development","En desarrollo","En développement","In Entwicklung"],"Gioco in sviluppo: alcune parti cambiano spesso":["Game in development: some parts change often","Juego en desarrollo: algunas partes cambian a menudo","Jeu en développement : certaines parties changent souvent","Spiel in Entwicklung: manche Teile ändern sich oft"],"Radio box":["Pit radio","Radio de boxes","Radio stand","Boxenfunk"],
+const I18N={"CORRI":["RACE","CORRER","COURIR","RENNEN"],"Gara Turismo":["Touring Race","Carrera Turismo","Course Tourisme","Tourenwagen-Rennen"],"GIOCA":["PLAY","JUGAR","JOUER","SPIELEN"],"Trequarti":["Chase","Persecución","Poursuite","Verfolgung"],"Cofano":["Hood","Capó","Capot","Motorhaube"],"Effetti sonori":["Sound effects","Efectos de sonido","Effets sonores","Soundeffekte"],"In sviluppo":["In development","En desarrollo","En développement","In Entwicklung"],"Il tuo nome":["Your name","Tu nombre","Ton nom","Dein Name"],"Il tuo nome nelle classifiche online":["Your name in the online leaderboards", "Tu nombre en las clasificaciones online", "Ton nom dans les classements en ligne", "Dein Name in den Online-Bestenlisten"],"Compare nelle classifiche online e nelle stanze con gli amici.":["Shown in the online leaderboards and in rooms with friends.", "Aparece en las clasificaciones online y en las salas con amigos.", "Affiché dans les classements en ligne et dans les salons entre amis.", "Erscheint in den Online-Bestenlisten und in Räumen mit Freunden."],"Nome troppo corto":["Name too short", "Nombre demasiado corto", "Nom trop court", "Name zu kurz"],"Gioco in sviluppo: alcune parti cambiano spesso":["Game in development: some parts change often","Juego en desarrollo: algunas partes cambian a menudo","Jeu en développement : certaines parties changent souvent","Spiel in Entwicklung: manche Teile ändern sich oft"],"Radio box":["Pit radio","Radio de boxes","Radio stand","Boxenfunk"],
  "Ricevuto, box box, rientra questo giro":["Copy, box box, box this lap","Recibido, box box, entra esta vuelta","Reçu, box box, rentre ce tour","Verstanden, box box, komm diese Runde rein"],"Ok, resta fuori":["Okay, stay out","Vale, sigue en pista","D'accord, reste en piste","Okay, bleib draußen"],
  "Safety car in pista, rallenta e niente sorpassi":["Safety car deployed, slow down, no overtaking","Safety car en pista, reduce y no adelantes","Safety car en piste, ralentis, pas de dépassement","Safety Car auf der Strecke, langsam, nicht überholen"],
  "La safety car rientra, preparati alla ripartenza":["Safety car in this lap, get ready for the restart","El safety car entra, prepárate para la relanzada","La safety car rentre, prépare la relance","Safety Car kommt rein, mach dich bereit"],
@@ -3954,14 +3955,14 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='14122026.1947';
+const GTR_VER='14122026.2008';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
   const tile=(a,v,ic,t,s)=>`<button class="ht" data-a="${a}" ${v?`data-v="${v}"`:''}><i>${ic}</i><b>${t}</b><small>${s}</small></button>`;
   panel(`<div class="hm"><div class="hm-ver">v ${GTR_VER}</div>${PUBLIC?'':'<button id="cloudBtn" class="cloudBtn" data-a="csave"></button>'}<button class="hm-link" data-a="copylink">🔗 Copia link del gioco</button>
   <div class="hm-logo"><div class="lg"><span class="g">GT</span><span class="w">RACING</span></div>
-   <div class="mt">MOTORSPORT</div><div class="ln"></div><div class="tg">SIM RACING</div><div class="sl">Real Physics. Pure Racing.</div><div class="hm-dev" title="${T('Gioco in sviluppo: alcune parti cambiano spesso')}"><b></b>${T('In sviluppo')}<b></b></div></div>
+   <div class="mt">MOTORSPORT</div><div class="ln"></div><div class="tg">SIM RACING</div><div class="sl">Real Physics. Pure Racing.</div><div class="hm-row"><div class="hm-dev" title="${T('Gioco in sviluppo: alcune parti cambiano spesso')}"><b></b>${T('In sviluppo')}<b></b></div><button class="hm-nick${/^Pilota\d{4}$/.test(nick())?' new':''}" data-a="nkEdit" title="${T('Il tuo nome nelle classifiche online')}">👤 <span>${esc(nick())}</span> <i>✎</i></button></div></div>
   <button class="hm-go" data-a="event" data-v="base"><span class="k">CORRI</span><span class="d"><b>Gara Turismo</b><small>${esc(TRACKS[BASE_TR].n)} · fino a 15 avversari · meteo variabile · pit stop</small></span><span class="ar">›</span></button>
   <div class="hm-grid">
    <div class="hm-sec">${T('GIOCA')}</div>
@@ -4302,6 +4303,9 @@ document.addEventListener('click',e=>{
   case'content':renderContent();break;
   case'online':mpLeave();renderOnline();break;
   case'nkSave':netSetName(($('#nkIn')||{}).value);break;
+  case'nkEdit':ovl(`<h2 style="margin:0 0 6px">${T('Il tuo nome')}</h2><p class="mu" style="margin:0 0 10px">${T('Compare nelle classifiche online e nelle stanze con gli amici.')}</p><input id="nkIn2" maxlength="14" value="${esc(nick())}" style="width:100%;box-sizing:border-box;min-height:48px;font:700 20px Barlow,sans-serif;padding:0 12px;border-radius:8px;border:1px solid var(--ln);background:#11141a;color:#fff"><div class="bar" style="margin-top:12px"><button class="pri" data-a="nkSave2">${T('Salva')}</button><button data-a="nkCancel">${T('Annulla')}</button></div>`);setTimeout(()=>{const e=$('#nkIn2');if(e){e.focus();e.select();e.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();document.querySelector('[data-a="nkSave2"]').click();}};}},50);break;
+  case'nkSave2':{const n=($('#nkIn2')||{}).value;if(cleanNick(n||'').length<2){toast(T('Nome troppo corto'));break;}closeOvl();Promise.resolve(netSetName(n)).finally(()=>{if(P.classList.contains('home'))renderHome();});break;}
+  case'nkCancel':closeOvl();break;
   case'lbOpen':renderBoards();break;
   case'lbPer':LB.per=v;renderBoards();break;
   case'mpNew':mpOpen(mpCode());break;
