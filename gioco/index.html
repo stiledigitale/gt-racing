@@ -200,7 +200,7 @@ kbd{font:600 13px Barlow;background:#2b3038;border:1px solid var(--ln);border-ra
 #tvLogo{position:fixed;right:22px;top:18px;z-index:55;font:italic 900 26px 'Barlow Condensed',sans-serif;color:#fff;background:linear-gradient(100deg,#e5332a,#9d120c);padding:6px 14px;border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.4);letter-spacing:.04em}#tvLogo b{color:#fff}#tvLogo span{background:#fff;color:#e5332a;padding:0 6px;border-radius:3px;margin-left:4px}#tvLogo i{display:block;font:700 11px Barlow,sans-serif;letter-spacing:.35em;text-align:right;opacity:.85}#tvLogo[hidden],#tvBar[hidden]{display:none}
 #specBar[hidden]{display:none}#specBar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:56;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:96vw;background:rgba(8,9,11,.85);padding:6px 10px;border-radius:12px;color:#fff;font:700 15px Barlow,sans-serif}#specBar button{min-width:44px;min-height:40px;font-size:16px}#specBar #specName{min-width:120px;text-align:center}
 @media (max-width:900px),(max-height:520px){#tvBar{flex-wrap:wrap;justify-content:center;max-width:96vw;white-space:normal;padding:6px 8px;gap:4px;font-size:13px}#tvBar button{min-height:36px;padding:4px 8px}}
-#tvBar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:55;display:flex;gap:6px;white-space:nowrap;align-items:center;background:rgba(8,9,11,.85);padding:8px 12px;border-radius:12px;color:#fff;font:700 15px Barlow,sans-serif}#tvCar{min-width:110px;text-align:center}#tvInfo{min-width:60px;text-align:center;color:#f2c418}
+#tvBar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:55;display:flex;gap:6px;white-space:nowrap;align-items:center;background:rgba(8,9,11,.85);padding:8px 12px;border-radius:12px;color:#fff;font:700 15px Barlow,sans-serif}#tvCar{min-width:110px;text-align:center}#tvBar{flex-wrap:wrap;justify-content:center;max-width:min(96vw,1100px)}#tvSeekRow{flex-basis:100%;display:flex;align-items:center;gap:10px;padding:0 4px 4px}#tvSeekRow span{font:700 14px Barlow,sans-serif;min-width:44px;text-align:center;color:#d9dce0;font-variant-numeric:tabular-nums}#tvSeek{flex:1;min-width:240px;height:26px;accent-color:#e5332a;cursor:pointer;margin:0}#tvInfo{min-width:60px;text-align:center;color:#f2c418}
 #panel[hidden]{display:none!important}.pre3 .tog{flex-wrap:wrap}.pre3 .opts{flex-wrap:wrap}
 #ovl.side{background:none!important;place-items:center end;pointer-events:none}#ovl.side .box{pointer-events:auto;max-width:430px;margin-right:16px;max-height:92vh;overflow:auto}
 body.vivid canvas{filter:saturate(1.18) contrast(1.06)}
@@ -351,7 +351,7 @@ body.nohud #hud>*:not(#bPause):not(#bHud):not(#lights){visibility:hidden}
 </div>
 <div id="photoBar" hidden><span>📷 Trascina per girare · rotellina o +/− per lo zoom · frecce per ruotare<br><small id="photoDbg" style="opacity:.6;font-size:11px"></small></span><button class="pri" data-a="photoshot">Scatta</button><button data-a="photooff">Esci</button></div>
 <div id="specBar" hidden><button data-a="speccar" data-v="-1">‹</button><span id="specName"></span><button data-a="speccar" data-v="1">›</button><button data-a="specauto" id="specAuto">🎬 Regia</button><button data-a="specout">🏁 Risultati</button></div><div id="cineV"></div><div id="tvCap"></div><div id="tvLogo" hidden><b>GT</b> RACING <span>TV</span><i>REPLAY</i></div>
-<div id="tvBar" hidden><button data-a="tvback">⏪ 10s</button><button id="tvPlay" data-a="tvplay">⏸</button><button data-a="tvfwd">10s ⏩</button><button id="tvSp" data-a="tvsp">x1</button><button id="tvSlow" title="Tieni premuto (o barra spaziatrice) per il rallentatore">🐢 Tieni premuto</button><button id="tvDir" data-a="tvdir">🎬 Replay TV</button><button id="tvHl" data-a="tvhl">⭐ Salienti</button><button data-a="tvcar" data-v="-1">‹</button><span id="tvCar"></span><button data-a="tvcar" data-v="1">›</button><span id="tvInfo"></span><button class="pri" data-a="tvexit">Esci</button></div>
+<div id="tvBar" hidden><div id="tvSeekRow"><span id="tvTime">0:00</span><input type="range" id="tvSeek" min="0" max="1000" step="1" value="0" aria-label="Posizione nel replay"><span id="tvDur">0:00</span></div><button data-a="tvback">⏪ 10s</button><button id="tvPlay" data-a="tvplay">⏸</button><button data-a="tvfwd">10s ⏩</button><button id="tvSp" data-a="tvsp">x1</button><button id="tvSlow" title="Tieni premuto (o barra spaziatrice) per il rallentatore">🐢 Tieni premuto</button><button id="tvDir" data-a="tvdir">🎬 Replay TV</button><button id="tvHl" data-a="tvhl">⭐ Salienti</button><button data-a="tvcar" data-v="-1">‹</button><span id="tvCar"></span><button data-a="tvcar" data-v="1">›</button><span id="tvInfo"></span><button class="pri" data-a="tvexit">Esci</button></div>
 <div id="toast" hidden></div>
 <div id="ui"><div id="panel"></div><div id="ovl" hidden><div class="box" id="ovlBox"></div></div></div>
 
@@ -667,7 +667,7 @@ function buildRelief(t,d,curve){
  const cb=(x,z)=>{const fx=clamp((x-x0)/cc,0,cnx-1.001),fz=clamp((z-z0)/cc,0,cnz-1.001),b=fx|0,a=fz|0,u=fx-b,v=fz-a,k=a*cnx+b;return CB[k]*(1-u)*(1-v)+CB[k+1]*u*(1-v)+CB[k+cnx]*(1-u)*v+CB[k+cnx+1]*u*v;};
  // indice spaziale dei punti della pista
  const HB=12,hash=new Map();for(let i=0;i<N;i++){const k=Math.floor(t.px[i]/HB)*100003+Math.floor(t.pz[i]/HB);let l=hash.get(k);if(!l)hash.set(k,l=[]);l.push(i);}
- const hw=t.hw,F0=hw+1.3,BL=15,H=new Float32Array(nx*nz),Wt=new Float32Array(nx*nz),HL=hillsPrep(d.hills||[]);
+ const hw=t.hw,F0=hw+1.3,BL=15,H=new Float32Array(nx*nz),Wt=new Float32Array(nx*nz),BI=new Int32Array(nx*nz).fill(-1),HL=hillsPrep(d.hills||[]);
  for(let a=0;a<nz;a++)for(let b=0;b<nx;b++){const x=x0+b*cs,z=z0+a*cs,gx=Math.floor(x/HB),gz=Math.floor(z/HB);let bi=-1,bd=1e18;
   for(let p=-2;p<=2;p++)for(let q=-2;q<=2;q++){const l=hash.get((gx+p)*100003+gz+q);if(!l)continue;for(const i of l){const dd=(x-t.px[i])**2+(z-t.pz[i])**2;if(dd<bd){bd=dd;bi=i;}}}
   let hv=cb(x,z),w=0;
@@ -676,16 +676,31 @@ function buildRelief(t,d,curve){
   // bordo della griglia: si torna alla quota media (raccordo con la pianura all'orizzonte)
   hv+=hillsAt(HL,x,z)*(1-w);
   const ed=Math.min(x-x0,x1-x,z-z0,z1-z);if(ed<70){const e=clamp(ed/70,0,1),s=e*e*(3-2*e);hv=low+(hv-low)*s;}
-  H[a*nx+b]=hv;Wt[a*nx+b]=w;}
- t.rel={x0,z0,cs,nx,nz,H,Wt,mean,low,lo:Math.min(...ph),hi:Math.max(...ph)};
+  H[a*nx+b]=hv;Wt[a*nx+b]=w;BI[a*nx+b]=bi;}
+ t.rel={x0,z0,cs,nx,nz,H,Wt,BI,mean,low,lo:Math.min(...ph),hi:Math.max(...ph),road:!!d.road&&!d.city,hw,V:3.5,tp:{px:t.px,pz:t.pz,nx:t.nx,nz:t.nz,N}};
 }
+// bordo strada sulle strade da rally: fascia d'erba a triangoli che scende dalla carreggiata al prato (stessa quota usata dalla fisica)
+function vergeMesh(t,gravel){const R=t.rel,N=t.N,hw=R.hw,V=R.V,CO=[0,.6,1.3,2.1,2.8,V],PAL=grassPal(gravel),rr=mulberry(777),P=[],C=[],tc=new THREE.Color();
+ for(const sd of[1,-1]){const rows=[];for(let i=0;i<N;i++){const r=[];for(const o of CO){const off=hw+o,x=t.px[i]+t.nx[i]*sd*off,z=t.pz[i]+t.nz[i]*sd*off,[lat,j]=roadLat(R,x,z);
+    if(j<0||Math.abs(lat-off)>.35||Math.min(Math.abs(j-i),N-Math.abs(j-i))>4)break;r.push([x,GHr(R,x,z)+.012,z]);}rows.push(r);}
+  for(let i=0;i<N;i++){const j=i+1;if(j>=N&&t.open)break;const A=rows[i],B=rows[j%N],nc=Math.min(A.length,B.length)-1;if(nc<1)continue;tc.copy(PAL[(rr()*PAL.length)|0]).offsetHSL(0,0,(rr()-.5)*.03);
+   for(let c=0;c<nc;c++){if(c%2===0&&rr()<.5)tc.copy(PAL[(rr()*PAL.length)|0]).offsetHSL(0,0,(rr()-.5)*.03);const a=A[c],b=A[c+1],e=B[c],f=B[c+1];const tri=sd>0?[a,e,b,b,e,f]:[a,b,e,b,f,e];for(const q of tri){P.push(q[0],q[1],q[2]);C.push(tc.r,tc.g,tc.b);}}}}
+ if(!P.length)return null;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(C,3));geo.computeVertexNormals();
+ const m=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:0,specular:0,side:THREE.DoubleSide}));m.receiveShadow=true;m.userData.noRel=true;m.userData.flat=true;m.renderOrder=-1;return m;}
 function grassPal(gravel){const C=c=>new THREE.Color(c);return gravel?[C(0x7fae46),C(0x6c9e3d),C(0x8cba4e),C(0x5e8f36),C(0x76a843)]:[C(0x8cc84c),C(0x78b843),C(0x66a93b),C(0x9ad257),C(0x5d9e37)];}
+// distanza laterale dalla strada più vicina (e il punto della strada): serve per sapere dove finisce l'asfalto/sterrato e comincia il prato
+function roadLat(R,x,z){const T=R.tp,BI=R.BI;if(!T||!BI)return[1e9,-1];const fx=clamp((x-R.x0)/R.cs,0,R.nx-1.001),fz=clamp((z-R.z0)/R.cs,0,R.nz-1.001),k=(fz|0)*R.nx+(fx|0);let bd=1e18,bj=-1;
+ for(const kk of[k,k+1,k+R.nx,k+R.nx+1]){const i0=BI[kk];if(i0<0)continue;for(let q=-3;q<=3;q++){const j=(i0+q+T.N)%T.N,dx=x-T.px[j],dz=z-T.pz[j],dd=dx*dx+dz*dz;if(dd<bd){bd=dd;bj=j;}}}
+ if(bj<0)return[1e9,-1];return[Math.abs((x-T.px[bj])*T.nx[bj]+(z-T.pz[bj])*T.nz[bj]),bj];}
 function GHr(R,x,z){const fx=clamp((x-R.x0)/R.cs,0,R.nx-1.001),fz=clamp((z-R.z0)/R.cs,0,R.nz-1.001),b=fx|0,a=fz|0,u=fx-b,v=fz-a,k=a*R.nx+b,H=R.H;
- const hf=H[k]*(1-u)*(1-v)+H[k+1]*u*(1-v)+H[k+R.nx]*(1-u)*v+H[k+R.nx+1]*u*v;if(!(R.mstep>1)||!R.Wt)return hf;
+ const hf=H[k]*(1-u)*(1-v)+H[k+1]*u*(1-v)+H[k+R.nx]*(1-u)*v+H[k+R.nx+1]*u*v;
+ // strade (rally): sulla carreggiata la quota liscia della strada; sul bordo una scarpata d'erba di 3,5 m che scende fino al prato disegnato; oltre, proprio il prato che si vede (così auto e ombra poggiano sull'erba vera)
+ if(R.road&&R.mstep>=1&&R.BI){const lat=roadLat(R,x,z)[0];if(lat<=R.hw)return hf;const m=GHm(R,x,z);if(lat>=R.hw+R.V)return m;const s=(lat-R.hw)/R.V;return hf+(m-hf)*s*s*(3-2*s);}
+ if(!(R.mstep>1)||!R.Wt)return hf;
  // fuori strada il prato disegnato è fatto a triangoli più grandi: l'altezza segue proprio quei triangoli (così le ruote non galleggiano)
  const W=R.Wt,w=W[k]*(1-u)*(1-v)+W[k+1]*u*(1-v)+W[k+R.nx]*(1-u)*v+W[k+R.nx+1]*u*v;if(w>.34)return hf;return hf+(GHm(R,x,z)-hf)*(1-w*3);}
 function GHm(R,x,z){const s=R.mstep,mx=Math.floor((R.nx-1)/s)+1,mz=Math.floor((R.nz-1)/s)+1,fx=clamp((x-R.x0)/(R.cs*s),0,mx-1.001),fz=clamp((z-R.z0)/(R.cs*s),0,mz-1.001),b=fx|0,a=fz|0,u=fx-b,v=fz-a;
- const hv=(aa,bb)=>{const gi=Math.min(R.nz-1,aa*s)*R.nx+Math.min(R.nx-1,bb*s);return R.H[gi]-.22*R.Wt[gi];};
+ const hv=(aa,bb)=>{const gi=Math.min(R.nz-1,aa*s)*R.nx+Math.min(R.nx-1,bb*s);return R.H[gi]-.22*R.Wt[gi]-.04;};
  const h00=hv(a,b),h10=hv(a,b+1),h01=hv(a+1,b),h11=hv(a+1,b+1);
  if((a+b)%2){return u+v<=1?h00+(h10-h00)*u+(h01-h00)*v:h11+(h01-h11)*(1-u)+(h10-h11)*(1-v);}
  return u>=v?h00+(h10-h00)*u+(h11-h10)*v:h00+(h01-h00)*v+(h11-h01)*u;}
@@ -1297,7 +1312,7 @@ function buildWorld(id){
  const ang=i=>Math.atan2(t.tz[i],t.tx[i]);
  const P=(i,o)=>[t.px[i]+t.nx[i]*o,t.pz[i]+t.nz[i]*o];
  let baseY=-.04;{const base=new THREE.Mesh(new THREE.PlaneGeometry(5000,5000),new THREE.MeshLambertMaterial({color:city?0x8d8a82:gravel?0x4f6a2c:0x559f37}));base.rotation.x=-Math.PI/2;base.position.y=d.zones?-.09:-.04;base.receiveShadow=true;g.add(base);
-  REL=t.rel||null;if(REL){base.position.y=REL.low-.35;base.userData.noRel=true;g.add(reliefMesh(t,gravel));}baseY=base.position.y;if(!city)base.position.y-=.06;}
+  REL=t.rel||null;if(REL){base.position.y=REL.low-.35;base.userData.noRel=true;g.add(reliefMesh(t,gravel));if(REL.road){try{const vm=vergeMesh(t,gravel);if(vm)g.add(vm);}catch(e){console.warn('scarpata',e);}}}baseY=base.position.y;if(!city)base.position.y-=.06;}
  // PAESAGGIO LOW POLY (stile dei riferimenti): prato a toppe triangolari attorno al circuito, colline verdi a onde,
  // montagne a grandi facce con roccia grigia o bruna, neve sulle cime, foschia azzurra che sale con la distanza
  if(!city){let cx=0,cz=0,rmax=0;for(let i=0;i<N;i++){cx+=t.px[i];cz+=t.pz[i];}cx/=N;cz/=N;for(let i=0;i<N;i++)rmax=Math.max(rmax,Math.hypot(t.px[i]-cx,t.pz[i]-cz));
@@ -3623,6 +3638,8 @@ function recIdx(t){const T=REC.ts;let a=0,b=T.length-1;if(t<=T[0])return[0,0,0];
 // effetto cinema: tone mapping HDR, riflessi del cielo sulle carrozzerie, bande nere e vignetta
 let CINE=null;function applyEnv(){const on=!!CINE,et=on?envTex():null;scene.traverse(o=>{if(!o.material||o.userData.noEnv)return;for(const m of(Array.isArray(o.material)?o.material:[o.material])){if(!m.isMeshStandardMaterial||m===PUDM)continue;const want=on&&(m.metalness>.25||m.roughness<.5)?et:null;if(m.envMap!==want){m.envMap=want;m.envMapIntensity=.7;m.needsUpdate=true;}}});}
 function setCine(on){if(CINE===on)return;CINE=on;R3.toneMapping=THREE.NoToneMapping;R3.toneMappingExposure=1;scene.environment=null;document.body.classList.toggle('vivid',!!on);applyEnv();}
+// telecamera dentro la chioma di un albero (o un edificio): inquadratura tutta verde, da scartare
+function camInTree(p){for(const a of[0,-2.5,2.5])for(const b of[0,-2.5,2.5])for(const dy of[-1,0,1])if(occAt(p[0]+a,p[2]+b,p[1]+dy))return true;return false;}
 function buildTvCams(){if(!world)return;
  // telecamere: ogni ~45 m, fuori pista oltre la staccionata, a 4-7 m d'altezza, alternate ai due lati
  const t=S.tr,W=t.hw+t.ro,step=Math.max(6,Math.round(45/t.ds));S.tvc=[];occBuild();
@@ -3632,13 +3649,13 @@ function buildTvCams(){if(!world)return;
  const clear=(cp,i)=>{let ok=0;for(const dq of[-Math.round(60/t.ds),-Math.round(30/t.ds),0,Math.round(30/t.ds),Math.round(60/t.ds)]){const j=(i+dq+t.N)%t.N;Bv.set(t.px[j],.8+GH(t.px[j],t.pz[j]),t.pz[j]);A.set(cp[0],cp[1],cp[2]);const d=A.distanceTo(Bv);rc.set(A,Bv.clone().sub(A).normalize());rc.far=d-1.5;
    if(!occSeg(A,Bv,d-1.5))ok++;}return ok;};
  for(let i=0;i<t.N;i+=step){let best=null;const pitSide=t.pit&&Math.abs(((i-t.pit.sA)%t.N+t.N)%t.N)<t.pit.sLen+40?-t.pit.side:0;
-  for(const sd of pitSide?[pitSide]:[(Math.floor(i/step)%2?1:-1),(Math.floor(i/step)%2?-1:1)])for(const off of[3,7,12])for(const hgt of[6,10,15,20]){const o=sd*(W+off),cx0=t.px[i]+t.nx[i]*o,cz0=t.pz[i]+t.nz[i]*o,cp=[cx0,hgt+Math.max(GH(cx0,cz0),GH(t.px[i],t.pz[i])),cz0];let near=0;{const dn=new THREE.Vector3(0,-1,0);for(const r of[3,6,9])for(const s of[-1,0,1]){const fx=cp[0]+(t.px[i]-cp[0])*r/Math.hypot(t.px[i]-cp[0],t.pz[i]-cp[2])+t.tx[i]*s*4,fz=cp[2]+(t.pz[i]-cp[2])*r/Math.hypot(t.px[i]-cp[0],t.pz[i]-cp[2])+t.tz[i]*s*4;if(occTop(fx,fz)>cp[1]-4)near++;}}const sc=clear(cp,i)*10-near*12-hgt*.15-off*.1;if(!best||sc>best.sc)best={sc,cp};if(best.sc>=50-hgt*.15-off*.1-.01)break;}
+  for(const sd of pitSide?[pitSide]:[(Math.floor(i/step)%2?1:-1),(Math.floor(i/step)%2?-1:1)])for(const off of[3,7,12])for(const hgt of[6,10,15,20]){const o=sd*(W+off),cx0=t.px[i]+t.nx[i]*o,cz0=t.pz[i]+t.nz[i]*o,cp=[cx0,hgt+Math.max(GH(cx0,cz0),GH(t.px[i],t.pz[i])),cz0];if(camInTree(cp))continue;let near=0;{const dn=new THREE.Vector3(0,-1,0);for(const r of[3,6,9])for(const s of[-1,0,1]){const fx=cp[0]+(t.px[i]-cp[0])*r/Math.hypot(t.px[i]-cp[0],t.pz[i]-cp[2])+t.tx[i]*s*4,fz=cp[2]+(t.pz[i]-cp[2])*r/Math.hypot(t.px[i]-cp[0],t.pz[i]-cp[2])+t.tz[i]*s*4;if(occTop(fx,fz)>cp[1]-4)near++;}}const sc=clear(cp,i)*10-near*12-hgt*.15-off*.1;if(!best||sc>best.sc)best={sc,cp};if(best.sc>=50-hgt*.15-off*.1-.01)break;}
   S.tvc.push({p:best.cp,i,sc:best.sc});}
  S.tvc=S.tvc.filter(q=>q.sc>=25);S.tvOcc=occl;S.tvRc=rc;
  // TELEOBIETTIVI bassi a bordo pista: inquadrano l'auto da lontano (200 m) mentre arriva, poi te la fanno passare accanto
  S.tvl=[];const lstep=Math.max(8,Math.round(85/t.ds));
  for(let i=0;i<t.N;i+=lstep){const inPitZ=t.pit&&Math.abs(((i-t.pit.sA)%t.N+t.N)%t.N)<t.pit.sLen+40;
-  for(const sd of[1,-1]){if(inPitZ&&sd===t.pit.side)continue;const o=sd*(W+1.6),cx0=t.px[i]+t.nx[i]*o,cz0=t.pz[i]+t.nz[i]*o,cp=[cx0,2.3+GH(cx0,cz0),cz0];let ok=0;
+  for(const sd of[1,-1]){if(inPitZ&&sd===t.pit.side)continue;const o=sd*(W+1.6),cx0=t.px[i]+t.nx[i]*o,cz0=t.pz[i]+t.nz[i]*o,cp=[cx0,2.3+GH(cx0,cz0),cz0];if(camInTree(cp))continue;let ok=0;
    for(const back of[200,130,70,25]){const j=(i-Math.round(back/t.ds)+t.N)%t.N;{const bx=t.px[j]+t.nx[j]*t.lo[j],bz=t.pz[j]+t.nz[j]*t.lo[j];Bv.set(bx,.8+GH(bx,bz),bz);}A.set(cp[0],cp[1],cp[2]);const d=A.distanceTo(Bv);if(!occSeg(A,Bv,d-1.5))ok++;}
    if(ok>=3){S.tvl.push({p:cp,i,low:true});break;}}}}
 // EFFETTI CINEMA DEL REPLAY: profondità di campo (sfocato ciò che non è a fuoco, più forte col teleobiettivo) e riflesso del sole
@@ -3707,6 +3724,13 @@ function buildProg(){const E=REC.ev,T0=REC.ts[0],T1=REC.ts[REC.ts.length-1],segs
 (()=>{const b=document.getElementById('tvSlow');if(!b)return;const on=v=>{if(S&&S.rp){S.rp.hold=v;b.classList.toggle('pri',v);}};
  b.addEventListener('pointerdown',e=>{e.preventDefault();on(true);});for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>on(false));
  addEventListener('keydown',e=>{if(e.code==='Space'&&S&&S.mode==='replay'){e.preventDefault();on(true);}});addEventListener('keyup',e=>{if(e.code==='Space'&&S&&S.mode==='replay')on(false);});})();
+function fmtRp(s){s=Math.max(0,s);const m=Math.floor(s/60),q=Math.floor(s%60);return m+':'+String(q).padStart(2,'0');}
+function tvSeekUpd(R){const el=$('#tvSeek');if(!el||!REC||!REC.ts.length)return;const T0=REC.ts[0],T1=REC.ts[REC.ts.length-1],D=Math.max(.01,T1-T0);
+ if(!R.drag)el.value=Math.round(clamp((R.t-T0)/D,0,1)*1000);const a=fmtRp(R.t-T0),b=fmtRp(D);if(R.tl!==a){R.tl=a;$('#tvTime').textContent=a;}if(R.dl!==b){R.dl=b;$('#tvDur').textContent=b;}}
+// barra di navigazione del replay: trascinando si va in qualsiasi punto (la regia TV e i salienti si fermano, si guarda il replay normale da lì)
+(()=>{const el=document.getElementById('tvSeek');if(!el)return;const go=()=>{if(!S||!S.rp||!REC)return;const R=S.rp,T0=REC.ts[0],T1=REC.ts[REC.ts.length-1];R.t=T0+(T1-T0)*(+el.value)/1000;R.drag=true;if(R.prog){R.prog=null;tvCap('');}R.hl=false;R.cam=-1;R.tele=null;tvBarUpd();};
+ el.addEventListener('input',go);const end=()=>{if(S&&S.rp)S.rp.drag=false;el.blur();};el.addEventListener('change',end);el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+ el.addEventListener('keydown',e=>e.stopPropagation());})();
 function tvBarUpd(){const R=S&&S.rp;if(!R)return;$('#tvPlay').textContent=R.play?'⏸':'▶';$('#tvSp').textContent='x'+R.sp;const e=REC.cfg.entries[R.focus];$('#tvCar').textContent=(e&&e.name)||'';const hb=$('#tvHl');if(hb)hb.classList.toggle('pri',!!R.hl);const db=$('#tvDir');if(db)db.classList.toggle('pri',!!R.prog);}
 function replayTick(dt){const R=S.rp,fr=REC.fr;if(!R)return;
  if(R.prog){const sg=R.prog[R.pi];if(!sg){R.prog=null;R.play=false;tvCap('');tvBarUpd();}else if(R.t>=sg.e||R.t<sg.s-.5){R.pi++;const nx=R.prog[R.pi];if(nx){R.t=nx.s;R.focus=nx.lead?firstAt(nx.s):nx.c;R.cam=-1;tvCap(nx.cap);tvBarUpd();}}}
@@ -3717,8 +3741,11 @@ function replayTick(dt){const R=S.rp,fr=REC.fr;if(!R)return;
  if(R.hl&&REC.ev.length){const cur=REC.ev[R.hi];if(cur){if(R.t<cur.t-4||R.t>cur.t+3.5){if(R.t>cur.t+3.5)R.hi++;const nx=REC.ev[R.hi];if(nx){R.t=nx.t-4;R.focus=nx.c;R.cam=-1;flash(nx.k==='sorpasso'?'Sorpasso!':'Contatto!',1.2,30);tvBarUpd();}else{R.hl=false;tvBarUpd();}}}}
  const step=dt*R.sp*slow;if(R.play)R.t+=step;const max=REC.ts[REC.ts.length-1];if(R.t>max){R.t=max;R.play=false;tvBarUpd();}
  const[i0,i1,u]=recIdx(R.t),A=fr[i0],B=fr[i1];
+ // salto nel tempo (barra, ±10 s, salienti): la posizione sul tracciato va ricercata su tutto il percorso, non solo vicino a quella di prima
+ const jump=R.lt==null||Math.abs(R.t-R.lt)>.6;R.lt=R.t;if(jump){R.look=null;}
+ tvSeekUpd(R);
  S.cars.forEach((c,k)=>{const o=k*RF;let dh=B[o+2]-A[o+2];dh=Math.atan2(Math.sin(dh),Math.cos(dh));c.x=A[o]+(B[o]-A[o])*u;c.z=A[o+1]+(B[o+1]-A[o+1])*u;c.h=A[o+2]+dh*u;c.steer=A[o+3]+(B[o+3]-A[o+3])*u;c.brk=A[o+4];const v=A[o+5]+(B[o+5]-A[o+5])*u;c.vx=v;c.vy=0;
-  c.si=nearest(S.tr,c.x,c.z,c.si,40);rpSusp(c,R.play?step:0);if(R.play)for(let w=0;w<4;w++)c.spin[w]=(c.spin[w]||0)+v/c.R*step;
+  c.si=jump?nearest(S.tr,c.x,c.z,0,S.tr.N):nearest(S.tr,c.x,c.z,c.si,40);rpSusp(c,R.play?step:0);if(R.play)for(let w=0;w<4;w++)c.spin[w]=(c.spin[w]||0)+v/c.R*step;
   // assetto e gomme come in gara: accelerazioni (beccheggio in frenata/accelerazione, rollio in curva), slittamento delle ruote (segni sull'asfalto), fondo
   {const t=S.tr,j=c.si;c.cd=(c.x-t.px[j])*t.nx[j]+(c.z-t.pz[j])*t.nz[j];let rq=A[o+8],sm=A[o+9]|0;c.sfc=sm&3;for(let w=3;w>=0;w--){c.rho[w]=(rq%64)/10;rq=Math.floor(rq/64);c.sk[w]=(sm>>(w+2))&1?'grass':'road';}
    const ax=A[o+10]+(B[o+10]-A[o+10])*u,ay=A[o+11]+(B[o+11]-A[o+11])*u;c.ax+=((ax||0)-(c.ax||0))*Math.min(1,step*12||1);c.ay+=((ay||0)-(c.ay||0))*Math.min(1,step*12||1);}{const s=c.s,fd=s.fd*(c.su?c.su.fd:1);if(v>1){let g=s.gears.length;for(let q=0;q<s.gears.length;q++){if(v/c.R*s.gears[q]*fd*9.55<s.red*.9){g=q+1;break;}}c.gear=g;c.rpm=v/c.R*s.gears[g-1]*fd*9.55;}else{c.gear=1;c.rpm=s.idle;}c.thr=.5;c.cut=1;}const ps=A[o+6];c.pit=ps?{st:ps===1?'work':'penstop'}:null;if(REL){const gy=GH(c.x,c.z),ry=A[o+7]+(B[o+7]-A[o+7])*u,fly=Math.min(A[o+7]-GH(A[o],A[o+1]),B[o+7]-GH(B[o],B[o+1]))>.25;const oA=A[o+7]-GH(A[o],A[o+1]),oB=B[o+7]-GH(B[o],B[o+1]),off=fly?0:clamp(oA+(oB-oA)*u,-.15,.15);c.yy=fly?Math.max(ry,gy):gy+off;c.air=fly?1:0;c.bz=A[o+12]+(B[o+12]-A[o+12])*u||0;relPose(c,R.play?step:0);}});
@@ -4037,7 +4064,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='14122026.2225';
+const GTR_VER='14122026.2245';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
@@ -4533,8 +4560,8 @@ document.addEventListener('click',e=>{
   case'tvhl':if(S&&S.rp){if(!REC.ev.length){toast('Nessuna azione saliente registrata');break;}S.rp.hl=!S.rp.hl;S.rp.hi=0;if(S.rp.hl){S.rp.t=REC.ev[0].t-4;S.rp.focus=REC.ev[0].c;S.rp.cam=-1;S.rp.play=true;}tvBarUpd();}break;
   case'tvplay':if(S&&S.rp){if(!S.rp.play&&S.rp.t>=REC.ts[REC.ts.length-1]-.05)S.rp.t=REC.ts[0];S.rp.play=!S.rp.play;tvBarUpd();}break;
   case'tvsp':if(S&&S.rp){S.rp.sp=S.rp.sp===1?2:S.rp.sp===2?.5:1;tvBarUpd();}break;
-  case'tvback':if(S&&S.rp){S.rp.t=Math.max(0,S.rp.t-10);}break;
-  case'tvfwd':if(S&&S.rp){S.rp.t+=10;}break;
+  case'tvback':if(S&&S.rp){S.rp.t=Math.max(REC.ts[0],S.rp.t-10);S.rp.cam=-1;S.rp.tele=null;}break;
+  case'tvfwd':if(S&&S.rp){S.rp.t=Math.min(REC.ts[REC.ts.length-1],S.rp.t+10);S.rp.cam=-1;S.rp.tele=null;}break;
   case'tvcar':if(S&&S.rp){S.rp.focus=(S.rp.focus+(+v)+S.cars.length)%S.cars.length;S.rp.cam=-1;tvBarUpd();}break;
   case'tvexit':stopReplay();break;
   case'lang':panel(`<button class="back" data-a="home">‹ Menu</button><h2>Lingua</h2><div class="menu">${LANGS.map(l=>`<button class="${l===LANG?'pri':''}" data-a="setlang" data-v="${l}">${LANGN[l]}</button>`).join('')}</div>`);break;
