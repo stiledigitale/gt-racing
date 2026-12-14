@@ -285,10 +285,13 @@ body.nohud #hud>*:not(#bPause):not(#bHud):not(#lights){visibility:hidden}
  #hBR{left:8px!important;right:auto!important;bottom:auto!important;top:122px!important;transform:scale(.34)!important;transform-origin:0 0!important}#gm{display:none}
  #hBL{left:50%;right:auto;bottom:auto;top:6px;width:300px;padding:4px 12px;transform:translateX(-50%) scale(.72);transform-origin:50% 0;display:flex;flex-direction:column}#hBL .spdrow{display:flex;align-items:baseline;justify-content:space-between;gap:24px}#hGear{font-size:40px;line-height:1}#hSpd{font-size:40px;line-height:1}#hAids,#hBL .ped,#hBL .stb{display:none}#rpmBar{height:6px}
  #curve{bottom:8px;top:auto;transform:translateX(-50%) scale(.6);transform-origin:50% 100%}#draft{bottom:60px;top:auto}#hbI{display:none}#lights{transform:translateX(-50%) scale(.6);transform-origin:50% 0;top:70px}
- .tc #touch button[data-t=l],.tc #touch button[data-t=r],.tc #touch button[data-t=b],.tc #touch button[data-t=g]{width:72px!important;height:72px!important;bottom:8px!important;font-size:15px}
- .tc #touch button[data-t=l]{left:8px!important}.tc #touch button[data-t=r]{left:88px!important}.tc #touch button[data-t=b]{right:88px!important}.tc #touch button[data-t=g]{right:8px!important}
- .tc #touch button[data-t=u],.tc #touch button[data-t=d],.tc #touch button[data-t=h]{width:48px!important;height:48px!important}
- .tc #touch button[data-t=x]{width:48px!important;height:48px!important;right:180px!important;bottom:88px!important;font-size:12px!important}.tc #touch button[data-t=u]{right:12px!important;bottom:88px!important}.tc #touch button[data-t=d]{right:68px!important;bottom:88px!important}.tc #touch button[data-t=h]{right:124px!important;left:auto!important;bottom:88px!important}}
+ /* telefono in orizzontale (disegno di Christian): sterzo, freno e gas più grandi; + e − sopra gas e freno, (P) più in alto; BOX in alto a destra vicino alla mappa; gomme in alto accanto ai tempi */
+ .tc #touch button[data-t=l],.tc #touch button[data-t=r],.tc #touch button[data-t=b],.tc #touch button[data-t=g]{width:90px!important;height:90px!important;bottom:8px!important;font-size:16px}
+ .tc #touch button[data-t=l]{left:8px!important}.tc #touch button[data-t=r]{left:106px!important}.tc #touch button[data-t=b]{right:106px!important}.tc #touch button[data-t=g]{right:8px!important}
+ .tc #touch button[data-t=u],.tc #touch button[data-t=d],.tc #touch button[data-t=h]{width:50px!important;height:50px!important}
+ .tc #touch button[data-t=u]{right:28px!important;bottom:112px!important}.tc #touch button[data-t=d]{right:126px!important;bottom:112px!important}.tc #touch button[data-t=h]{right:196px!important;left:auto!important;bottom:150px!important}
+ .tc #touch button[data-t=x]{width:46px!important;height:40px!important;right:110px!important;top:56px!important;bottom:auto!important;font-size:12px!important}
+ #hBR{top:8px!important;left:140px!important;transform:scale(.4)!important}}}
 @media (max-width:600px),(max-height:520px){#hud .hb{background:rgba(14,16,19,.52);backdrop-filter:none}}
 /* TELEFONO IN VERTICALE: pulsanti in fila in basso, strumenti piccoli sopra di loro, la pista libera al centro */
 @media (orientation:portrait) and (max-width:600px){
@@ -3838,7 +3841,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='14122026.1134';
+const GTR_VER='14122026.1138';
 function renderHome(){
  const sp=CAR[save.active];
  if(BASE){
