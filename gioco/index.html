@@ -2712,7 +2712,7 @@ function walls(c,dt){if(c.gone)return;dt=dt||1/60;
   if(pg){const ad=Math.abs(d),cIn=Math.abs(c.cd)>t.pit.wall&&Math.sign(c.cd)===t.pit.side;
    if(pg.z==='lane'){pen=cIn?Math.max(ad-pg.o2,(t.pit.wall+.3)-ad):ad-(t.pit.wall-.3);
     if(cIn&&(t.pit.wall+.3)-ad>0&&(t.pit.wall+.3)-ad>=ad-pg.o2){const sg=Math.sign(d);if(pen>worst){worst=pen;px0=px;pz0=pz;nx=-t.nx[j]*sg;nz=-t.nz[j]*sg;}continue;}}
-   else pen=ad-Math.max(W,pg.o2);}
+   else pen=ad-(pg.o2-pg.o1>1.2?pg.o2+.55:Math.max(W,pg.o2));} // ingresso e uscita: il muretto esterno della corsia (quello che si vede) è solido
   if(pen>worst){worst=pen;px0=px;pz0=pz;const sg=Math.sign(d)||1;nx=t.nx[j]*sg;nz=t.nz[j]*sg;}}
  // strada aperta: oltre l'inizio e oltre la fine (dopo lo spazio di frenata) c'è una barriera
  if(t.open&&(c.si<4||c.si>t.N-5)){const e=c.si<4?0:t.N-1,sg=c.si<4?-1:1,f=((c.x-t.px[e])*t.tx[e]+(c.z-t.pz[e])*t.tz[e])*sg;if(f>-1){const ux=t.tx[e]*sg,uz=t.tz[e]*sg,pn=f+1;c.x-=ux*pn;c.z-=uz*pn;const wx=c.vx*ch-c.vy*sh,wz=c.vx*sh+c.vy*ch,vn=wx*ux+wz*uz;if(vn>0){const nx2=wx-ux*vn*1.3,nz2=wz-uz*vn*1.3;c.vx=nx2*ch+nz2*sh;c.vy=-nx2*sh+nz2*ch;if(vn>4){c.hitR=Math.min(1,vn/10);addDmg(c,c.x+ux*2,c.z+uz*2,(vn-4)*.04);sfxHit(vn/14,c.x,c.z,'wall');}}}}
@@ -3966,7 +3966,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='14122026.2043';
+const GTR_VER='14122026.2047';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
