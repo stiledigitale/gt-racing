@@ -3855,7 +3855,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='14122026.1642';
+const GTR_VER='14122026.1651';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
@@ -4837,9 +4837,11 @@ async function loadCloud(){try{
  // prima la copia accanto al gioco (sito, gioco di Claude), poi quella del sito (app desktop, file singolo)
  let pk=null;for(const u of ['content/salvataggio.json',SITE+'/content/salvataggio.json']){if(u.startsWith('http')&&/gt-racing/.test(location.host))continue;try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),4000);const r=await fetch(u+'?t='+Date.now(),{cache:'no-store',signal:ac.signal});clearTimeout(tm);if(!r.ok)continue;const j=JSON.parse(await r.text());if(j&&j.rev&&(!pk||j.rev>pk.rev))pk=j;}catch(e){}}
  if(pk&&pk.format==='gt-racing-pack'&&pk.rev)CLOUD.site=pk;
- // nella versione Claude conta anche l'archivio del gioco, che è più fresco del sito (il sito si aggiorna ogni 30 minuti)
+ // Supabase: il salvataggio più fresco (scritto dal gioco di Claude); i modelli si scaricano solo se mancano
+ try{const d=await sbGetDati();if(d&&d.rev&&(!pk||d.rev>pk.rev)){if(!save.cloudRev||d.rev>save.cloudRev||PUBLIC)await sbFillModels(d);pk=d;}}catch(e){CLOUD.sbErr=e&&e.message||String(e);}
+ // nella versione Claude conta anche la copia di riserva nell'archivio del gioco
  if(!PUBLIC){try{const db=window.claude&&window.claude.use?await Promise.race([window.claude.use('db'),new Promise(r=>setTimeout(()=>r(null),6000))]):null;if(db){const sn=await db.doc('contenuti/dati').get();if(sn&&sn.exists){const d=JSON.parse(JSON.stringify(sn.data()));if(d&&d.rev&&(!pk||d.rev>pk.rev)){
-   const ms=[];for(const id of d.models||[]){const idv=typeof id==='string'?id:id.id;if(MODELS[idv])continue;try{const m=await db.doc('contenuti/m_'+idv).get();if(m&&m.exists)ms.push(JSON.parse(JSON.stringify(m.data())));}catch(e){}}d.models=ms;pk=d;}}}}catch(e){}}
+   const ms=[];for(const id of d.models||[]){const idv=typeof id==='string'?id:id.id;if(MODELS[idv])continue;try{const m=await db.doc('contenuti/m_'+idv).get();if(m&&m.exists)ms.push(JSON.parse(JSON.stringify(m.data())));else{const x=await sbGetModel(id).catch(()=>null);if(x)ms.push(x);}}catch(e){}}d.models=ms;pk=d;}}}}catch(e){}}
  if(!pk||pk.format!=='gt-racing-pack'||!pk.rev){if(!save.syncH&&!PUBLIC){syncMark();persist();}return;}
  CLOUD.rev=pk.rev;CLOUD.when=pk.saved||pk.created;
  if(save.cloudRev&&pk.rev<=save.cloudRev&&!(PUBLIC&&packSig(pk)!==save.cloudSig)){if(!save.syncH&&!PUBLIC){syncMark();persist();}cloudBtnUpd();return;} // sul sito pubblico vale sempre il salvataggio online
@@ -4858,9 +4860,39 @@ function localChanges(force){const cur=localItems(),H=save.syncH,ch=new Set(),de
 function itemsPack(m,base){const pk=Object.assign({},base,{cars:[],carCfg:{},tracks:[],trOv:{},std:null});
  for(const[k,v]of m){const i=k.indexOf(':'),t=i<0?k:k.slice(0,i),id=i<0?'':k.slice(i+1);
   if(t==='car')pk.cars.push(v);else if(t==='cfg')pk.carCfg[id]=v;else if(t==='trk')pk.tracks.push(v);else if(t==='ov')pk.trOv[id]=v;else if(t==='std')pk.std=v;}return pk;}
+// ===== SUPABASE: magazzino dei contenuti condiviso tra gioco di Claude, sito e app desktop =====
+// Tabella gtr_contenuti: riga 'dati' = pacchetto (senza modelli), righe 'm_<id>_<nnn>' = pezzi dei modelli 3D.
+// Il sito e l'app la LEGGONO con la chiave pubblica; scrive solo il gioco aperto in Claude, tramite il tuo collegamento a Supabase.
+const SBP='skqmwnoewpqflpfaiuzj',SB_CH=300000;let SBM=null;
+async function sbMcp(){if(PUBLIC)return null;if(SBM)return SBM;try{const m=window.claude&&window.claude.use?await Promise.race([window.claude.use('mcp'),new Promise(r=>setTimeout(()=>r(null),8000))]):null;if(m)SBM=m;return m||null;}catch(e){return null;}}
+function sbRows(r){const p=r&&r.payload;let t=typeof p==='string'?p:(p&&typeof p.result==='string'?p.result:null);if(t==null){if(Array.isArray(p))return p;if(p&&Array.isArray(p.result))return p.result;t=JSON.stringify(p||[]);}
+ const mm=t.match(/<untrusted-data-[^>]*>\s*([\s\S]*?)\s*<\/untrusted-data/);try{const j=JSON.parse(mm?mm[1]:t);return Array.isArray(j)?j:[];}catch(e){return[];}}
+async function sbSql(q){const m=await sbMcp();if(!m)throw new Error('collegamento a Supabase non disponibile');return sbRows(await m.callTool('Supabase','execute_sql',{project_id:SBP,query:q},{cache:false}));}
+function sqlStr(x){let tg;do{tg='gt'+Math.random().toString(36).slice(2,8);}while(x.includes('$'+tg+'$'));return '$'+tg+'$'+x+'$'+tg+'$';}
+function sqlId(x){return "'"+String(x).replace(/[^A-Za-z0-9_\-]/g,'')+"'";}
+// lettura dal sito/app (chiave pubblica, solo lettura)
+async function sbRest(q){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),6000);try{const r=await fetch(GTR.url+'/rest/v1/gtr_contenuti?'+q,{headers:{apikey:GTR.key,Authorization:'Bearer '+GTR.key},cache:'no-store',signal:ac.signal});clearTimeout(tm);return r.ok?await r.json():null;}catch(e){clearTimeout(tm);return null;}}
+async function sbGetDati(){if(PUBLIC||!window.claude){const r=await sbRest('id=eq.dati&select=rev,body');return r&&r[0]?JSON.parse(r[0].body):null;}
+ const r=await sbSql("select rev, body from public.gtr_contenuti where id='dati'");return r[0]?JSON.parse(r[0].body):null;}
+async function sbGetModel(e){const id=typeof e==='string'?e:e.id,n=(e&&e.n)||1;let txt='';
+ for(let i=0;i<n;i++){const k='m_'+id+'_'+String(i).padStart(3,'0');let b=null;
+  if(PUBLIC||!window.claude){const r=await sbRest('id=eq.'+encodeURIComponent(k)+'&select=body');b=r&&r[0]&&r[0].body;}else{const r=await sbSql('select body from public.gtr_contenuti where id='+sqlId(k));b=r[0]&&r[0].body;}
+  if(b==null)return null;txt+=b;}
+ try{return JSON.parse(txt);}catch(e){return null;}}
+// porta nel pacchetto i modelli che questo dispositivo non ha ancora
+async function sbFillModels(pk){const out=[];for(const e of pk.models||[]){if(e&&typeof e==='object'&&e.data){out.push(e);continue;}const id=typeof e==='string'?e:e&&e.id;if(!id||MODELS[id])continue;try{const m=await sbGetModel(e);if(m)out.push(m);}catch(x){}}pk.models=out;return pk;}
+async function sbSave(merged,pk,rev){save.sbM=save.sbM||{};const list=[];
+ for(const md of pk.models||[]){const txt=JSON.stringify(md),n=Math.max(1,Math.ceil(txt.length/SB_CH)),k=md.id+':'+md.data.length;list.push({id:md.id,n});
+  if(save.sbM[md.id]===k)continue;
+  for(let i=0;i<n;i++){const key='m_'+md.id+'_'+String(i).padStart(3,'0');await sbSql('insert into public.gtr_contenuti(id,rev,body) values('+sqlId(key)+','+rev+','+sqlStr(txt.slice(i*SB_CH,(i+1)*SB_CH))+') on conflict(id) do update set rev=excluded.rev, body=excluded.body, updated_at=now()');}
+  save.sbM[md.id]=k;}
+ const dati=Object.assign({},merged,{models:list,rev,saved:new Date(rev).toISOString(),name:'Salvataggio online',dev:(navigator.userAgent.match(/\(([^;)]*)/)||[])[1]||''});
+ await sbSql("insert into public.gtr_contenuti(id,rev,body) values('dati',"+rev+','+sqlStr(JSON.stringify(dati))+') on conflict(id) do update set rev=excluded.rev, body=excluded.body, updated_at=now()');
+ return dati;}
 // la versione online più recente: archivio del gioco (subito aggiornato) o file del sito (pubblicato ogni 30 minuti)
 async function remoteLatest(db){let best=null;
- try{const sn=await db.doc('contenuti/dati').get();if(sn&&sn.exists){const d=JSON.parse(JSON.stringify(sn.data()));if(d&&d.rev)best=d;}}catch(e){}
+ try{const d=await sbGetDati();if(d&&d.rev)best=d;}catch(e){CLOUD.sbErr=e&&e.message||String(e);}
+ if(db)try{const sn=await db.doc('contenuti/dati').get();if(sn&&sn.exists){const d=JSON.parse(JSON.stringify(sn.data()));if(d&&d.rev&&(!best||d.rev>best.rev))best=d;}}catch(e){}
  if(CLOUD.site&&CLOUD.site.rev&&(!best||CLOUD.site.rev>best.rev))best=CLOUD.site;return best;}
 // porta su questo dispositivo le voci arrivate da un altro, senza toccare quelle cambiate qui e non ancora salvate
 async function mergeIn(pk){const{ch}=localChanges(false),keep=new Map();for(const[k,v]of localItems())if(ch.has(k))keep.set(k,JSON.parse(JSON.stringify(v)));
@@ -4870,24 +4902,26 @@ async function mergeIn(pk){const{ch}=localChanges(false),keep=new Map();for(cons
  // l'impronta ricorda la versione online: le voci tenute restano «da salvare»
  const H={};for(const[k,v]of pkItems(pk))H[k]=hstr(JSON.stringify(v));save.syncH=H;persist();return n;}
 async function cloudSave(auto){if(CLOUD.busy||PUBLIC)return;
- const db=window.claude&&window.claude.use?await window.claude.use('db').catch(()=>null):null;
- if(!db){if(!auto){CLOUD.msg='Il salvataggio online si fa dal gioco aperto in Claude';toast(CLOUD.msg);}return;}
+ if(!window.claude||!window.claude.use){if(!auto){CLOUD.msg='Il salvataggio online si fa dal gioco aperto in Claude';toast(CLOUD.msg);}return;}
+ const db=await Promise.race([window.claude.use('db').catch(()=>null),new Promise(r=>setTimeout(()=>r(null),8000))]);
  const force=!auto&&!save.syncH;const{cur,ch,del}=localChanges(force);
  if(auto&&!ch.size&&!del.size){CLOUD.lastChk=Date.now();return;}
  CLOUD.busy=true;cloudBtnUpd();if(!auto){toast('☁ Salvo online…');if(document.querySelector('#cloudBox'))renderContent();}
  try{const remote=await remoteLatest(db);
   // unione: versione online + le voci cambiate qui (e tolte quelle cancellate qui)
   const m=remote?pkItems(remote):new Map();for(const k of ch)m.set(k,cur.get(k));for(const k of del)m.delete(k);
-  const pk=await buildPack();const merged=itemsPack(m,pk);
-  save.dbM=save.dbM||{};
-  for(const md of pk.models||[]){const k=md.id+':'+md.data.length;if(save.dbM[md.id]===k)continue;await db.doc('contenuti/m_'+md.id).set(md);save.dbM[md.id]=k;}
-  const ids=new Set([...(remote&&remote.models||[]).map(x=>typeof x==='string'?x:x.id),...(pk.models||[]).map(x=>x.id)]);
-  const rev=Date.now(),dati=Object.assign({},merged,{models:[...ids],rev,saved:new Date(rev).toISOString(),name:'Salvataggio online',dev:(navigator.userAgent.match(/\(([^;)]*)/)||[])[1]||''});
-  await db.doc('contenuti/dati').set(JSON.parse(JSON.stringify(dati)));
+  const pk=await buildPack();const merged=itemsPack(m,pk);const rev=Date.now();let where='';
+  // 1) Supabase: lo leggono subito il sito e l'app desktop
+  try{await sbSave(merged,pk,rev);where='sb';CLOUD.sbErr='';}catch(e){CLOUD.sbErr=e&&e.message||String(e);}
+  // 2) copia di riserva nell'archivio del gioco di Claude (solo il pacchetto, i modelli restano su Supabase)
+  if(db){try{if(where!=='sb'){save.dbM=save.dbM||{};for(const md of pk.models||[]){const k=md.id+':'+md.data.length;if(save.dbM[md.id]===k)continue;await db.doc('contenuti/m_'+md.id).set(md);save.dbM[md.id]=k;}}
+   const ids=(pk.models||[]).map(x=>({id:x.id,n:Math.max(1,Math.ceil(JSON.stringify(x).length/SB_CH))}));
+   await db.doc('contenuti/dati').set(JSON.parse(JSON.stringify(Object.assign({},merged,{models:ids,rev,saved:new Date(rev).toISOString(),name:'Salvataggio online'}))));if(!where)where='db';}catch(e){}}
+  if(!where)throw new Error(CLOUD.sbErr||'nessun archivio online raggiungibile');
   // questo dispositivo ora ha anche le voci degli altri
   if(remote)await mergeIn(Object.assign({},merged,{models:[]}));
   syncMark();save.cloudRev=rev;save.cloudSig=packSig(await buildPack());save.cloudAt=rev;persist();
-  const hh=new Date(rev).toTimeString().slice(0,5);CLOUD.msg='☁ Salvato online alle '+hh+' ('+ch.size+' modifiche). Sul sito pubblico arriva entro 30 minuti.';toast(CLOUD.msg);
+  const hh=new Date(rev).toTimeString().slice(0,5);CLOUD.msg=where==='sb'?'☁ Salvato online alle '+hh+(ch.size?' ('+ch.size+' modifiche)':'')+': è già sul sito e sull\'app.':'☁ Salvato alle '+hh+' solo nel gioco di Claude: Supabase non risponde ('+(CLOUD.sbErr||'')+'). Riprova più tardi.';toast(CLOUD.msg);
  }catch(e){CLOUD.msg='Salvataggio online non riuscito: '+(e&&e.message||e);toast(CLOUD.msg);}
  CLOUD.busy=false;cloudBtnUpd();if(document.querySelector('#cloudBox'))renderContent();}
 function cloudAuto(){if(!PUBLIC&&save.opts.cloudAuto!==false)setTimeout(()=>cloudSave(true),300);}
@@ -4907,7 +4941,7 @@ function renderContent(){if(PUBLIC)return;const nm=Object.keys(MODELS).filter(k=
   <div class="bar" style="margin-top:10px"><button class="pri" data-a="cexp">💾 Salva tutto in un file</button><button data-a="cimp">📂 Carica un pacchetto</button></div>
   <p class="mu" style="font-size:14px;margin-top:8px">Il file contiene tutto: auto, regolazioni, piste, modifiche alle piste di serie e i modelli 3D (anche quelli usati come oggetti nelle piste). Caricandolo su un altro dispositivo ritrovi tutto. <b>Mandalo a Claude</b> e diventa un modulo fisso del gioco, per tutti.</p></div>
  <div class="card" id="cloudBox"><b>☁ Salvataggio per il sito</b> <span class="mu">· gt-racing.pages.dev e app desktop</span>
-  <p class="mu" style="font-size:14px;margin:6px 0">Salva auto, regolazioni, piste e modelli 3D. Il gioco salva da solo ogni 30 minuti e quando esci da un editor (solo quello che hai cambiato su questo dispositivo); il sito pubblico si aggiorna entro 30 minuti. Prima di spegnere o cambiare PC premi «☁ Salva online». ${CLOUD.rev?'Versione sul sito: '+esc(new Date(CLOUD.when||CLOUD.rev).toLocaleString().slice(0,17)):''}</p>
+  <p class="mu" style="font-size:14px;margin:6px 0">Salva auto, regolazioni, piste e modelli 3D. Il gioco salva da solo ogni 30 minuti e quando esci da un editor (solo quello che hai cambiato su questo dispositivo). Il salvataggio va su Supabase: il sito e l'app desktop lo vedono subito. Prima di spegnere o cambiare PC premi «☁ Salva online». ${CLOUD.rev?'Versione sul sito: '+esc(new Date(CLOUD.when||CLOUD.rev).toLocaleString().slice(0,17)):''}</p>
   <div class="bar"><button class="pri" data-a="csave"${CLOUD.busy?' disabled':''}>${CLOUD.busy?'Salvo…':'☁ Salva online'}</button><button data-a="cpull">⟳ Riprendi dal sito</button></div>
   <p class="mu" style="font-size:13px;margin:4px 0 0">«Riprendi dal sito» rimette su questo PC auto, regolazioni e piste come sono sul sito (le modifiche fatte solo qui vengono sostituite).</p>
   <div class="tog" style="margin-top:6px"><span>Salva da solo quando esci dagli editor</span><div class="opts"><button class="${save.opts.cloudAuto!==false?'on':''}" data-a="cauto" data-v="1">Sì</button><button class="${save.opts.cloudAuto===false?'on':''}" data-a="cauto" data-v="0">No</button></div></div>
