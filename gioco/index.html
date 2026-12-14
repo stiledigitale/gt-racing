@@ -1158,7 +1158,10 @@ function placeObjs(g,t,d,brk){
  // alberi e sassi mai nelle vie di fuga: fuori dalla fascia percorribile, dalla sabbia e dall'asfalto di fuga (su circuito)
  const Wf=t.hw+t.ro,offT=ob=>{const i=nearestFull(t,ob.x,ob.z),o=(ob.x-t.px[i])*t.nx[i]+(ob.z-t.pz[i])*t.nz[i];return[i,o];};
  const inRun=ob=>{if(t.d.city||t.road)return false;const[i,o]=offT(ob),q=o>0?0:1,r=(ob.t==='pino'?1.6:ob.t==='sasso'?1.5:2.4)*(ob.s||1),sand=t.sw?t.sw[q][i]:0;return Math.abs(o)-r<Math.max(Wf+.5,t.hw+2.9+sand+1.5);};
- const B={albero:[],pino:[],sasso:[]};const BS=new Set();for(const ob of d.objs||[])if(B[ob.t]&&!onPit(ob)&&!inRun(ob)){B[ob.t].push(ob);BS.add(ob);}
+ const B={albero:[],pino:[],sasso:[]};// ingombri delle costruzioni già piazzate (tribune, box, torri, gazebo, case, bus): niente alberi dentro o sopra
+ const FP=[];{const bb=new THREE.Box3(),sz=new THREE.Vector3();for(const ch of g.children){if(ch.isInstancedMesh||ch.isLine||ch.isPoints)continue;bb.setFromObject(ch);if(bb.isEmpty())continue;bb.getSize(sz);if(sz.y<1.6||sz.x>140||sz.z>140||sz.x*sz.z<4)continue;FP.push([bb.min.x-2,bb.max.x+2,bb.min.z-2,bb.max.z+2]);}}
+ const inFP=ob=>{for(const f of FP)if(ob.x>f[0]&&ob.x<f[1]&&ob.z>f[2]&&ob.z<f[3])return true;return false;};
+ const BS=new Set();for(const ob of d.objs||[])if(B[ob.t]&&!onPit(ob)&&!inRun(ob)&&!inFP(ob)){B[ob.t].push(ob);BS.add(ob);}
  const dm=new THREE.Object3D(),col=new THREE.Color(),greens=[0x6cc13e,0x58ad35,0x82cf4c,0x4b9a32,0x9ad45a,0x63b83a],pg=[0x2f7a35,0x37853b,0x2a6e30];
  const IDX=new Map();(d.objs||[]).forEach((o,k)=>IDX.set(o,k));const ins=(geo,mt,list,fn,sh=true)=>{if(!list.length)return;const im=new THREE.InstancedMesh(geo,mt,list.length);im.userData.oids=list.map(o=>IDX.get(o));list.forEach((ob,k)=>{dm.position.set(ob.x,0,ob.z);dm.rotation.set(0,-(ob.r||0)*Math.PI/180,0);dm.scale.setScalar(ob.s||1);const c=fn(ob,k);dm.updateMatrix();im.setMatrixAt(k,dm.matrix);if(c!=null){col.set(c);im.setColorAt(k,col);}});im.castShadow=sh;im.receiveShadow=true;g.add(im);};
  const WH=new THREE.MeshPhongMaterial({color:0xffffff,flatShading:true,shininess:0,specular:0});
@@ -3917,7 +3920,7 @@ function drawTrackPrev(id){const cv2=$('#preTr');if(!cv2)return;const t=trackDat
  const path=()=>{x.beginPath();for(let i=0;i<(t.open?t.N:t.N+1);i++){const[q,r]=P(i%t.N);i?x.lineTo(q,r):x.moveTo(q,r);}};
  x.lineJoin='round';path();x.strokeStyle='#0d0e10';x.lineWidth=11;x.stroke();path();x.strokeStyle='#5d6068';x.lineWidth=7;x.stroke();
  for(let i=0;i<t.N;i++)if(t.kerb[i]&&i%3===0){const[q,r]=P(i);x.fillStyle=(i>>2)%2?'#e5332a':'#fff';x.fillRect(q-1.5,r-1.5,3,3);}
- const[q0,r0]=P(0),[q1,r1]=P(3),an=Math.atan2(r1-r0,q1-q0);x.save();x.translate(q0,r0);x.rotate(an+Math.PI/2);x.fillStyle='#fff';x.fillRect(-9,-2,18,4);x.restore();
+ const i0=t.open?(t.startI||0):0,[q0,r0]=P(i0),[q1,r1]=P(i0+3),an=Math.atan2(r1-r0,q1-q0);if(t.open){const iF=t.finI!=null?t.finI:t.N-1,[qf,rf]=P(iF),[qg,rg]=P(Math.max(0,iF-3)),af=Math.atan2(rf-rg,qf-qg);x.save();x.translate(qf,rf);x.rotate(af+Math.PI/2);for(let k=-2;k<2;k++)for(let j=0;j<2;j++){x.fillStyle=(k+j)%2?'#111':'#fff';x.fillRect(k*4.5,-4+j*4,4.5,4);}x.restore();}x.save();x.translate(q0,r0);x.rotate(an+Math.PI/2);x.fillStyle='#fff';x.fillRect(-9,-2,18,4);x.restore();
  x.save();x.translate(q1,r1);x.rotate(an);x.fillStyle='#f2c418';x.beginPath();x.moveTo(8,0);x.lineTo(-4,-6);x.lineTo(-4,6);x.fill();x.restore();
  let turns=0,inT=false,minR=1e9;for(let i=0;i<t.N;i++){const k=Math.abs(t.k[i]);if(k>1/90){if(!inT)turns++;inT=true;minR=Math.min(minR,1/k);}else if(k<1/150)inT=false;}
  let st=0,cur=0;for(let i=0;i<t.N*2;i++){if(Math.abs(t.k[i%t.N])<1/400){cur++;st=Math.max(st,cur);}else cur=0;}
@@ -3955,7 +3958,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='14122026.2013';
+const GTR_VER='14122026.2034';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
@@ -4285,6 +4288,17 @@ document.addEventListener('click',e=>{
   case'tracks':renderTracks();break;
   case'tnew':openTED(tedTemplate());break;
   case'tedit':{const tk=save.tracks.find(x=>x.id===v);if(tk)openTED(tk);break;}
+  case'totool':TED.otool=v;if(v==='ins'&&TED.sel&&TED.sel.k==='o'){}renderTED();break;
+  case'tonud':{const o=TED.sel&&TED.sel.k==='o'?TED.d.objs[TED.sel.i]:null;if(!o)break;const[dx,dz]=v.split('|').map(Number);o.x=Math.round((o.x+dx)*2)/2;o.z=Math.round((o.z+dz)*2)/2;TED.dirty=true;if(TED.v3)ted3Apply(TED.sel.i);renderTED();break;}
+  case'torot':{const o=TED.sel&&TED.sel.k==='o'?TED.d.objs[TED.sel.i]:null;if(!o)break;o.r=(((o.r||0)+Number(v))%360+360)%360;TED.dirty=true;if(TED.v3)ted3Apply(TED.sel.i);renderTED();break;}
+  case'tosc':{const o=TED.sel&&TED.sel.k==='o'?TED.d.objs[TED.sel.i]:null;if(!o)break;const k=Number(v);o.s=k?clamp(Math.round((o.s||1)*k*100)/100,.3,4):1;TED.dirty=true;if(TED.v3)ted3Apply(TED.sel.i);renderTED();break;}
+  case'todup':{const o=TED.sel&&TED.sel.k==='o'?TED.d.objs[TED.sel.i]:null;if(!o)break;const c=JSON.parse(JSON.stringify(o));delete c.gen;c.x+=3;c.z+=3;TED.d.objs.push(c);TED.sel={k:'o',i:TED.d.objs.length-1};TED.dirty=true;if(TED.v3)ted3Build();renderTED();break;}
+  case'tounsel':TED.sel=null;if(TED.v3&&typeof ted3Sel==='function')ted3Sel();renderTED();break;
+  case'tren':{const cur=(TRACKS[v]||{}).n||'';ovl(`<h2 style="margin:0 0 10px">Rinomina il tracciato</h2><input id="trnIn" maxlength="40" value="${esc(cur)}" style="width:100%;box-sizing:border-box;min-height:48px;font:700 20px Barlow,sans-serif;padding:0 12px;border-radius:8px;border:1px solid var(--ln);background:#11141a;color:#fff"><div class="bar" style="margin-top:12px"><button class="pri" data-a="tren2" data-v="${v}">Salva</button><button data-a="closeovl">Annulla</button></div>`);setTimeout(()=>{const e=$('#trnIn');if(e){e.focus();e.select();e.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();document.querySelector('[data-a="tren2"]').click();}};}},50);break;}
+  case'tren2':{const n=(($('#trnIn')||{}).value||'').trim().slice(0,40);if(n.length<2){toast('Nome troppo corto');break;}
+   if(v.startsWith('u')&&save.tracks.some(x=>'u'+x.id===v)){const tk=save.tracks.find(x=>'u'+x.id===v);tk.n=n;if(TRACKS[v])TRACKS[v].n=n;}
+   else if(TRACKS[v]){save.trOv=save.trOv||{};save.trOv[v]=save.trOv[v]||{};save.trOv[v].n=n;trApplyOv(v);}
+   persist();closeOvl();toast('Tracciato rinominato: '+n);renderTracks();break;}
   case'tbedit':{if(TRACKS[v])openTED(trEditData(v));break;}
   case'tbreset':{if(save.trOv){delete save.trOv[v];persist();}trApplyOv(v);toast('Pista originale ripristinata');renderTracks();break;}
   case'tcopy':{const s0=TRACKS[v];openTED({id:Date.now().toString(36),n:s0.n+' (copia)',hw:s0.hw,ro:s0.ro,gravel:!!s0.gravel,auto:true,pts:s0.pts.map(p=>p.slice()),objs:[],ver:0});break;}
@@ -5082,12 +5096,12 @@ function renderTracks(){
  <div class="bar"><button class="pri" data-a="tnew">Nuova pista</button><button data-a="timp">Importa da testo</button></div>
  ${save.tracks.map(tk=>{const td=trackData('u'+tk.id);return `<div class="card"><div class="t"><b>${esc(tk.n)}</b><span class="mu">${(td.len/1000).toFixed(2)} km</span></div><div class="mu" style="font-size:14px">${tk.gravel?'Sterrato':'Asfalto'} · larghezza ${tk.hw*2} m · ${(tk.objs||[]).length} oggetti</div>
   <canvas class="tthumb" data-tr="u${tk.id}" width="300" height="120" style="width:100%;max-width:300px;display:block;margin:6px 0"></canvas>
-  <div class="row"><button class="pri" data-a="tedit" data-v="${tk.id}">Modifica</button><button data-a="freego" data-v="u${tk.id}">Prova</button><button data-a="tdel" data-v="${tk.id}">Elimina</button></div></div>`}).join('')}
+  <div class="row"><button class="pri" data-a="tedit" data-v="${tk.id}">Modifica</button><button data-a="freego" data-v="u${tk.id}">Prova</button><button data-a="tren" data-v="u${tk.id}">✎ Rinomina</button><button data-a="tdel" data-v="${tk.id}">Elimina</button></div></div>`}).join('')}
  <h3>Piste di serie</h3>
- ${trBuiltins().map(k=>{const ov=!!(save.trOv||{})[k];return `<div class="card"><div class="t"><b>${esc(TRACKS[k].n)}</b>${ov?'<span class="mu">modificata</span>':''}</div><canvas class="tthumb" data-tr="${k}" width="300" height="120" style="width:100%;max-width:300px;display:block;margin:6px 0"></canvas><div class="row"><button class="pri" data-a="tbedit" data-v="${k}">Modifica</button><button data-a="tcopy" data-v="${k}">Copia</button>${ov?`<button data-a="tbreset" data-v="${k}">Ripristina originale</button>`:''}</div></div>`}).join('')}`);
+ ${trBuiltins().map(k=>{const ov=!!(save.trOv||{})[k];return `<div class="card"><div class="t"><b>${esc(TRACKS[k].n)}</b>${ov?'<span class="mu">modificata</span>':''}</div><canvas class="tthumb" data-tr="${k}" width="300" height="120" style="width:100%;max-width:300px;display:block;margin:6px 0"></canvas><div class="row"><button class="pri" data-a="tbedit" data-v="${k}">Modifica</button><button data-a="tcopy" data-v="${k}">Copia</button><button data-a="tren" data-v="${k}">✎ Rinomina</button>${ov?`<button data-a="tbreset" data-v="${k}">Ripristina originale</button>`:''}</div></div>`}).join('')}`);
  P.querySelectorAll('canvas.tthumb').forEach(cv3=>{try{const t=trackData(cv3.dataset.tr),x=cv3.getContext('2d'),W=cv3.width,H=cv3.height;let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let i=0;i<t.N;i++){a=Math.min(a,t.px[i]);b=Math.max(b,t.px[i]);c=Math.min(c,t.pz[i]);d=Math.max(d,t.pz[i]);}
-  const s=Math.min((W-16)/(b-a),(H-16)/(d-c)),ox=(W-(b-a)*s)/2,oz=(H-(d-c)*s)/2;x.beginPath();for(let i=0;i<=t.N;i++){const q=ox+(t.px[i%t.N]-a)*s,r=oz+(t.pz[i%t.N]-c)*s;i?x.lineTo(q,r):x.moveTo(q,r);}x.lineJoin='round';x.strokeStyle='#0d0e10';x.lineWidth=7;x.stroke();x.strokeStyle='#8a8d95';x.lineWidth=4;x.stroke();
-  x.fillStyle='#f2c418';x.beginPath();x.arc(ox+(t.px[0]-a)*s,oz+(t.pz[0]-c)*s,4,0,6.3);x.fill();}catch(e){}});
+  const s=Math.min((W-16)/(b-a),(H-16)/(d-c)),ox=(W-(b-a)*s)/2,oz=(H-(d-c)*s)/2;x.beginPath();for(let i=0;i<(t.open?t.N:t.N+1);i++){const q=ox+(t.px[i%t.N]-a)*s,r=oz+(t.pz[i%t.N]-c)*s;i?x.lineTo(q,r):x.moveTo(q,r);}x.lineJoin='round';x.lineCap='round';x.strokeStyle='#0d0e10';x.lineWidth=7;x.stroke();x.strokeStyle='#8a8d95';x.lineWidth=4;x.stroke();
+  const dot=(i,col)=>{x.fillStyle=col;x.beginPath();x.arc(ox+(t.px[i]-a)*s,oz+(t.pz[i]-c)*s,4,0,6.3);x.fill();};if(t.open){dot(t.startI||0,'#3fdc6b');dot(t.finI!=null?t.finI:t.N-1,'#ffffff');}else dot(0,'#f2c418');}catch(e){}});
 }
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='lbTr'){LB.tr=e.target.value;renderBoards();return;}if(e.target&&e.target.id==='mpTr'&&MP&&MP.host){MP.cfg.tr=e.target.value;mpSend({t:'cfg',cfg:MP.cfg});renderLobby();return;}if(e.target&&e.target.id==='tedSw'&&TED.on){const v=e.target.value;if(TED.dirty)tedSave();if(v==='__new')openTED(tedTemplate());else if(v.startsWith('b_')){const k=v.slice(2);if(TRACKS[k])openTED(trEditData(k));}else{const tk=save.tracks.find(x=>x.id===v);if(tk)openTED(tk);}}});
 function openTED(tk){if(PUBLIC)return;
@@ -5156,7 +5170,7 @@ function tedDraw(){
    c.fillStyle='#fff';c.font=`800 ${11*dp}px Barlow`;c.textAlign='center';c.textBaseline='middle';c.fillText(Math.round(e),sx,sy+.5);});}
  if(TED.mode==='punti')d.pts.forEach((p,k)=>{const[sx,sy]=w2s(p[0],p[1]);const sel=TED.sel&&TED.sel.k==='p'&&TED.sel.i===k;c.beginPath();c.arc(sx,sy,(sel?10:8)*dp,0,TAU);c.fillStyle=k===0?(d.stage?'#3ccf5a':'#ffd23a'):d.stage&&k===d.pts.length-1?'#ffd23a':sel?'#e5332a':'#fff';c.fill();c.lineWidth=2*dp;c.strokeStyle='#111';c.stroke();
   c.fillStyle='#111';c.font=`700 ${11*dp}px Barlow`;c.textAlign='center';c.textBaseline='middle';c.fillText(k+1,sx,sy+.5);});
- {const RT={terra:(TED.tdir||1)>0?'⬆ Tocca o trascina sulla mappa per ALZARE il terreno':'⬇ Tocca o trascina sulla mappa per ABBASSARE il terreno',quota:'Tocca un punto per cambiarne la quota',dosso:'Tocca la pista: nuovo dosso · trascina per spostare',colline:'Tocca il prato: nuova collina · trascina per spostare'};const tx=TED.mode==='rilievo'?RT[TED.rtool||'terra']:TED.mode==='punti'?'Trascina i punti · doppio clic sulla pista: nuovo punto':'Clic: piazza "'+tedPropName(TED.prop)+'" · trascina per spostare';c.font=`600 ${13*dp}px Barlow`;const tw=c.measureText(tx).width;
+ {const RT={terra:(TED.tdir||1)>0?'⬆ Tocca o trascina sulla mappa per ALZARE il terreno':'⬇ Tocca o trascina sulla mappa per ABBASSARE il terreno',quota:'Tocca un punto per cambiarne la quota',dosso:'Tocca la pista: nuovo dosso · trascina per spostare',colline:'Tocca il prato: nuova collina · trascina per spostare'};const tx=TED.mode==='rilievo'?RT[TED.rtool||'terra']:TED.mode==='punti'?'Trascina i punti · doppio clic sulla pista: nuovo punto':TED.otool==='ins'?'Clic: piazza "'+tedPropName(TED.prop)+'" · trascina un oggetto per spostarlo':'Clic su un oggetto: selezionalo · trascina per spostarlo';c.font=`600 ${13*dp}px Barlow`;const tw=c.measureText(tx).width;
  c.fillStyle='rgba(14,16,19,.75)';c.fillRect(10*dp,Hd-36*dp,tw+16*dp,26*dp);c.fillStyle='#fff';c.textAlign='left';c.textBaseline='middle';c.fillText(tx,18*dp,Hd-23*dp);}
 }
 function tedPropName(t){return t&&t.startsWith('m:')?(MODELS[t.slice(2)]||{name:'modello'}).name:(PROPS[t]||{n:'oggetto'}).n}
@@ -5189,7 +5203,7 @@ function tedPropName(t){return t&&t.startsWith('m:')?(MODELS[t.slice(2)]||{name:
    if(TED.v3)ted3Build();renderTED();st=null;return;}
   if(st.t==='paint'){if(TED.v3)ted3Build();renderTED();st=null;return;}
   if((st.t==='b'||st.t==='h')&&TED.v3)ted3Build();
-  if(st.t==='pan'&&!st.moved){if(TED.mode==='oggetti'&&TED.prop){const[x,z]=s2w(sx,sy);TED.d.objs.push({t:TED.prop,x:Math.round(x*2)/2,z:Math.round(z*2)/2,r:0,s:1});TED.sel={k:'o',i:TED.d.objs.length-1};tedOrient(TED.sel.i);TED.dirty=true;renderTED();}else if(TED.sel){TED.sel=null;renderTED();}}
+  if(st.t==='pan'&&!st.moved){if(TED.mode==='oggetti'&&TED.prop&&TED.otool==='ins'){const[x,z]=s2w(sx,sy);TED.d.objs.push({t:TED.prop,x:Math.round(x*2)/2,z:Math.round(z*2)/2,r:0,s:1});TED.sel={k:'o',i:TED.d.objs.length-1};tedOrient(TED.sel.i);TED.dirty=true;renderTED();}else if(TED.sel){TED.sel=null;renderTED();}}
   if(st.t==='p'){tedCheck();renderTED();}st=null;});
  ted.addEventListener('dblclick',e=>{if(!TED.on||TED.mode!=='punti')return;const[sx,sy]=pos(e);const[x,z]=s2w(sx,sy),p=TED.d.pts;let bi=0,bd=1e18;
   for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz||1;const u=clamp(((x-a[0])*dx+(z-a[1])*dz)/l,0,1);const d=Math.hypot(a[0]+dx*u-x,a[1]+dz*u-z);if(d<bd){bd=d;bi=i;}}
@@ -5230,7 +5244,7 @@ function ted3Sel(){if(TED.selMk){scene.remove(TED.selMk);TED.selMk=null;}const s
   if(st.t==='orb'){O.yaw=st.o.yaw+dx*.006;O.pitch=clamp(st.o.pitch+dy*.005,.12,1.5);}
   else{const k=O.dist/700,cy=Math.cos(O.yaw),sy=Math.sin(O.yaw);O.tx=st.o.tx+(dx*sy-dy*cy)*k;O.tz=st.o.tz+(-dx*cy-dy*sy)*k;}});
  cv.addEventListener('pointerup',e=>{if(!TED.on||!TED.v3||!st)return;
-  if(st.t==='orb'&&!st.moved){if(TED.mode==='oggetti'&&TED.prop){const g=ground(e);if(g){TED.d.objs.push({t:TED.prop,x:Math.round(g.x*2)/2,z:Math.round(g.z*2)/2,r:0,s:1});TED.sel={k:'o',i:TED.d.objs.length-1};tedOrient(TED.sel.i);TED.dirty=true;ted3Build();renderTED();}}else if(TED.sel){TED.sel=null;ted3Sel();renderTED();}}
+  if(st.t==='orb'&&!st.moved){if(TED.mode==='oggetti'&&TED.prop&&TED.otool==='ins'){const g=ground(e);if(g){TED.d.objs.push({t:TED.prop,x:Math.round(g.x*2)/2,z:Math.round(g.z*2)/2,r:0,s:1});TED.sel={k:'o',i:TED.d.objs.length-1};tedOrient(TED.sel.i);TED.dirty=true;ted3Build();renderTED();}}else if(TED.sel){TED.sel=null;ted3Sel();renderTED();}}
   st=null;});
  cv.addEventListener('contextmenu',e=>{if(TED.on&&TED.v3)e.preventDefault();});
  cv.addEventListener('wheel',e=>{if(!TED.on||!TED.v3)return;e.preventDefault();TED.o3.dist=clamp(TED.o3.dist*(e.deltaY>0?1.12:.89),15,2200);},{passive:false});}
@@ -5301,7 +5315,7 @@ function renderTED(){
   <span class="sp"></span><button data-a="tsave">💾 Salva</button><button class="pri" data-a="ttry">Prova in pista</button></div>
   <div class="er2"><button class="${TED.mode==='punti'?'on':''}" data-a="tmode" data-v="punti">Tracciato</button><button class="${TED.mode==='box'?'on':''}" data-a="tmode" data-v="box">Box e traguardo</button><button class="${TED.mode==='oggetti'?'on':''}" data-a="tmode" data-v="oggetti">Oggetti 3D</button><button class="${TED.mode==='rilievo'?'on':''}" data-a="tmode" data-v="rilievo">⛰ Salite e terreno</button>
   <span class="sp"></span><button class="${TED.v3?'':'on'}" data-a="tv3" data-v="0">2D</button><button class="${TED.v3?'on':''}" data-a="tv3" data-v="1">3D</button><button data-a="tfit">Centra</button></div>`;
- panel(`<input id="tdName" value="${esc(d.n)}" maxlength="40" style="width:100%;font:600 18px Barlow;min-height:40px;background:var(--pn2);color:var(--ink);border:1px solid var(--ln);border-radius:8px;padding:6px 10px">
+ panel(`<label for="tdName" class="mu" style="display:block;font-size:13px;margin:0 0 3px">✎ Nome del tracciato</label><input id="tdName" value="${esc(d.n)}" maxlength="40" style="width:100%;font:600 18px Barlow;min-height:40px;background:var(--pn2);color:var(--ink);border:1px solid var(--ln);border-radius:8px;padding:6px 10px">
  <div class="card" style="font-size:14px"><b>${(ch.len/1000||0).toFixed(2)} km</b> · curva più stretta ${Math.round(ch.minR||0)} m · ${d.pts.length} punti · ${d.objs.length} oggetti
  ${ch.msg.length?ch.msg.map(m=>`<div style="color:#ff8a80;margin-top:6px">${esc(m)}</div>`).join(''):'<div style="color:#7fe08a;margin-top:6px">Tracciato valido.</div>'}</div>
  ${TED.v3?'<p class="mu" style="font-size:12px">3D: trascina = gira · destro/Shift = sposta · rotellina = zoom. Oggetti: clic per selezionare e trascinare, clic sul prato per piazzare. I punti si muovono in 2D.</p>':''}
@@ -5320,21 +5334,28 @@ function renderTED(){
   <div class="tog"><span>Tipo di tracciato<br><span class="mu" style="font-size:14px">Strada: guardrail solo nelle curve strette e sui burroni, pubblico in piedi e fotografi a bordo strada.</span></span><div class="opts"><button class="${d.road?'':'on'}" data-a="tset" data-v="road|false">Circuito</button><button class="${d.road?'on':''}" data-a="tset" data-v="road|true">Strada</button></div></div>
   <div class="tog"><span>Scenario automatico<br><span class="mu" style="font-size:14px">Alberi, case, laghetto e cartelli generati da soli.</span></span><div class="opts"><button class="${d.auto!==false?'on':''}" data-a="tset" data-v="auto|true">Sì</button><button class="${d.auto===false?'on':''}" data-a="tset" data-v="auto|false">No</button></div></div>
   <div class="bar"><button data-a="trev">Inverti il senso</button></div>`:`
-  <p class="mu" style="font-size:14px">Scegli un oggetto e clicca sulla mappa per piazzarlo. Clicca un oggetto per selezionarlo e trascinalo per spostarlo. Le auto non urtano gli oggetti: mettili oltre la staccionata.</p>
+  <div class="bar" style="flex-wrap:wrap;gap:6px"><button class="${TED.otool==='ins'?'pri':''}" data-a="totool" data-v="ins">➕ Inserisci oggetto</button><button class="${TED.otool!=='ins'?'pri':''}" data-a="totool" data-v="sel">👆 Seleziona e modifica</button></div>
+  ${so?`<div class="card"><b>✔ Selezionato: ${esc(tedPropName(so.t))}</b>
+   <div class="set"><label>Posizione (metri)</label><div class="row" style="gap:6px;align-items:center"><span class="mu">X</span><input id="toX" type="number" step="0.5" value="${so.x}" style="width:90px;min-height:36px;background:#11141a;color:#fff;border:1px solid var(--ln);border-radius:6px;padding:0 6px"><span class="mu">Z</span><input id="toZ" type="number" step="0.5" value="${so.z}" style="width:90px;min-height:36px;background:#11141a;color:#fff;border:1px solid var(--ln);border-radius:6px;padding:0 6px"></div>
+    <div class="row" style="gap:4px;margin-top:6px"><button data-a="tonud" data-v="0|-1">↑</button><button data-a="tonud" data-v="0|1">↓</button><button data-a="tonud" data-v="-1|0">←</button><button data-a="tonud" data-v="1|0">→</button><span class="mu" style="font-size:12px;align-self:center">1 m per tocco</span></div></div>
+   ${sl('or','Rotazione',0,359,1,((so.r||0)%360+360)%360,x=>Math.round(x)+'°')}
+   <div class="row" style="gap:4px"><button data-a="torot" data-v="-15">⟲ 15°</button><button data-a="torot" data-v="15">⟳ 15°</button><button data-a="torot" data-v="90">⟳ 90°</button></div>
+   ${sl('os','Scala',.3,4,.05,so.s||1,x=>Math.round(x*100)+'%')}
+   <div class="row" style="gap:4px"><button data-a="tosc" data-v="0.9">− 10%</button><button data-a="tosc" data-v="1.1">+ 10%</button><button data-a="tosc" data-v="0">100%</button></div>
+   <div class="row" style="margin-top:6px"><button data-a="torient">Orienta verso la pista</button><button data-a="todup">Duplica</button><button data-a="tdelsel">Elimina</button><button data-a="tounsel">Deseleziona</button></div></div>`:''}
+  <p class="mu" style="font-size:14px">${TED.otool==='ins'?'Scegli l\'oggetto qui sotto e clicca sulla mappa per piazzarlo (resta selezionato per regolarlo).':'Clicca un oggetto per selezionarlo; trascinalo per spostarlo, poi regola posizione, rotazione e scala qui sotto.'} Le auto non urtano gli oggetti: mettili oltre la staccionata.</p>
   <div class="card"><b>Scenario</b><br><span class="mu" style="font-size:14px">«Genera» crea alberi, case, laghetto, cartelli, balle di fieno e bandiere come oggetti tuoi: poi li sposti, giri, scali o togli. Box, tribune, cordoli e gomme sul bordo restano automatici.</span>
    <div class="bar" style="margin-top:6px"><button class="pri" data-a="tgen">🎲 ${d.objs.some(o=>o.gen)?'Rigenera':'Genera'} scenario</button>${d.objs.some(o=>o.gen)?'<button data-a="tgenclr">Togli lo scenario generato</button>':''}</div>
    <span class="mu" style="font-size:13px">${d.objs.length} oggetti${d.objs.some(o=>o.gen)?' · '+d.objs.filter(o=>o.gen).length+' generati':''}</span></div>
   <div class="prev" id="tedPrevBox"></div>
   <div class="set row2"><label>Oggetto da piazzare</label><select id="tedProp">${props.map(([k,n])=>`<option value="${esc(k)}" ${TED.prop===k?'selected':''}>${esc(n)}</option>`).join('')}</select></div>
   <div class="bar"><button data-a="timpobj">Importa oggetto 3D (.glb .gltf .obj)</button></div>
-  ${so?`<div class="card"><b>${esc(tedPropName(so.t))}</b>
-   ${sl('or','Rotazione',0,359,1,((so.r||0)%360+360)%360,x=>Math.round(x)+'°')}
-   ${sl('os','Scala',.3,4,.05,so.s||1,x=>Math.round(x*100)+'%')}
-   <div class="row"><button data-a="torient">Orienta verso la pista</button><button data-a="tdelsel">Elimina</button></div></div>`:''}`}
+`}
  <div class="bar"><button data-a="texp">Esporta come testo</button></div>`);
  P.classList.remove('cols');P.classList.add('ted');
  $('#tdName').oninput=e=>{d.n=e.target.value||'Pista';TED.dirty=true;};
- {const tp=$('#tedProp');if(tp)tp.onchange=()=>{TED.prop=tp.value;propPrev(TED.prop);};if(tp)propPrev(TED.prop);}
+ {const tp=$('#tedProp');if(tp)tp.onchange=()=>{TED.prop=tp.value;TED.otool='ins';propPrev(TED.prop);renderTED();};if(tp)propPrev(TED.prop);}
+ {const ox=$('#toX'),oz=$('#toZ');if(so&&ox&&oz){const ap=()=>{const x=parseFloat(ox.value),z=parseFloat(oz.value);if(isFinite(x))so.x=x;if(isFinite(z))so.z=z;TED.dirty=true;if(TED.v3)ted3Apply(TED.sel.i);};ox.onchange=ap;oz.onchange=ap;}}
  P.querySelectorAll('input[data-td]').forEach(r=>r.oninput=()=>{const k=r.dataset.td,v=parseFloat(r.value),out=r.parentElement.querySelector('output');
   if(k==='rel'||k==='bh'||k==='bl'||k==='hh'||k==='hr'||k==='tbr'||k==='tst'||k==='hro'){tedRelSet(k,v,out);return;}
   if(k==='or'){so.r=v;out.textContent=Math.round(v)+'°';if(TED.v3)ted3Apply(TED.sel.i);}else if(k==='os'){so.s=v;out.textContent=Math.round(v*100)+'%';if(TED.v3)ted3Apply(TED.sel.i);}else{d[k]=v;out.textContent=k==='hw'?(v*2)+' m':v+' m';clearTimeout(TED.tm);TED.tm=setTimeout(()=>{tedCheck();if(TED.v3)ted3Build();renderTED();},250);}TED.dirty=true;});
