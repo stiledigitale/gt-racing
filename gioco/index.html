@@ -1192,6 +1192,40 @@ let PUDM=null;function addPuddles(t,g){if(!PUDM)PUDM=new THREE.MeshStandardMater
  for(let k=0;k<n;k++){const i=Math.floor(Math.random()*t.N),side=Math.random()<.5?-1:1,o=clamp(t.lo[i]+side*(2.2+Math.random()*(t.hw-2)),-t.hw+.8,t.hw-.8);
   dm.position.set(t.px[i]+t.nx[i]*o,.035,t.pz[i]+t.nz[i]*o);dm.rotation.set(0,-Math.atan2(t.tz[i],t.tx[i]),0);const s=.8+Math.random()*2.4;dm.scale.set(s*(1.4+Math.random()*1.6),1,s);dm.updateMatrix();im.setMatrixAt(k,dm.matrix);}
  im.receiveShadow=true;im.renderOrder=1;g.add(im);}
+// spazio ai lati e piano dei box: lo usano sia la costruzione del mondo sia l'anteprima 2D dell'editor (così i box si vedono dove saranno davvero)
+function planPit(t,d){const N=t.N,hw=t.hw,W=hw+t.ro,gravel=t.gravel,city=d.city;
+ // spazio libero per lato a ogni punto (metà distanza dal tratto di pista più vicino): le fasce d'erba non si sovrappongono
+ const room=[new Float32Array(N).fill(70),new Float32Array(N).fill(70)],roomG=[new Float32Array(N).fill(70),new Float32Array(N).fill(70)];
+ for(let i=0;i<N;i++)for(let j=0;j<N;j+=2){const di=Math.min(Math.abs(i-j),N-Math.abs(i-j));if(di*t.ds<50)continue;const dx=t.px[j]-t.px[i],dz=t.pz[j]-t.pz[i];if(Math.abs(dx)>150||Math.abs(dz)>150)continue;const dd=Math.hypot(dx,dz)/2,dn=dx*t.nx[i]+dz*t.nz[i],s=dn>0?0:1;if(dd<roomG[s][i])roomG[s][i]=dd;
+  // spazio vero di lato (per box, tribune, parcheggi): conta solo i tratti che stanno di fianco, non quelli più avanti sullo stesso rettilineo
+  if(Math.abs(dn)>Math.abs(dx*t.tx[i]+dz*t.tz[i])*.6&&dd<room[s][i])room[s][i]=dd;}
+ for(const r of [...room,...roomG]){const c2=r.slice();for(let i=0;i<N;i++){let m=1e9;for(let j=-4;j<=4;j++)m=Math.min(m,c2[(i+j+N)%N]);r[i]=m;}
+  // ammorbidito (senza mai superare il minimo): i bordi di sabbia ed erba non fanno più i dentini
+  const c3=r.slice();for(let i=0;i<N;i++){let a=0;for(let j=-6;j<=6;j++)a+=c3[(i+j+N)%N];r[i]=Math.min(c3[i],a/13);}}
+ // piano della corsia box: tratto del rettilineo d'arrivo con spazio, lato scelto, ingresso e uscita raccordati alla pista
+ let PL=null;t.pitErr=null;
+ if(!gravel&&!city){let a0=0,b0=0;while(a0<160&&Math.abs(t.k[(N-a0-1)%N])<1/160)a0++;while(b0<120&&Math.abs(t.k[b0%N])<1/160)b0++;
+  const fA=N-a0+6,fL=Math.max(0,a0+b0-12),T=Math.round(44*2/t.ds),manual=d.pitAt!=null;
+  const mk=(side,sA,sLen,o2)=>{PL={side,sA:(sA+N)%N,sLen,fullA:fA%N,fullLen:fL,T,o1:W+1.4,o2,wall:W+.75,hw};
+   for(let q=-T-4;q<=sLen+T+4;q++){const j=(sA+q+N+N)%N;if(t.tyre[j]===side)t.tyre[j]=0;}};
+  if(!manual&&!d.pitSide&&fL>0){const run=(s,th)=>{let best=[0,0],cur=0;for(let q=0;q<=fL;q++){if(room[s>0?0:1][(fA+q)%N]>th){cur++;if(cur>best[1])best=[q-cur+1,cur];}else cur=0;}return best;};
+   const rP=run(1,W+21),rN=run(-1,W+21),side=rP[1]>=rN[1]?1:-1,rr=side>0?rP:rN;const sLen=Math.min(rr[1],150);
+   let q0=rr[0]+Math.floor((rr[1]-sLen)/2),q1=q0+sLen;q0=Math.max(q0,T+14);q1=Math.min(q1,fL-T-16);if(q1-q0>40)mk(side,fA+q0,q1-q0,W+13.5);}
+  // box sempre presenti: posizione scelta nell'editor oppure il punto migliore vicino al traguardo
+  if(!PL){const len=Math.round((d.pitLen||140)/t.ds),ic=manual?(Math.round(d.pitAt/t.ds)%N+N)%N:(fL>60?(fA+Math.floor(fL/2))%N:(N-len/2|0));
+   const inner=(()=>{let cx=0,cz=0;for(let i=0;i<N;i++){cx+=t.px[i];cz+=t.pz[i];}cx/=N;cz/=N;let sgn=0;for(let i=0;i<N;i+=8)sgn+=(cx-t.px[i])*t.nx[i]+(cz-t.pz[i])*t.nz[i];return sgn>0?1:-1;})();t.innerSide=inner;
+   const sides=d.pitSide==='in'?[inner]:d.pitSide==='out'?[-inner]:[1,-1];let best=null;
+   // automatico: i box vanno all'esterno (come li mostra l'editor) se lì c'è posto; all'interno solo se fuori non ci stanno
+   // spazio richiesto: tutta la larghezza lungo la corsia, sempre meno lungo ingresso e uscita (che si staccano piano dalla pista)
+   const fit=(sd,c)=>{let a=1e9;const h=len>>1;for(let q=-h-T;q<=h+T;q++){const r=room[sd>0?0:1][(c+q+N)%N]-1.5,e=Math.abs(q)-h;if(e<=0)a=Math.min(a,r);else{const u=e/T;if(u>=.97)continue;a=Math.min(a,(W+1)+(r-(W+1))/(1-u));}}return a+1.5;};
+   if(!d.pitSide){const mo=fit(-inner,ic),mi=fit(inner,ic);best=mo-1.5>=W+6||mo>=mi?[-inner,mo]:[inner,mi];}
+   else for(const sd of sides){const m=fit(sd,ic);if(!best||m>best[1])best=[sd,m];}
+   let o2=Math.min(W+13.5,best[1]-1.5),ic2=ic;
+   // niente spazio nel punto scelto: cerco il tratto più vicino dove i box ci stanno (meglio box un po' spostati che nessun box)
+   if(o2<W+6&&!t.open){for(let dq=4;dq<N/2&&o2<W+6;dq+=4)for(const sg of[1,-1]){const cc=(ic+sg*dq+N)%N;for(const sd of sides){const m=fit(sd,cc);const oo=Math.min(W+13.5,m-1.5);if(oo>=W+6&&oo>o2){o2=oo;best=[sd,m];ic2=cc;}}if(o2>=W+6)break;}
+    if(o2>=W+6)t.pitErr='Box spostati di '+Math.round(Math.abs(((ic2-ic+N+N/2)%N)-N/2)*t.ds)+' m: nel punto scelto non c\'era spazio.';}
+   if(o2>=W+6){mk(best[0],ic2-(len>>1),len,o2);if(fL<len){PL.fullA=PL.sA;PL.fullLen=len;}}else t.pitErr='Non c\'è spazio per i box in quel punto: spostali o allontana il tratto di pista vicino.';}}
+ return{room,roomG,PL};}
 function buildWorld(id){
  const wkey=id+'|'+(TRACKS[id].ver||0);if(world&&world.key===wkey){tyReset();hayReset();return world;}HAYL=[];HAY=null;world_photo=null;COLG=null;if(world_rally&&world_rally.conf)for(const m of world_rally.conf.ims)scene.remove(m);world_rally=null;gLights=null;crowdFx=null;TYW=null;
  if(world){scene.remove(world.g);world.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});}
@@ -1270,33 +1304,7 @@ function buildWorld(id){
    const m=new THREE.Mesh(geo,mt);if(zE)m.renderOrder=-1+o*.01;m.rotation.x=-Math.PI/2;m.position.y=zE?0:-.075+o*.008;m.receiveShadow=true;g.add(m);
    // argini del fiume: bordo chiaro sabbioso
    if(wat){const eg=zE?subdivLines(eg0,zE):eg0;const ln=new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:0xd9cfa8}));ln.rotation.x=-Math.PI/2;ln.position.y=zE?.03:-.035;g.add(ln);}}}
- // spazio libero per lato a ogni punto (metà distanza dal tratto di pista più vicino): le fasce d'erba non si sovrappongono
- const room=[new Float32Array(N).fill(70),new Float32Array(N).fill(70)],roomG=[new Float32Array(N).fill(70),new Float32Array(N).fill(70)];
- for(let i=0;i<N;i++)for(let j=0;j<N;j+=2){const di=Math.min(Math.abs(i-j),N-Math.abs(i-j));if(di*t.ds<50)continue;const dx=t.px[j]-t.px[i],dz=t.pz[j]-t.pz[i];if(Math.abs(dx)>150||Math.abs(dz)>150)continue;const dd=Math.hypot(dx,dz)/2,dn=dx*t.nx[i]+dz*t.nz[i],s=dn>0?0:1;if(dd<roomG[s][i])roomG[s][i]=dd;
-  // spazio vero di lato (per box, tribune, parcheggi): conta solo i tratti che stanno di fianco, non quelli più avanti sullo stesso rettilineo
-  if(Math.abs(dn)>Math.abs(dx*t.tx[i]+dz*t.tz[i])*.6&&dd<room[s][i])room[s][i]=dd;}
- for(const r of [...room,...roomG]){const c2=r.slice();for(let i=0;i<N;i++){let m=1e9;for(let j=-4;j<=4;j++)m=Math.min(m,c2[(i+j+N)%N]);r[i]=m;}
-  // ammorbidito (senza mai superare il minimo): i bordi di sabbia ed erba non fanno più i dentini
-  const c3=r.slice();for(let i=0;i<N;i++){let a=0;for(let j=-6;j<=6;j++)a+=c3[(i+j+N)%N];r[i]=Math.min(c3[i],a/13);}}
- // piano della corsia box: tratto del rettilineo d'arrivo con spazio, lato scelto, ingresso e uscita raccordati alla pista
- let PL=null;t.pitErr=null;
- if(!gravel&&!city){let a0=0,b0=0;while(a0<160&&Math.abs(t.k[(N-a0-1)%N])<1/160)a0++;while(b0<120&&Math.abs(t.k[b0%N])<1/160)b0++;
-  const fA=N-a0+6,fL=Math.max(0,a0+b0-12),T=Math.round(44*2/t.ds),manual=d.pitAt!=null;
-  const mk=(side,sA,sLen,o2)=>{PL={side,sA:(sA+N)%N,sLen,fullA:fA%N,fullLen:fL,T,o1:W+1.4,o2,wall:W+.75,hw};
-   for(let q=-T-4;q<=sLen+T+4;q++){const j=(sA+q+N+N)%N;if(t.tyre[j]===side)t.tyre[j]=0;}};
-  if(!manual&&!d.pitSide&&fL>0){const run=(s,th)=>{let best=[0,0],cur=0;for(let q=0;q<=fL;q++){if(room[s>0?0:1][(fA+q)%N]>th){cur++;if(cur>best[1])best=[q-cur+1,cur];}else cur=0;}return best;};
-   const rP=run(1,W+21),rN=run(-1,W+21),side=rP[1]>=rN[1]?1:-1,rr=side>0?rP:rN;const sLen=Math.min(rr[1],150);
-   let q0=rr[0]+Math.floor((rr[1]-sLen)/2),q1=q0+sLen;q0=Math.max(q0,T+14);q1=Math.min(q1,fL-T-16);if(q1-q0>40)mk(side,fA+q0,q1-q0,W+13.5);}
-  // box sempre presenti: posizione scelta nell'editor oppure il punto migliore vicino al traguardo
-  if(!PL){const len=Math.round((d.pitLen||140)/t.ds),ic=manual?(Math.round(d.pitAt/t.ds)%N+N)%N:(fL>60?(fA+Math.floor(fL/2))%N:(N-len/2|0));
-   const inner=(()=>{let cx=0,cz=0;for(let i=0;i<N;i++){cx+=t.px[i];cz+=t.pz[i];}cx/=N;cz/=N;let sgn=0;for(let i=0;i<N;i+=8)sgn+=(cx-t.px[i])*t.nx[i]+(cz-t.pz[i])*t.nz[i];return sgn>0?1:-1;})();t.innerSide=inner;
-   const sides=d.pitSide==='in'?[inner]:d.pitSide==='out'?[-inner]:[1,-1];let best=null;
-   for(const sd of sides){let m=1e9;for(let q=-len/2-T;q<=len/2+T;q++)m=Math.min(m,room[sd>0?0:1][(ic+q+N)%N]);if(!best||m>best[1])best=[sd,m];}
-   let o2=Math.min(W+13.5,best[1]-1.5),ic2=ic;
-   // niente spazio nel punto scelto: cerco il tratto più vicino dove i box ci stanno (meglio box un po' spostati che nessun box)
-   if(o2<W+6&&!t.open){for(let dq=4;dq<N/2&&o2<W+6;dq+=4)for(const sg of[1,-1]){const cc=(ic+sg*dq+N)%N;for(const sd of sides){let m=1e9;for(let q=-len/2-T;q<=len/2+T;q++)m=Math.min(m,room[sd>0?0:1][(cc+q+N)%N]);const oo=Math.min(W+13.5,m-1.5);if(oo>=W+6&&oo>o2){o2=oo;best=[sd,m];ic2=cc;}}if(o2>=W+6)break;}
-    if(o2>=W+6)t.pitErr='Box spostati di '+Math.round(Math.abs(((ic2-ic+N+N/2)%N)-N/2)*t.ds)+' m: nel punto scelto non c\'era spazio.';}
-   if(o2>=W+6){mk(best[0],ic2-(len>>1),len,o2);if(fL<len){PL.fullA=PL.sA;PL.fullLen=len;}}else t.pitErr='Non c\'è spazio per i box in quel punto: spostali o allontana il tratto di pista vicino.';}}
+ const{room,roomG,PL}=planPit(t,d);
  t.pit=PL;
  // lato interno delle curve strette: le fasce (erba, sabbia, cordoli larghi) non possono andare oltre il centro della curva,
  // altrimenti si incrociano e fanno le «pieghe» e i dentini all'apice. Le si ferma prima, sfumando.
@@ -3958,7 +3966,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='14122026.2034';
+const GTR_VER='14122026.2043';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
@@ -5143,12 +5151,15 @@ function tedDraw(){
   path();c.strokeStyle=d.gravel?'#b39a6b':'#45464d';c.lineWidth=Math.max(2,2*d.hw*sc);c.stroke();
   path();c.setLineDash([6*dp,8*dp]);c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=1.5*dp;c.stroke();c.setLineDash([]);
   // anteprima corsia box (arancione)
-  {const td=buildTDcache();if(td&&!d.gravel){const N=td.N,len=Math.round((d.pitLen||140)/td.ds),T=26,W=d.hw+d.ro;let cx=0,cz=0;for(let i=0;i<N;i++){cx+=td.px[i];cz+=td.pz[i];}cx/=N;cz/=N;let sg=0;for(let i=0;i<N;i+=8)sg+=(cx-td.px[i])*td.nx[i]+(cz-td.pz[i])*td.nz[i];const inner=sg>0?1:-1;
-   const side=d.pitSide==='in'?inner:d.pitSide==='out'?-inner:-inner,ic=d.pitAt!=null?(Math.round(d.pitAt/td.ds)%N+N)%N:(N-(len>>1)+N)%N;
-   c.beginPath();for(let q=-(len>>1);q<=len>>1;q++){const i=(ic+q+N)%N,o=side*(W+7.5),[sx,sy]=w2s(td.px[i]+td.nx[i]*o,td.pz[i]+td.nz[i]*o);q===-(len>>1)?c.moveTo(sx,sy):c.lineTo(sx,sy);}
-   c.strokeStyle='rgba(255,150,40,.85)';c.lineWidth=Math.max(3,12*sc);c.stroke();
-   for(const q of[-(len>>1)-T,(len>>1)+T]){const i=(ic+q+N)%N,[sx,sy]=w2s(td.px[i]+td.nx[i]*side*(d.hw+1),td.pz[i]+td.nz[i]*side*(d.hw+1));c.fillStyle='#ff9628';c.beginPath();c.arc(sx,sy,4*dp,0,6.3);c.fill();}
-   const[lx,ly]=w2s(td.px[ic]+td.nx[ic]*side*(W+16),td.pz[ic]+td.nz[ic]*side*(W+16));c.fillStyle='#ffb35c';c.font=`700 ${13*dp}px Barlow,sans-serif`;c.fillText(d.pitAt==null&&!d.pitSide?'BOX (auto)':'BOX',lx-12*dp,ly);}}
+  {const td=buildTDcache();if(td&&!d.gravel&&!d.city){const N=td.N,W=td.hw+td.ro,key=[d.pitAt,d.pitSide,d.pitLen,td.N,td.len].join('|');
+   if(td.__ppK!==key){td.__ppK=key;td.pitErr=null;try{td.__pp=planPit(td,d).PL;}catch(e){td.__pp=null;}td.__ppE=td.pitErr;}
+   const PL=td.__pp;
+   if(PL){const sd=PL.side,o=sd*(PL.o1+PL.o2)/2;c.beginPath();for(let q=0;q<=PL.sLen;q++){const i=(PL.sA+q)%N,[sx,sy]=w2s(td.px[i]+td.nx[i]*o,td.pz[i]+td.nz[i]*o);q?c.lineTo(sx,sy):c.moveTo(sx,sy);}
+    c.strokeStyle='rgba(255,150,40,.85)';c.lineWidth=Math.max(3,(PL.o2-PL.o1)*sc);c.stroke();
+    // ingresso e uscita
+    for(const[a,b]of[[PL.sA-PL.T,PL.sA],[PL.sA+PL.sLen,PL.sA+PL.sLen+PL.T]]){c.beginPath();for(let q=a;q<=b;q++){const i=(q+N)%N,u=a===PL.sA-PL.T?(q-a)/(b-a):1-(q-a)/(b-a),oo=sd*(td.hw+1+(PL.o1+PL.o2)/2*0+((PL.o1+PL.o2)/2-td.hw-1)*u),[sx,sy]=w2s(td.px[i]+td.nx[i]*oo,td.pz[i]+td.nz[i]*oo);q===a?c.moveTo(sx,sy):c.lineTo(sx,sy);}c.strokeStyle='rgba(255,150,40,.6)';c.lineWidth=Math.max(2,4*sc);c.stroke();}
+    const ic=(PL.sA+(PL.sLen>>1))%N,[lx,ly]=w2s(td.px[ic]+td.nx[ic]*sd*(PL.o2+6),td.pz[ic]+td.nz[ic]*sd*(PL.o2+6));c.fillStyle='#ffb35c';c.font=`700 ${13*dp}px Barlow,sans-serif`;c.fillText(d.pitAt==null&&!d.pitSide?'BOX (auto)':'BOX',lx-12*dp,ly);}
+   if(td.__ppE){const ic=d.pitAt!=null?(Math.round(d.pitAt/td.ds)%N+N)%N:0,[lx,ly]=w2s(td.px[ic],td.pz[ic]);c.font=`700 ${12*dp}px Barlow,sans-serif`;const tx='⚠ '+td.__ppE,tw=c.measureText(tx).width;c.fillStyle='rgba(20,10,10,.8)';c.fillRect(lx-tw/2-6*dp,ly-30*dp,tw+12*dp,20*dp);c.fillStyle='#ffb0a0';c.fillText(tx,lx-tw/2,ly-15*dp);}}}
   // traguardo e senso di marcia
   const p0=pts[0],p1=pts[3];const[ax,ay]=w2s(p0.x,p0.z),[bx,by]=w2s(p1.x,p1.z);const an=Math.atan2(by-ay,bx-ax);
   c.save();c.translate(ax,ay);c.rotate(an);c.fillStyle='#fff';c.fillRect(-3*dp,-d.hw*sc,6*dp,2*d.hw*sc);c.fillStyle='#e5332a';c.beginPath();c.moveTo(12*dp,-7*dp);c.lineTo(26*dp,0);c.lineTo(12*dp,7*dp);c.fill();c.restore();}
@@ -5304,7 +5315,7 @@ function tedDelSel(){const s=TED.sel;if(!s)return;if(s.k==='p'){if(TED.d.pts.len
 function tedOrient(k){const o=TED.d.objs[k];if(!o)return;const t=buildTDcache();if(!t)return;const i=nearestFull(t,o.x,o.z);const a=Math.atan2(-t.tx[i],-t.tz[i]);
  const side=(o.x-t.px[i])*t.nx[i]+(o.z-t.pz[i])*t.nz[i];
  if(o.t.startsWith('cartello'))o.r=Math.round(-a*180/Math.PI);else o.r=Math.round(-(Math.atan2(t.tz[i],t.tx[i])+(side>0?0:Math.PI))*180/Math.PI);}
-function buildTDcache(){const key=JSON.stringify(TED.d.pts);if(TED.tdKey!==key){TED.tdKey=key;try{TED.td=buildTD({hw:TED.d.hw,ro:TED.d.ro,pts:TED.d.pts},'tmp');}catch(e){TED.td=null;}}return TED.td;}
+function buildTDcache(){const key=JSON.stringify(TED.d.pts)+'|'+TED.d.hw+'|'+TED.d.ro;if(TED.tdKey!==key){TED.tdKey=key;try{TED.td=buildTD({hw:TED.d.hw,ro:TED.d.ro,pts:TED.d.pts},'tmp');}catch(e){TED.td=null;}}return TED.td;}
 function tedSave(){const d=TED.d;d.ver=(d.ver||0)+1;if(d.builtin){save.trOv=save.trOv||{};const cp=JSON.parse(JSON.stringify(d));save.trOv[d.builtin]=cp;trApplyOv(d.builtin);persist();TED.dirty=false;toast('Pista salvata');return;}const i=save.tracks.findIndex(x=>x.id===d.id);const cp=JSON.parse(JSON.stringify(d));if(i>=0)save.tracks[i]=cp;else save.tracks.push(cp);regTrack(cp);persist();TED.dirty=false;toast('Pista salvata');}
 function renderTED(){
  const d=TED.d,ch=TED.chk||{msg:[]};const s=TED.sel;
