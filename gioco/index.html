@@ -1226,6 +1226,47 @@ function planPit(t,d){const N=t.N,hw=t.hw,W=hw+t.ro,gravel=t.gravel,city=d.city;
     if(o2>=W+6)t.pitErr='Box spostati di '+Math.round(Math.abs(((ic2-ic+N+N/2)%N)-N/2)*t.ds)+' m: nel punto scelto non c\'era spazio.';}
    if(o2>=W+6){mk(best[0],ic2-(len>>1),len,o2);if(fL<len){PL.fullA=PL.sA;PL.fullLen=len;}}else t.pitErr='Non c\'è spazio per i box in quel punto: spostali o allontana il tratto di pista vicino.';}}
  return{room,roomG,PL};}
+// ===== FAUNA: cerbiatti, lepri e conigli che attraversano la strada nelle prove speciali (in lontananza), uccelli in volo su tutte le piste =====
+function faunaAnimal(kind){const g=new THREE.Group(),L=[];const M=c=>FSM(c);
+ const box=(w,h,d,c,x,y,z,par)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);m.castShadow=true;(par||g).add(m);return m;};
+ const leg=(x,z,len,w,c)=>{const p=new THREE.Group();p.position.set(x,len,z);const m=new THREE.Mesh(new THREE.BoxGeometry(w,len,w),M(c));m.position.y=-len/2;m.castShadow=true;p.add(m);g.add(p);L.push(p);return p;};
+ if(kind==='cervo'){const c=0x9b6a3c;box(1.25,.5,.42,c,0,1.05,0);box(.22,.55,.22,c,.62,1.38,0).rotation.z=-.5;box(.42,.24,.24,c,.9,1.62,0);box(.12,.16,.16,0x2a1d14,1.12,1.6,0);
+  for(const z of[-.09,.09])box(.06,.22,.12,c,.78,1.82,z).rotation.x=z*4;box(.14,.16,.3,0xf2ece0,-.66,1.12,0);
+  for(const[x,z]of[[.48,-.13],[.48,.13],[-.48,-.13],[-.48,.13]])leg(x,z,.82,.09,0x7d532d);}
+ else{const big=kind==='lepre',k=big?1:.72,c=big?0x8a7458:0xa89a86;box(.52*k,.28*k,.26*k,c,0,.3*k,0);box(.24*k,.2*k,.2*k,c,.3*k,.42*k,0);
+  for(const z of[-.05,.05])box(.05*k,(big?.32:.22)*k,.08*k,c,.27*k,.64*k,z*k).rotation.z=.25;box(.1*k,.1*k,.12*k,0xf4f1ea,-.28*k,.34*k,0);
+  for(const[x,z]of[[.16,-.08],[.16,.08]])leg(x*k,z*k,.18*k,.05*k,c);for(const[x,z]of[[-.16,-.09],[-.16,.09]])leg(x*k,z*k,.2*k,.07*k,c);}
+ g.userData.legs=L;return g;}
+function faunaBird(){const g=new THREE.Group(),c=FSM(0x2a2c30);const b=new THREE.Mesh(new THREE.BoxGeometry(.34,.08,.1),c);g.add(b);
+ const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,.12,0,.42,-.12,0,.38, 0,0,0,-.12,0,.38,.12,0,.42],3));wg.computeVertexNormals();
+ const mk=sd=>{const p=new THREE.Group(),m=new THREE.Mesh(wg,new THREE.MeshLambertMaterial({color:0x2a2c30,side:THREE.DoubleSide}));if(sd<0)m.scale.z=-1;p.add(m);g.add(p);return p;};g.userData.w=[mk(1),mk(-1)];return g;}
+function faunaBuild(g,t){const F={an:[],fl:[]};const N=t.N;
+ // prove speciali: punti di attraversamento su tratti abbastanza dritti, ben visibili da lontano
+ if(t.open&&t.d&&!t.d.city){const kinds=['cervo','lepre','coniglio','cervo','lepre','coniglio'];let last=-1e9,n=0;const i0=(t.startI||0)+Math.round(150/t.ds),i1=(t.finI||N-1)-Math.round(90/t.ds);
+  const cand=[];for(let i=i0;i<i1;i++){let ok=true;for(let q=-Math.round(70/t.ds);q<=Math.round(10/t.ds);q++){const j=i+q;if(j<0||j>=N||Math.abs(t.k[j])>1/70){ok=false;break;}}if(ok)cand.push(i);}
+  for(let a=0;a<cand.length&&n<6;a++){const i=cand[(a*7919)%cand.length];if(F.an.some(x=>Math.abs(x.i-i)*t.ds<220))continue;const kind=kinds[n%kinds.length];const o=faunaAnimal(kind);o.visible=false;g.add(o);
+   F.an.push({o,i,kind,sd:Math.random()<.5?1:-1,dz:(Math.random()-.5)*10,st:'wait',u:0,ph:0,sp:kind==='cervo'?8.5:kind==='lepre'?10:5.5});n++;}}
+ // uccelli: stormi che volano larghi sopra la pista e il bosco
+ let cx=0,cz=0,R=0;for(let i=0;i<N;i++){cx+=t.px[i];cz+=t.pz[i];}cx/=N;cz/=N;for(let i=0;i<N;i++)R=Math.max(R,Math.hypot(t.px[i]-cx,t.pz[i]-cz));
+ for(let f=0;f<4;f++){const nb=3+Math.floor(Math.random()*5),B=[];for(let b=0;b<nb;b++){const o=faunaBird();o.scale.setScalar(1.3+Math.random()*.5);g.add(o);B.push({o,dx:(Math.random()-.5)*14,dy:(Math.random()-.5)*5,dz:(Math.random()-.5)*14,ph:Math.random()*6.28,fr:9+Math.random()*4});}
+  F.fl.push({B,cx:cx+(Math.random()-.5)*R*.8,cz:cz+(Math.random()-.5)*R*.8,r:R*(.35+Math.random()*.5),h:28+Math.random()*30,w:(Math.random()<.5?1:-1)*(.05+Math.random()*.05),a:Math.random()*6.28,t:Math.random()*20});}
+ return F;}
+function faunaUpd(dt){const F=world&&world.fauna;if(!F||!S||dt<=0)return;const t=S.tr;if(!t)return;const P=S.player||S.cars&&S.cars[0];
+ for(const a of F.an){const o=a.o;
+  if(a.st==='wait'){if(!P||S.mode==='demo')continue;const v=Math.hypot(P.vx,P.vy),d=(a.i-P.si)*t.ds,dur=(2*(t.hw+9))/a.sp,trig=clamp(v*(dur+2.4),75,220);
+   if(d>0&&d<trig&&d>trig-40&&v>5){a.st='run';a.u=0;o.visible=true;}else continue;}
+  if(a.st==='run'||a.st==='go'){const span=t.hw+9;let boost=1;if(P){const v=Math.max(3,Math.hypot(P.vx,P.vy)),tc=(a.i-P.si)*t.ds/v,tr=(1-a.u)*2*span/a.sp;if(tr>tc-1.8)boost=clamp(tr/Math.max(.4,tc-1.8),1,2.4);}a.u+=dt*a.sp*boost/(2*span);const u=a.u,lat=a.sd*span*(1-2*u),fw=a.dz*(u-.5)*2,i=a.i;
+   const x=t.px[i]+t.nx[i]*lat+t.tx[i]*fw,z=t.pz[i]+t.nz[i]*lat+t.tz[i]*fw;a.ph+=dt*a.sp*(a.kind==='cervo'?1.1:2.2);
+   const hop=a.kind==='cervo'?Math.abs(Math.sin(a.ph))*.55:Math.abs(Math.sin(a.ph))*(a.kind==='lepre'?.35:.22);o.position.set(x,GH(x,z)+hop,z);
+   const dirx=-t.nx[i]*a.sd+t.tx[i]*a.dz/(2*span),dirz=-t.nz[i]*a.sd+t.tz[i]*a.dz/(2*span);o.rotation.y=-Math.atan2(dirz,dirx);
+   const L=o.userData.legs;for(let k=0;k<L.length;k++)L[k].rotation.z=Math.sin(a.ph*2+(k<2?0:Math.PI))*.7;
+   if(u>=1.7){o.visible=false;a.st='done';}}
+  else if(a.st==='gone'){a.T-=dt;if(a.T<=0){o.visible=false;a.st='done';}}
+  // nuovo passaggio della prova (ripartenza): tornano disponibili
+  if(a.st==='done'&&P&&(a.i-P.si)*t.ds>400){a.st='wait';a.sd=Math.random()<.5?1:-1;}}
+ for(const f of F.fl){f.t+=dt;f.a+=f.w*dt;const fx=f.cx+Math.cos(f.a)*f.r,fz=f.cz+Math.sin(f.a)*f.r,fy=f.h+Math.sin(f.t*.3)*4,hd=f.a+(f.w>0?Math.PI/2:-Math.PI/2);
+  for(const b of f.B){const x=fx+b.dx*Math.cos(f.a)-b.dz*Math.sin(f.a),z=fz+b.dx*Math.sin(f.a)+b.dz*Math.cos(f.a);b.o.position.set(x,(REL?GH(fx,fz):0)+fy+b.dy+Math.sin(f.t*1.3+b.ph)*.6,z);b.o.rotation.set(0,-hd,0);
+   const glide=Math.sin(f.t*.5+b.ph)>.55,fl=glide?.15:Math.sin(f.t*b.fr+b.ph)*.75;b.o.userData.w[0].rotation.x=fl;b.o.userData.w[1].rotation.x=-fl;}}}
 function buildWorld(id){
  const wkey=id+'|'+(TRACKS[id].ver||0);if(world&&world.key===wkey){tyReset();hayReset();return world;}HAYL=[];HAY=null;world_photo=null;COLG=null;if(world_rally&&world_rally.conf)for(const m of world_rally.conf.ims)scene.remove(m);world_rally=null;gLights=null;crowdFx=null;TYW=null;
  if(world){scene.remove(world.g);world.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});}
@@ -1754,7 +1795,7 @@ function buildWorld(id){
  for(const b of brk){b.x=b.o.position.x;b.z=b.o.position.z;b.x0=b.x;b.z0=b.z;b.ry0=b.o.rotation.y;}
  if(!gravel&&!city)addPuddles(t,g);
  if(REL){reliefPass(g);if(crowdFx&&crowdFx.base)for(const q of crowdFx.base){const gp=crowdFx.groups[q[3]],st=gp&&gp.st;q[1]+=st&&st.userData.dy!=null?st.userData.dy:GH(q[0],q[2]);}}
- scene.add(g);world={id,key:wkey,g,t,photo:world_photo,line:null,brk,stand:standInfo,flags:flagList,marsh:marshList};
+ scene.add(g);world={id,key:wkey,g,t,photo:world_photo,line:null,brk,stand:standInfo,flags:flagList,marsh:marshList};try{world.fauna=faunaBuild(g,t);}catch(e){console.warn('fauna',e);}
  drawMiniBase(t);
  return world;
 }
@@ -3663,7 +3704,7 @@ function replayTick(dt){const R=S.rp,fr=REC.fr;if(!R)return;
  sunFollow(c.x,c.yy||0,c.z);
  const lapEl=$('#tvInfo');if(lapEl){const tt=R.t-REC.ts[0],m=Math.floor(tt/60),s=(tt%60).toFixed(1).padStart(4,'0');lapEl.textContent=(slow<1?'🐢 ':'')+m+':'+s;}}
 function updVisual(dt){updConfetti(dt);updFlags();if(S&&S.show&&S.show.length&&S.phase!=='count')gridShow(dt);
- updSparks(dt);updWake(dt);updCrowd(dt);updTyres(dt);updHay(dt);updBreak(dt);updPhoto(dt);updRallyFx(dt);updPace();rallyBarPos();updDebris(dt);updRain(dt);
+ updSparks(dt);updWake(dt);updCrowd(dt);updTyres(dt);updHay(dt);updBreak(dt);updPhoto(dt);updRallyFx(dt);faunaUpd(dt);updPace();rallyBarPos();updDebris(dt);updRain(dt);
  for(const c of S.cars){exhSmoke(c,dt);if(c.pop){c.pop=0;if(dt>0)backfire(c);}const g=c.me.g;g.position.set(c.x,(c.yy||0)+(c.bz||0)-.07,c.z);g.rotation.set(c.tl||0,-c.h,c.tp||0,'YZX');
   pitCrew(c,dt);
   if(dt>0&&c.dz&&c.dz.mot>.35&&Math.random()<(c.dz.mot-.3)*.5){const fx=c.x+Math.cos(c.h)*c.s.len*.38,fz=c.z+Math.sin(c.h)*c.s.len*.38;puff(fx,fz,c.vx*Math.cos(c.h)*.3,c.vx*Math.sin(c.h)*.3,c.dz.mot>.6?0x3a3a3c:0x8a8a8c);}
@@ -3966,7 +4007,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='14122026.2047';
+const GTR_VER='14122026.2056';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
