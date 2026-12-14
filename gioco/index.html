@@ -636,7 +636,7 @@ function buildTD(d,id){
  Tutto finisce in una griglia di quote: grafica e fisica leggono la stessa superficie (GH). */
 // COLLINE: tonde oppure irregolari (contorno frastagliato e creste); due colline vicine si uniscono da sole con un crinale
 function hillsPrep(L){const H=L.map(q=>Object.assign({},q,{rough:+q.rough||0,seed:+q.seed||0}));const ridges=[];const P=H.filter(q=>q.h>0);
- for(let a=0;a<P.length;a++)for(let b=a+1;b<P.length;b++){const A=P[a],B=P[b],dd=Math.hypot(A.x-B.x,A.z-B.z);if(dd<(A.r+B.r)*.95&&dd>Math.max(A.r,B.r)*.25)ridges.push({A,B,len:dd,w:Math.min(A.r,B.r)*.55});}
+ for(let a=0;a<P.length;a++)for(let b=a+1;b<P.length;b++){const A=P[a],B=P[b];if(A.sk||B.sk)continue;const dd=Math.hypot(A.x-B.x,A.z-B.z);if(dd<(A.r+B.r)*.95&&dd>Math.max(A.r,B.r)*.25)ridges.push({A,B,len:dd,w:Math.min(A.r,B.r)*.55});}
  return{H,ridges};}
 function hillsAt(HL,x,z){let pos=0,neg=0;const smax=(a,b,k)=>{const hh=Math.max(k-Math.abs(a-b),0)/k;return Math.max(a,b)+hh*hh*k*.25;};
  for(const q of HL.H){const dx=x-q.x,dz=z-q.z,dd=Math.hypot(dx,dz);if(dd>q.r*1.4)continue;let r=q.r,v;
@@ -4035,7 +4035,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='14122026.2144';
+const GTR_VER='14122026.2206';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
@@ -4418,7 +4418,7 @@ document.addEventListener('click',e=>{
   case'tshape':TED.tshape=v;renderTED();break;
   case'thrand':{const s=TED.sel,d=TED.d;if(s&&s.k==='h'){const q=d.hills[s.i];q.rough=Math.max(.45,q.rough||0);q.seed=+(Math.random()*100).toFixed(2);TED.dirty=true;if(TED.v3)ted3Build();renderTED();}break;}
   case'thall':{for(const q of TED.d.hills||[]){q.rough=.6;q.seed=+(Math.random()*100).toFixed(2);}TED.dirty=true;if(TED.v3)ted3Build();renderTED();break;}
-  case'tundo':{const d=TED.d;if(d.hills&&d.hills.length){d.hills.pop();TED.dirty=true;if(TED.v3)ted3Build();renderTED();}break;}
+  case'tundo':{const d=TED.d;if(TED.undoH&&TED.undoH.length){d.hills=JSON.parse(TED.undoH.pop());TED.dirty=true;}else if(d.hills&&d.hills.length){d.hills.pop();TED.dirty=true;}if(TED.v3)ted3Build();renderTED();break;}
   case'tflat':{TED.d.hills=[];TED.dirty=true;if(TED.v3)ted3Build();renderTED();break;}
   case'trel':{const d=TED.d,s=TED.sel;elFix(d);if(v==='zero'){d.el=d.el.map(()=>0);}else if(s&&s.k==='p'){const n=d.pts.length;if(v==='lisc')d.el[s.i]=Math.round(((+d.el[(s.i-1+n)%n]||0)+(+d.el[(s.i+1)%n]||0))/2*2)/2;else d.el[s.i]=clamp((+d.el[s.i]||0)+(+v),-30,80);}TED.dirty=true;if(TED.v3)ted3Build();renderTED();break;}
   case'taddpt':{const s=TED.sel,p=TED.d.pts;if(s&&s.k==='p'){const a=p[s.i],b=p[(s.i+1)%p.length];p.splice(s.i+1,0,[Math.round((a[0]+b[0])/2),Math.round((a[1]+b[1])/2)]);elIns(s.i+1);TED.sel={k:'p',i:s.i+1};TED.dirty=true;tedCheck();renderTED();}break;}
@@ -5244,6 +5244,7 @@ function tedDraw(){
    if(TED.mode==='rilievo'){c.lineWidth=(sel?3:1.2)*dp;c.strokeStyle=sel?'#fff':'rgba(255,255,255,.35)';c.setLineDash([5*dp,5*dp]);c.stroke();c.setLineDash([]);c.fillStyle=sel?'#fff':'#f1e3c8';c.font=`700 ${12*dp}px Barlow`;c.textAlign='center';c.textBaseline='middle';c.fillText((q.h>0?'▲ +':'▼ ')+q.h+' m',sx,sy);}});}
  if(d.bumps&&d.bumps.length)d.bumps.forEach((b,k)=>{const[sx,sy]=w2s(b.x,b.z),sel=TED.sel&&TED.sel.k==='b'&&TED.sel.i===k,r=Math.max(7*dp,(b.l||6)*sc*.6);c.beginPath();
    if(b.h>=0){c.moveTo(sx,sy-r);c.lineTo(sx+r,sy+r*.7);c.lineTo(sx-r,sy+r*.7);}else{c.moveTo(sx,sy+r);c.lineTo(sx+r,sy-r*.7);c.lineTo(sx-r,sy-r*.7);}c.closePath();c.fillStyle=b.h>=0?'#ff9628':'#3fa0e6';c.fill();c.lineWidth=(sel?3:1.5)*dp;c.strokeStyle=sel?'#fff':'#111';c.stroke();});
+ if(TED.painting&&TED.stroke){for(const q of TED.stroke){const[sx,sy]=w2s(q.x,q.z),r=q.r*sc;const gr=c.createRadialGradient(sx,sy,0,sx,sy,r);gr.addColorStop(0,q.h>=0?'rgba(255,214,90,.45)':'rgba(70,160,230,.45)');gr.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr;c.beginPath();c.arc(sx,sy,r,0,TAU);c.fill();}}
  // punti di controllo
  if(TED.mode==='rilievo'&&(TED.rtool||'terra')==='quota'){elFix(d);d.pts.forEach((p,k)=>{const[sx,sy]=w2s(p[0],p[1]),e=+d.el[k]||0,sel=TED.sel&&TED.sel.k==='p'&&TED.sel.i===k;const lo=Math.min(0,...d.el),hi=Math.max(1,...d.el),u=(e-lo)/Math.max(1,hi-lo);
    c.beginPath();c.arc(sx,sy,(sel?14:12)*dp,0,TAU);c.fillStyle=`hsl(${200-u*170},70%,${sel?62:50}%)`;c.fill();c.lineWidth=(sel?3:2)*dp;c.strokeStyle=sel?'#fff':'#111';c.stroke();
@@ -5260,7 +5261,7 @@ function tedPropName(t){return t&&t.startsWith('m:')?(MODELS[t.slice(2)]||{name:
  const hitO=(sx,sy)=>{let b=-1,bd=1e9;TED.d.objs.forEach((o,k)=>{const[x,y]=w2s(o.x,o.z);const r=Math.max(10*TED.dp,(o.t.startsWith('m:')?4:(PROPS[o.t]||{r:3}).r)*(o.s||1)*TED.sc);const d=Math.hypot(x-sx,y-sy);if(d<r&&d<bd){bd=d;b=k;}});return b};
  ted.addEventListener('pointerdown',e=>{if(!TED.on)return;const[sx,sy]=pos(e);ted.setPointerCapture(e.pointerId);
   let k;if(TED.mode==='rilievo'){const T=TED.rtool||'terra',d=TED.d;
-   if(T==='terra'){const[x,z]=s2w(sx,sy);tedBrush(x,z);st={t:'paint',x,z};return;}
+   if(T==='terra'){const[x,z]=s2w(sx,sy);(TED.undoH=TED.undoH||[]).push(JSON.stringify(TED.d.hills||[]));if(TED.undoH.length>30)TED.undoH.shift();TED.stroke=new Set();TED.strokeSeed=+(Math.random()*100).toFixed(2);TED.painting=true;tedBrush(x,z);st={t:'paint',x,z};return;}
    if(T==='quota'&&(k=hitP(sx,sy))>=0){TED.sel={k:'p',i:k};st={t:'sel'};renderTED();return;}
    if(T==='dosso'){let b=-1,bd=16*TED.dp;(d.bumps||[]).forEach((q,j)=>{const[x,y]=w2s(q.x,q.z),dd=Math.hypot(x-sx,y-sy);if(dd<bd){bd=dd;b=j;}});if(b>=0){TED.sel={k:'b',i:b};st={t:'b',i:b};renderTED();return;}}
    if(T==='colline'){let b=-1,bd=1e9;(d.hills||[]).forEach((q,j)=>{const[x,y]=w2s(q.x,q.z),dd=Math.hypot(x-sx,y-sy);if(dd<Math.max(18*TED.dp,q.r*TED.sc*.35)&&dd<bd){bd=dd;b=j;}});if(b>=0){TED.sel={k:'h',i:b};st={t:'h',i:b};renderTED();return;}}
@@ -5271,7 +5272,7 @@ function tedPropName(t){return t&&t.startsWith('m:')?(MODELS[t.slice(2)]||{name:
  ted.addEventListener('pointermove',e=>{if(!TED.on||!st)return;const[sx,sy]=pos(e);
   if(st.t==='pan'){if(Math.hypot(sx-st.sx,sy-st.sy)>5*TED.dp)st.moved=true;TED.cx=st.cx-(sx-st.sx)/TED.sc;TED.cz=st.cz-(sy-st.sy)/TED.sc;}
   else if(st.t==='sel'){}
-  else if(st.t==='paint'){const[x,z]=s2w(sx,sy);if(Math.hypot(x-st.x,z-st.z)>(TED.tbr||45)*.4){tedBrush(x,z);st.x=x;st.z=z;}}
+  else if(st.t==='paint'){const[x,z]=s2w(sx,sy);if(Math.hypot(x-st.x,z-st.z)>(TED.tbr||45)*.15){tedBrush(x,z);st.x=x;st.z=z;}}
   else if(st.t==='b'){const[x,z]=s2w(sx,sy),td=buildTDcache();const b=TED.d.bumps[st.i];if(td){const i=nearestFull(td,x,z);b.x=+td.px[i].toFixed(1);b.z=+td.pz[i].toFixed(1);}TED.dirty=true;}
   else if(st.t==='h'){const[x,z]=s2w(sx,sy),q=TED.d.hills[st.i];q.x=Math.round(x);q.z=Math.round(z);TED.dirty=true;}
   else{const[x,z]=s2w(sx,sy);if(st.t==='p')TED.d.pts[st.i]=[Math.round(x),Math.round(z)];else{const o=TED.d.objs[st.i];o.x=Math.round(x*2)/2;o.z=Math.round(z*2)/2;}TED.dirty=true;}});
@@ -5281,7 +5282,7 @@ function tedPropName(t){return t&&t.startsWith('m:')?(MODELS[t.slice(2)]||{name:
    else if(T==='colline'){d.hills=d.hills||[];d.hills.push({x:Math.round(x),z:Math.round(z),r:60,h:12});TED.sel={k:'h',i:d.hills.length-1};TED.dirty=true;}
    else if(TED.sel)TED.sel=null;
    if(TED.v3)ted3Build();renderTED();st=null;return;}
-  if(st.t==='paint'){if(TED.v3)ted3Build();renderTED();st=null;return;}
+  if(st.t==='paint'){TED.painting=false;if(TED.v3)ted3Build();renderTED();st=null;return;}
   if((st.t==='b'||st.t==='h')&&TED.v3)ted3Build();
   if(st.t==='pan'&&!st.moved){if(TED.mode==='oggetti'&&TED.prop&&TED.otool==='ins'){const[x,z]=s2w(sx,sy);TED.d.objs.push({t:TED.prop,x:Math.round(x*2)/2,z:Math.round(z*2)/2,r:0,s:1});TED.sel={k:'o',i:TED.d.objs.length-1};tedOrient(TED.sel.i);TED.dirty=true;renderTED();}else if(TED.sel){TED.sel=null;renderTED();}}
   if(st.t==='p'){tedCheck();renderTED();}st=null;});
@@ -5315,27 +5316,27 @@ function ted3Sel(){if(TED.selMk){scene.remove(TED.selMk);TED.selMk=null;}const s
  cv.addEventListener('pointerdown',e=>{if(!TED.on||!TED.v3)return;try{cv.setPointerCapture(e.pointerId);}catch(_){}
   // terreno in 3D: tasto sinistro (o dito) = pennello alza/abbassa; tasto destro = gira la vista; Maiusc+destro = sposta
   const paint3=TED.mode==='rilievo'&&(TED.rtool||'terra')==='terra';
-  if(paint3&&e.button===0&&!e.shiftKey&&world){setM(e);const q=ray.intersectObject(world.g,true).find(h=>h.object&&!h.object.isInstancedMesh)||null;const g=q?q.point:ground(e);if(g){tedBrush(g.x,g.z);st={t:'paint3',x:g.x,z:g.z};ted3Brush(g.x,g.z);return;}}
+  if(paint3&&e.button===0&&!e.shiftKey&&world){setM(e);const g=ted3Hit(ray.ray)||ground(e);if(g){(TED.undoH=TED.undoH||[]).push(JSON.stringify(TED.d.hills||[]));if(TED.undoH.length>30)TED.undoH.shift();TED.stroke=new Set();TED.strokeSeed=+(Math.random()*100).toFixed(2);TED.painting=true;ted3Live(null);tedBrush(g.x,g.z);ted3Live(g.x,g.z);st={t:'paint3',x:g.x,z:g.z};ted3Brush(g.x,g.z);return;}}
   const pan=paint3?(e.button===2&&e.shiftKey):(e.button===2||e.shiftKey);let hit=null;
   if(!pan&&TED.mode==='oggetti'&&world){setM(e);const hs=ray.intersectObject(world.g,true);for(const q of hs){let o=q.object,oi=null;if(o.isInstancedMesh&&o.userData.oids)oi=o.userData.oids[q.instanceId];else{while(o&&o!==world.g){if(o.userData&&o.userData.oi!=null){oi=o.userData.oi;break;}o=o.parent;}}if(oi!=null){hit=oi;break;}}}
   if(hit==null&&!pan&&TED.mode==='oggetti'&&world&&TED.d.auto!==false){setM(e);const q=ray.intersectObject(world.g,true)[0];if(q&&q.point.y>.6){toast('Questo è scenario automatico: premi «🎲 Genera scenario» per poterlo selezionare e spostare');}}
   if(hit!=null){TED.sel={k:'o',i:hit};st={t:'o',i:hit,moved:false};ted3Sel();renderTED();}
   else st={t:pan?'pan':'orb',x:e.clientX,y:e.clientY,moved:false,o:Object.assign({},TED.o3)};});
  cv.addEventListener('pointermove',e=>{if(!TED.on||!TED.v3||!st)return;
-  if(st.t==='paint3'){setM(e);const q=ray.intersectObject(world.g,true).find(h=>h.object&&!h.object.isInstancedMesh)||null;const g=q?q.point:ground(e);if(!g)return;ted3Brush(g.x,g.z);if(Math.hypot(g.x-st.x,g.z-st.z)>(TED.tbr||45)*.4){tedBrush(g.x,g.z);st.x=g.x;st.z=g.z;}return;}
+  if(st.t==='paint3'){setM(e);const g=ted3Hit(ray.ray)||ground(e);if(!g)return;ted3Brush(g.x,g.z);if(Math.hypot(g.x-st.x,g.z-st.z)>(TED.tbr||45)*.15){tedBrush(g.x,g.z);ted3Live(g.x,g.z);st.x=g.x;st.z=g.z;}return;}
   if(st.t==='o'){const g=ground(e);if(!g)return;const o=TED.d.objs[st.i];o.x=Math.round(g.x*2)/2;o.z=Math.round(g.z*2)/2;st.moved=true;TED.dirty=true;ted3Apply(st.i);return;}
   const dx=e.clientX-st.x,dy=e.clientY-st.y;if(Math.hypot(dx,dy)>4)st.moved=true;const O=TED.o3;
   if(st.t==='orb'){O.yaw=st.o.yaw+dx*.006;O.pitch=clamp(st.o.pitch+dy*.005,.12,1.5);}
   else{const k=O.dist/700,cy=Math.cos(O.yaw),sy=Math.sin(O.yaw);O.tx=st.o.tx+(dx*sy-dy*cy)*k;O.tz=st.o.tz+(-dx*cy-dy*sy)*k;}});
  cv.addEventListener('pointerup',e=>{if(!TED.on||!TED.v3||!st)return;
-  if(st.t==='paint3'){st=null;ted3Brush(null);ted3Build();renderTED();return;}
+  if(st.t==='paint3'){st=null;TED.painting=false;TED.terr=null;ted3Brush(null);ted3Build();renderTED();return;}
   if(st.t==='orb'&&!st.moved){if(TED.mode==='oggetti'&&TED.prop&&TED.otool==='ins'){const g=ground(e);if(g){TED.d.objs.push({t:TED.prop,x:Math.round(g.x*2)/2,z:Math.round(g.z*2)/2,r:0,s:1});TED.sel={k:'o',i:TED.d.objs.length-1};tedOrient(TED.sel.i);TED.dirty=true;ted3Build();renderTED();}}else if(TED.sel){TED.sel=null;ted3Sel();renderTED();}}
   st=null;});
  cv.addEventListener('contextmenu',e=>{if(TED.on&&TED.v3)e.preventDefault();});
  cv.addEventListener('wheel',e=>{if(!TED.on||!TED.v3)return;e.preventDefault();TED.o3.dist=clamp(TED.o3.dist*(e.deltaY>0?1.12:.89),15,2200);},{passive:false});}
 // ===== editor: SALITE E TERRENO =====
 // mappa delle altezze nell'editor 2D: verde in basso, giallo/marrone a metà, bianco in alto, con ombreggiatura (si capisce dove sale e scende)
-function tedRelImg(){const d=TED.d;if(!hasRelief(d)||d.pts.length<4)return null;const key=JSON.stringify([d.pts,d.el,d.bumps,d.hills,d.hw,d.ro]);
+function tedRelImg(){const d=TED.d;if(TED.painting)return TED.relI;if(!hasRelief(d)||d.pts.length<4)return null;const key=JSON.stringify([d.pts,d.el,d.bumps,d.hills,d.hw,d.ro]);
  if(TED.relKey===key)return TED.relI;if(TED.relBusy)return TED.relI;TED.relBusy=1;setTimeout(()=>{TED.relBusy=0;try{const t=buildTD(JSON.parse(JSON.stringify(Object.assign({},d,{objs:[]}))),'tmpR'),R=t.rel;if(!R){TED.relI=null;TED.relKey=key;return;}
   const sx=Math.max(1,Math.ceil(R.nx/320)),W=Math.floor(R.nx/sx),H=Math.floor(R.nz/sx),cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),img=x.createImageData(W,H);
   let lo=1e9,hi=-1e9;for(const v of R.H){if(v<lo)lo=v;if(v>hi)hi=v;}const span=Math.max(4,hi-lo),cA=[[0,[86,160,60]],[.35,[140,190,80]],[.6,[190,170,100]],[.82,[150,110,80]],[1,[245,245,248]]];
@@ -5345,12 +5346,30 @@ function tedRelImg(){const d=TED.d;if(!hasRelief(d)||d.pts.length<4)return null;
   x.putImageData(img,0,0);TED.relI={cv,x0:R.x0,z0:R.z0,x1:R.x0+W*sx*R.cs,z1:R.z0+H*sx*R.cs,lo,hi};TED.relKey=key;}catch(e){console.warn(e);}},30);return TED.relI;}
 // pennello del terreno: ogni tocco/trascinata alza o abbassa una zona rotonda (si somma alle colline vicine della stessa misura)
 // cerchio del pennello nella vista 3D (quanto terreno si alza o si abbassa)
+// editor piste: le frecce spostano la mappa (2D e 3D); con Maiusc il passo è più lungo
+window.addEventListener('keydown',e=>{if(!TED.on)return;const tg=e.target;if(tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'||tg.tagName==='SELECT'||tg.isContentEditable))return;
+ const K={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!K)return;e.preventDefault();e.stopPropagation();const f=e.shiftKey?3:1;
+ if(TED.v3&&TED.o3){const O=TED.o3,k=O.dist/700,cy=Math.cos(O.yaw),sy=Math.sin(O.yaw),dx=-K[0]*40*f,dy=-K[1]*40*f;O.tx+=(dx*sy-dy*cy)*k;O.tz+=(-dx*cy-dy*sy)*k;}
+ else{const st=(ted.width*.08/TED.sc)*f;TED.cx+=K[0]*st;TED.cz+=K[1]*st;}},true);
+// vista 3D: il terreno si alza (o si abbassa) subito mentre passi il pennello; al rilascio si ricostruisce tutto per bene
+// la superficie del terreno nella vista 3D (la mesh più grande): il pennello guarda solo quella, non migliaia di alberi
+// punto del terreno sotto il mouse: si cammina lungo il raggio sulla griglia delle quote (veloce, niente raycast su migliaia di triangoli)
+function ted3Hit(r){const o=r.origin,d=r.direction,H=(x,z)=>REL?GH(x,z):0;let t0=0,step=4,prev=o.y-H(o.x,o.z);if(prev<0)return null;
+ for(let t=step;t<6000;t+=step){const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t,dd=y-H(x,z);if(dd<0){let a=t-step,b=t;for(let k=0;k<12;k++){const m=(a+b)/2,mx=o.x+d.x*m,my=o.y+d.y*m,mz=o.z+d.z*m;if(my-H(mx,mz)<0)b=m;else a=m;}const m=(a+b)/2;return new THREE.Vector3(o.x+d.x*m,o.y+d.y*m,o.z+d.z*m);}prev=dd;if(t>200)step=8;}return null;}
+function ted3Terr(){if(!world)return null;if(world.__terr&&world.__terr.parent)return world.__terr;let best=null;for(const m of world.g.children){if(!m.isMesh||m.isInstancedMesh||!m.geometry||!m.geometry.attributes.position)continue;const n=m.geometry.attributes.position.count;if(n>20000&&(!best||n>best.geometry.attributes.position.count))best=m;}world.__terr=best;return best;}
+function ted3Live(x,z){if(x==null){TED.terr=null;const best=ted3Terr();
+  if(best){const pa=best.geometry.attributes.position,y0=new Float32Array(pa.count);for(let i=0;i<pa.count;i++)y0[i]=pa.array[i*3+1];TED.terr={m:best,y0,dh:(TED.tdir||1)*(TED.tst||3)};}return;}
+ const T=TED.terr;if(!T)return;const pa=T.m.geometry.attributes.position,A=pa.array,r=TED.tbr||45,r2=r*r,dh=T.dh,m=T.m.matrixWorld.elements,ox=m[12],oz=m[14];
+ for(let i=0,n=pa.count;i<n;i++){const dx=A[i*3]+ox-x,dz=A[i*3+2]+oz-z,d2=dx*dx+dz*dz;if(d2>=r2)continue;const f=.5*(1+Math.cos(Math.PI*Math.sqrt(d2)/r)),ty=T.y0[i]+dh*f;A[i*3+1]=dh>0?Math.max(A[i*3+1],ty):Math.min(A[i*3+1],ty);}
+ pa.needsUpdate=true;}
 function ted3Brush(x,z){if(x==null){if(TED.brMk){scene.remove(TED.brMk);TED.brMk=null;}return;}const r=TED.tbr||45;
  if(!TED.brMk||TED.brMk.userData.r!==r){if(TED.brMk)scene.remove(TED.brMk);const m=new THREE.Mesh(new THREE.RingGeometry(r*.92,r,48),new THREE.MeshBasicMaterial({color:(TED.tdir||1)>0?0xffd23a:0x3fa0e6,transparent:true,opacity:.75,depthTest:false,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.renderOrder=30;m.userData.r=r;scene.add(m);TED.brMk=m;}
  TED.brMk.material.color.setHex((TED.tdir||1)>0?0xffd23a:0x3fa0e6);TED.brMk.position.set(x,(REL?GH(x,z):0)+.5,z);}
-function tedBrush(x,z){const d=TED.d;d.hills=d.hills||[];const r=TED.tbr||45,dh=(TED.tdir||1)*(TED.tst||3);let best=null,bd=1e9;
- for(const q of d.hills){const dd=Math.hypot(q.x-x,q.z-z);if(dd<r*.3&&Math.abs(q.r-r)<r*.5&&dd<bd){bd=dd;best=q;}}
- if(best)best.h=clamp(Math.round((best.h+dh)*2)/2,-40,120);else d.hills.push(Object.assign({x:Math.round(x),z:Math.round(z),r,h:dh},TED.tshape==='tonda'?{}:{rough:.6,seed:+(Math.random()*100).toFixed(2)}));
+function tedBrush(x,z){const d=TED.d;d.hills=d.hills||[];const r=TED.tbr||45,dh=(TED.tdir||1)*(TED.tst||3);let best=null,bd=1e9;const SK=TED.stroke||new Set();
+ // pennello fluido: in una passata le «pennellate» sono fitte e si fondono (crinale continuo, niente gobbe); ripassando sulla stessa zona la si alza ancora
+ for(const q of d.hills){if(SK.has(q))continue;const dd=Math.hypot(q.x-x,q.z-z);if(dd<r*.3&&Math.abs(q.r-r)<r*.5&&dd<bd){bd=dd;best=q;}}
+ if(best){best.h=clamp(Math.round((best.h+dh)*2)/2,-40,120);SK.add(best);}
+ else{const q=Object.assign({x:Math.round(x*2)/2,z:Math.round(z*2)/2,r,h:dh,sk:1},TED.tshape==='tonda'?{}:{rough:.6,seed:TED.strokeSeed!=null?TED.strokeSeed:+(Math.random()*100).toFixed(2)});d.hills.push(q);SK.add(q);}
  d.hills=d.hills.filter(q=>Math.abs(q.h)>=.5);TED.dirty=true;}
 // strumenti: quota dei punti (salite/discese), dossi e cunette sulla pista, colline e avvallamenti del terreno
 function tedRelInfo(d){const td=buildTDcache();if(!td||!d.el||!d.el.some(v=>v))return'';const n=d.pts.length;let mx=0,up=0;
