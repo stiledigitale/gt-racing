@@ -1725,13 +1725,16 @@ function buildWorld(id){
   if(t.road&&deco){const PH=[];
    // pubblico della prova speciale: pochi gruppi ma fitti, sulle alture sopra la strada (o all'interno delle curve), senza muri
    const gh=(x,z)=>REL?GH(x,z):0,a0=(t.startI||0)+Math.round(90/t.ds),a1=(t.finI||N-1)-Math.round(60/t.ds);const spots=[];
-   // alture: punti più alti della strada a 15–40 m di lato, scelti lungo tutta la prova
-   const cands=[];for(let i=a0;i<a1;i+=4){const inn=Math.sign(t.k[i])||1,rh=gh(t.px[i],t.pz[i]);for(const sd of[1,-1])for(let off=W+3;off<=W+30;off+=1.5){if(room[sd>0?0:1][i]<off+4)break;const[x,z]=P(i,sd*off);const h=gh(x,z)-rh;if(h<2.5)continue;cands.push({i,sd,off,h,sc:Math.min(h,9)*1.3-off*.12+(sd===inn&&Math.abs(t.k[i])>1/80?2.5:0)+Math.min(3,Math.abs(t.k[i])*120)});}}
-   cands.sort((a,b)=>b.sc-a.sc);for(const c of cands){if(spots.length>=9)break;if(spots.some(s2=>Math.abs(s2.i-c.i)*t.ds<110))continue;spots.push(c);}
-   // poche alture: qualche gruppo anche all'interno delle curve strette (le auto lì non arrivano)
-   for(const i of apex.filter(i=>i>a0&&i<a1).sort((a,b)=>Math.abs(t.k[b])-Math.abs(t.k[a]))){if(spots.length>=7)break;const inn=Math.sign(t.k[i])||1;if(spots.some(s2=>Math.abs(s2.i-i)*t.ds<110)||room[inn>0?0:1][i]<W+12)continue;spots.push({i,sd:inn,off:W+3,h:0});}
+   // gruppi all'interno delle curve (da lì è difficile che un'auto esca); se all'interno c'è un'altura, lì sopra
+   const ci=[];for(let i=a0;i<a1;i+=3)if(Math.abs(t.k[i])>=1/110)ci.push(i);ci.sort((a,b)=>Math.abs(t.k[b])-Math.abs(t.k[a]));
+   for(const i of ci){if(spots.length>=9)break;const inn=Math.sign(t.k[i])||1,q2=inn>0?0:1;if(spots.some(s2=>Math.abs(s2.i-i)*t.ds<100))continue;
+    const rh=gh(t.px[i],t.pz[i]);let best=null;for(let off=W+1.5;off<=W+22;off+=1.5){if(room[q2][i]<off+3)break;const[x,z]=P(i,inn*off);const h=gh(x,z)-rh,sc=Math.min(Math.max(h,0),8)-off*.2;if(!best||sc>best.sc)best={i,sd:inn,off,h,sc};}
+    if(best)spots.push(best);}
    spots.forEach((s2,q)=>{const{i,sd,off}=s2,gi=cgroups.length,sp=5;let n=0;
     for(let k=-sp;k<=sp;k++)for(let r=0;r<5;r++){if(Math.random()<.12)continue;const[x,z]=P((i+k+N)%N,sd*(off+r*.8+rnd(-.15,.25)));const[x2,z2]=[x+t.tx[i]*rnd(-.6,.6),z+t.tz[i]*rnd(-.6,.6)];crowd.push([x2,.02,z2,SHIRT[(Math.random()*SHIRT.length)|0],gi]);n++;}
+    // niente persone dentro un albero o un sasso
+    {const treeAt=(x,z)=>{if(!COLG)return false;const a=Math.floor(x/COLC),b=Math.floor(z/COLC);for(let da=-1;da<=1;da++)for(let db=-1;db<=1;db++){const L=COLG.get((a+da)*100003+(b+db));if(L)for(const o of L)if((o[3]==='tree'||o[3]==='rock')&&Math.hypot(o[0]-x,o[1]-z)<o[2]+.9)return true;}return false;};
+     for(let k=crowd.length-1;k>=crowd.length-n&&k>=0;k--){if(crowd[k][4]===gi&&treeAt(crowd[k][0],crowd[k][2])){crowd.splice(k,1);n--;}}}
     const[cx,cz]=P(i,sd*(off+1.6));if(n)cgroups.push([cx,cz,0]);t.noTree=(t.noTree||[]).concat([[cx,cz,sp*t.ds+8]]);for(let k=-sp;k<=sp;k+=2)occ.push([...P((i+k+N)%N,sd*(off+1.6)),5]);
     // fotografo davanti al gruppo
     {const j=(i+(q%2?sp+2:-sp-2)+N)%N,[x,z]=P(j,sd*(off+.4));const ph=person([0x2b2d31,0x3d4a5a,0x6b3a2a][q%3]);const cm=new THREE.Mesh(new THREE.BoxGeometry(.26,.2,.18),FS(0x111111));cm.position.set(0,1.32,.32);ph.add(cm);
@@ -4032,7 +4035,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='14122026.2136';
+const GTR_VER='14122026.2144';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
@@ -5310,17 +5313,22 @@ function ted3Sel(){if(TED.selMk){scene.remove(TED.selMk);TED.selMk=null;}const s
  const setM=e=>{const r=cv.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mv,TED.cam3);};
  const ground=e=>{setM(e);return ray.ray.intersectPlane(pl,gp)?gp.clone():null;};
  cv.addEventListener('pointerdown',e=>{if(!TED.on||!TED.v3)return;try{cv.setPointerCapture(e.pointerId);}catch(_){}
-  const pan=e.button===2||e.shiftKey;let hit=null;
+  // terreno in 3D: tasto sinistro (o dito) = pennello alza/abbassa; tasto destro = gira la vista; Maiusc+destro = sposta
+  const paint3=TED.mode==='rilievo'&&(TED.rtool||'terra')==='terra';
+  if(paint3&&e.button===0&&!e.shiftKey&&world){setM(e);const q=ray.intersectObject(world.g,true).find(h=>h.object&&!h.object.isInstancedMesh)||null;const g=q?q.point:ground(e);if(g){tedBrush(g.x,g.z);st={t:'paint3',x:g.x,z:g.z};ted3Brush(g.x,g.z);return;}}
+  const pan=paint3?(e.button===2&&e.shiftKey):(e.button===2||e.shiftKey);let hit=null;
   if(!pan&&TED.mode==='oggetti'&&world){setM(e);const hs=ray.intersectObject(world.g,true);for(const q of hs){let o=q.object,oi=null;if(o.isInstancedMesh&&o.userData.oids)oi=o.userData.oids[q.instanceId];else{while(o&&o!==world.g){if(o.userData&&o.userData.oi!=null){oi=o.userData.oi;break;}o=o.parent;}}if(oi!=null){hit=oi;break;}}}
   if(hit==null&&!pan&&TED.mode==='oggetti'&&world&&TED.d.auto!==false){setM(e);const q=ray.intersectObject(world.g,true)[0];if(q&&q.point.y>.6){toast('Questo è scenario automatico: premi «🎲 Genera scenario» per poterlo selezionare e spostare');}}
   if(hit!=null){TED.sel={k:'o',i:hit};st={t:'o',i:hit,moved:false};ted3Sel();renderTED();}
   else st={t:pan?'pan':'orb',x:e.clientX,y:e.clientY,moved:false,o:Object.assign({},TED.o3)};});
  cv.addEventListener('pointermove',e=>{if(!TED.on||!TED.v3||!st)return;
+  if(st.t==='paint3'){setM(e);const q=ray.intersectObject(world.g,true).find(h=>h.object&&!h.object.isInstancedMesh)||null;const g=q?q.point:ground(e);if(!g)return;ted3Brush(g.x,g.z);if(Math.hypot(g.x-st.x,g.z-st.z)>(TED.tbr||45)*.4){tedBrush(g.x,g.z);st.x=g.x;st.z=g.z;}return;}
   if(st.t==='o'){const g=ground(e);if(!g)return;const o=TED.d.objs[st.i];o.x=Math.round(g.x*2)/2;o.z=Math.round(g.z*2)/2;st.moved=true;TED.dirty=true;ted3Apply(st.i);return;}
   const dx=e.clientX-st.x,dy=e.clientY-st.y;if(Math.hypot(dx,dy)>4)st.moved=true;const O=TED.o3;
   if(st.t==='orb'){O.yaw=st.o.yaw+dx*.006;O.pitch=clamp(st.o.pitch+dy*.005,.12,1.5);}
   else{const k=O.dist/700,cy=Math.cos(O.yaw),sy=Math.sin(O.yaw);O.tx=st.o.tx+(dx*sy-dy*cy)*k;O.tz=st.o.tz+(-dx*cy-dy*sy)*k;}});
  cv.addEventListener('pointerup',e=>{if(!TED.on||!TED.v3||!st)return;
+  if(st.t==='paint3'){st=null;ted3Brush(null);ted3Build();renderTED();return;}
   if(st.t==='orb'&&!st.moved){if(TED.mode==='oggetti'&&TED.prop&&TED.otool==='ins'){const g=ground(e);if(g){TED.d.objs.push({t:TED.prop,x:Math.round(g.x*2)/2,z:Math.round(g.z*2)/2,r:0,s:1});TED.sel={k:'o',i:TED.d.objs.length-1};tedOrient(TED.sel.i);TED.dirty=true;ted3Build();renderTED();}}else if(TED.sel){TED.sel=null;ted3Sel();renderTED();}}
   st=null;});
  cv.addEventListener('contextmenu',e=>{if(TED.on&&TED.v3)e.preventDefault();});
@@ -5336,6 +5344,10 @@ function tedRelImg(){const d=TED.d;if(!hasRelief(d)||d.pts.length<4)return null;
    const o=(a*W+b)*4;for(let j=0;j<3;j++)img.data[o+j]=clamp((c0[j]+(c1[j]-c0[j])*f)*sh*band,0,255);img.data[o+3]=255;}
   x.putImageData(img,0,0);TED.relI={cv,x0:R.x0,z0:R.z0,x1:R.x0+W*sx*R.cs,z1:R.z0+H*sx*R.cs,lo,hi};TED.relKey=key;}catch(e){console.warn(e);}},30);return TED.relI;}
 // pennello del terreno: ogni tocco/trascinata alza o abbassa una zona rotonda (si somma alle colline vicine della stessa misura)
+// cerchio del pennello nella vista 3D (quanto terreno si alza o si abbassa)
+function ted3Brush(x,z){if(x==null){if(TED.brMk){scene.remove(TED.brMk);TED.brMk=null;}return;}const r=TED.tbr||45;
+ if(!TED.brMk||TED.brMk.userData.r!==r){if(TED.brMk)scene.remove(TED.brMk);const m=new THREE.Mesh(new THREE.RingGeometry(r*.92,r,48),new THREE.MeshBasicMaterial({color:(TED.tdir||1)>0?0xffd23a:0x3fa0e6,transparent:true,opacity:.75,depthTest:false,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.renderOrder=30;m.userData.r=r;scene.add(m);TED.brMk=m;}
+ TED.brMk.material.color.setHex((TED.tdir||1)>0?0xffd23a:0x3fa0e6);TED.brMk.position.set(x,(REL?GH(x,z):0)+.5,z);}
 function tedBrush(x,z){const d=TED.d;d.hills=d.hills||[];const r=TED.tbr||45,dh=(TED.tdir||1)*(TED.tst||3);let best=null,bd=1e9;
  for(const q of d.hills){const dd=Math.hypot(q.x-x,q.z-z);if(dd<r*.3&&Math.abs(q.r-r)<r*.5&&dd<bd){bd=dd;best=q;}}
  if(best)best.h=clamp(Math.round((best.h+dh)*2)/2,-40,120);else d.hills.push(Object.assign({x:Math.round(x),z:Math.round(z),r,h:dh},TED.tshape==='tonda'?{}:{rough:.6,seed:+(Math.random()*100).toFixed(2)}));
@@ -5395,7 +5407,7 @@ function renderTED(){
  panel(`<label for="tdName" class="mu" style="display:block;font-size:13px;margin:0 0 3px">✎ Nome del tracciato</label><input id="tdName" value="${esc(d.n)}" maxlength="40" style="width:100%;font:600 18px Barlow;min-height:40px;background:var(--pn2);color:var(--ink);border:1px solid var(--ln);border-radius:8px;padding:6px 10px">
  <div class="card" style="font-size:14px"><b>${(ch.len/1000||0).toFixed(2)} km</b> · curva più stretta ${Math.round(ch.minR||0)} m · ${d.pts.length} punti · ${d.objs.length} oggetti
  ${ch.msg.length?ch.msg.map(m=>`<div style="color:#ff8a80;margin-top:6px">${esc(m)}</div>`).join(''):'<div style="color:#7fe08a;margin-top:6px">Tracciato valido.</div>'}</div>
- ${TED.v3?'<p class="mu" style="font-size:12px">3D: trascina = gira · destro/Shift = sposta · rotellina = zoom. Oggetti: clic per selezionare e trascinare, clic sul prato per piazzare. I punti si muovono in 2D.</p>':''}
+ ${TED.v3?(TED.mode==='rilievo'&&(TED.rtool||'terra')==='terra'?'<p class="mu" style="font-size:13px"><b>Terreno in 3D:</b> tasto sinistro (o dito) = alza/abbassa dove passi · tasto destro = gira la vista · Maiusc + destro = sposta · rotellina = zoom.</p>':'<p class="mu" style="font-size:12px">3D: trascina = gira · destro/Shift = sposta · rotellina = zoom. Oggetti: clic per selezionare e trascinare, clic sul prato per piazzare. I punti si muovono in 2D.</p>'):''}
  ${TED.mode==='box'?`  <h3>Box e traguardo</h3>
   <p class="mu" style="font-size:14px">Il traguardo è il punto giallo: selezionane un altro e premi «Metti qui il traguardo». La corsia box in arancione sulla mappa.</p>
   <div class="tog"><span>Lato dei box</span><div class="opts"><button class="${!d.pitSide?'on':''}" data-a="tset" data-v="pitSide|null">Auto</button><button class="${d.pitSide==='in'?'on':''}" data-a="tset" data-v="pitSide|&quot;in&quot;">Interno</button><button class="${d.pitSide==='out'?'on':''}" data-a="tset" data-v="pitSide|&quot;out&quot;">Esterno</button></div></div>
