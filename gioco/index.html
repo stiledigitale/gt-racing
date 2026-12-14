@@ -1267,6 +1267,13 @@ function faunaUpd(dt){const F=world&&world.fauna;if(!F||!S||dt<=0)return;const t
  for(const f of F.fl){f.t+=dt;f.a+=f.w*dt;const fx=f.cx+Math.cos(f.a)*f.r,fz=f.cz+Math.sin(f.a)*f.r,fy=f.h+Math.sin(f.t*.3)*4,hd=f.a+(f.w>0?Math.PI/2:-Math.PI/2);
   for(const b of f.B){const x=fx+b.dx*Math.cos(f.a)-b.dz*Math.sin(f.a),z=fz+b.dx*Math.sin(f.a)+b.dz*Math.cos(f.a);b.o.position.set(x,(REL?GH(fx,fz):0)+fy+b.dy+Math.sin(f.t*1.3+b.ph)*.6,z);b.o.rotation.set(0,-hd,0);
    const glide=Math.sin(f.t*.5+b.ph)>.55,fl=glide?.15:Math.sin(f.t*b.fr+b.ph)*.75;b.o.userData.w[0].rotation.x=fl;b.o.userData.w[1].rotation.x=-fl;}}}
+// new jersey in cemento davanti al pubblico (prove speciali): fila continua, solida per la fisica, appoggiata sul terreno
+function jerseyWall(g,t,segs){const N=t.N,list=[];
+ for(const[a0,b0,off]of segs){const a=Math.max(0,Math.round(a0)),b=Math.min(N-1,Math.round(b0));for(let i=a;i<b;i++){const j=i+1,x1=t.px[i]+t.nx[i]*off,z1=t.pz[i]+t.nz[i]*off,x2=t.px[j]+t.nx[j]*off,z2=t.pz[j]+t.nz[j]*off,L=Math.hypot(x2-x1,z2-z1);if(L<.05)continue;list.push([(x1+x2)/2,(z1+z2)/2,Math.atan2(z2-z1,x2-x1),L+.04]);
+  const n=Math.max(1,Math.ceil(L/.8));for(let k=0;k<n;k++){const u=(k+.5)/n;colAdd(x1+(x2-x1)*u,z1+(z2-z1)*u,.42,'obj');}}}
+ if(!list.length)return;const dm=new THREE.Object3D();
+ const mk=(w,h,y,col)=>{const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,h,w),FSM(col),list.length);list.forEach(([x,z,an,L],k)=>{dm.position.set(x,(REL?GH(x,z):0)+y,z);dm.rotation.set(0,-an,0);dm.scale.set(L,1,1);dm.updateMatrix();im.setMatrixAt(k,dm.matrix);});im.castShadow=true;im.receiveShadow=true;im.userData.noRel=true;g.add(im);};
+ mk(.62,.32,.08,0xb7b9b6);mk(.36,.22,.38,0xc9cbc8);mk(.2,.36,.66,0xd3d5d2);}
 function buildWorld(id){
  const wkey=id+'|'+(TRACKS[id].ver||0);if(world&&world.key===wkey){tyReset();hayReset();return world;}HAYL=[];HAY=null;world_photo=null;COLG=null;if(world_rally&&world_rally.conf)for(const m of world_rally.conf.ims)scene.remove(m);world_rally=null;gLights=null;crowdFx=null;TYW=null;
  if(world){scene.remove(world.g);world.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});}
@@ -1431,7 +1438,7 @@ function buildWorld(id){
   gp.position.set(t.px[ii],0,t.pz[ii]);gp.rotation.y=-ang(ii);gp.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.add(gp);}
  // PROVA SPECIALE: la strada è una strada normale chiusa per il rally. Transenne alle estremità, alla partenza commissari,
  // team e pubblico che incita; dopo l'arrivo il parco assistenza dove l'auto si ferma, con gazebo, team e folla con i coriandoli
- if(t.open&&t.d.pre){const RA={crowd:[],cannons:[],t:0};
+ if(t.open&&t.d.pre){const RA={crowd:[],cannons:[],t:0},RAJ=[];
   const at=(i,lat,fw=0)=>{i=clamp(Math.round(i),0,N-1);return[t.px[i]+t.tx[i]*fw+t.nx[i]*lat,t.pz[i]+t.tz[i]*fw+t.nz[i]*lat];};
   const put=(o,i,lat,fw,face)=>{const[x,z]=at(i,lat,fw);o.position.set(x,0,z);o.rotation.y=-ang(clamp(Math.round(i),0,N-1))+(face||0);g.add(o);return o;};
   const PCOL=[0xe5332a,0x2f6fd6,0xf2c230,0x2f9e52,0xf4f4f0,0x8a4fc9,0xf08a24,0x22b3c2,0x333840,0xd94f8c];
@@ -1441,7 +1448,7 @@ function buildWorld(id){
   const tape=(i0,i1,lat)=>{for(let i=Math.round(i0);i<=i1;i+=2){const[x,z]=at(i,lat);const po=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1.05,5),FS(0xdddddd));po.position.set(x,.52,z);g.add(po);
     if(i+2<=i1){const[x2,z2]=at(i+2,lat),L=Math.hypot(x2-x,z2-z),tp=new THREE.Mesh(new THREE.PlaneGeometry(L,.09),tapeM);tp.position.set((x+x2)/2,.95,(z+z2)/2);tp.rotation.y=-Math.atan2(z2-z,x2-x);g.add(tp);}}};
   const crowd=(i0,i1,side,rows)=>{const L0=hw+t.ro+1.8; // fuori dalla fascia percorribile
-  tape(i0,i1,side*(L0-.9));for(let i=i0;i<=i1;i+=1.15)for(let r=0;r<rows;r++)if(Math.random()<.78)fan(i+rnd(-.3,.3),side*(L0+r*.95+rnd(0,.35)),0,side);};
+  RAJ.push([i0-5,i1+5,side*(L0-1.1)]);for(let i=i0;i<=i1;i+=1.15)for(let r=0;r<rows;r++)if(Math.random()<.78)fan(i+rnd(-.3,.3),side*(L0+r*.95+rnd(0,.35)),0,side);};
   // gazebo del team con scritta
   const gazebo=(i,lat,col,txt,w=5)=>{const gp=new THREE.Group(),d2=w/2;for(const[a2,b2]of[[1,1],[1,-1],[-1,1],[-1,-1]]){const lg=new THREE.Mesh(new THREE.BoxGeometry(.12,2.5,.12),FS(0xcfd3d8));lg.position.set(a2*d2,1.25,b2*d2);gp.add(lg);}
    const rf=new THREE.Mesh(new THREE.ConeGeometry(w*.75,1.2,4),FS(col));rf.position.y=3.05;rf.rotation.y=Math.PI/4;gp.add(rf);
@@ -1476,7 +1483,7 @@ function buildWorld(id){
   // coriandoli: un gruppo per colore (rosso, giallo, blu, verde, bianco, rosa, arancio, azzurro)
   const CC=[0xe5332a,0xffd21f,0x2f6fd6,0x2fbf5a,0xffffff,0xff4fa3,0xff8a1c,0x34d1ff],per=70,cg=new THREE.PlaneGeometry(.18,.11);
   const ims=CC.map(col=>{const m=new THREE.InstancedMesh(cg,new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide}),per);m.frustumCulled=false;m.count=0;scene.add(m);return m;});
-  RA.conf={ims,per,p:[],n:per*CC.length,dm:new THREE.Object3D()};world_rally=RA;}
+  RA.conf={ims,per,p:[],n:per*CC.length,dm:new THREE.Object3D()};jerseyWall(g,t,RAJ);world_rally=RA;}
  // griglia di partenza: piazzole a "U" con numero di posizione, e portale dei semafori sul traguardo
  if(!gravel){const gw=mat(0xf4f4f0),bars=[];
   for(let k=0;k<16;k++){const i=(N-6-k*5)%N,off=(k%2?-1:1)*hw*.38,ca=Math.cos(ang(i)),sa=Math.sin(ang(i));
@@ -1708,12 +1715,13 @@ function buildWorld(id){
   // la folla: corpo + testa, salta quando passano le auto
   for(let k=crowd.length-1;k>=0;k--){const p=crowd[k];if(p[4]>=0&&inPit(p[0],p[2],p[1]>1?14:6))crowd.splice(k,1);}
   // STRADA: pubblico in piedi a bordo strada (niente tribune), soprattutto nei tornanti, e fotografi col flash
-  if(t.road&&deco){const PH=[];apex.forEach((i,q)=>{const inn=Math.sign(t.k[i])||1;for(const sd of[inn,-inn]){const fr=t.rail[sd>0?0:1][i];const off=fr?hw+2.6:W+2.5,sp=sd===inn?13:8;addCrowdLine(i,sd,off,sp);for(let q=-sp;q<=sp;q+=3)occ.push([...P((i+q+N)%N,sd*(off+1.5)),4]);}
-    {const sd=Math.sign(t.k[i])||1,j=(i+(q%2?7:-7)+N)%N,[x,z]=P(j,sd*(W+1.6));const ph=person([0x2b2d31,0x3d4a5a,0x6b3a2a][q%3]);const cm=new THREE.Mesh(new THREE.BoxGeometry(.26,.2,.18),FS(0x111111));cm.position.set(0,1.32,.32);ph.add(cm);
+  if(t.road&&deco){const PH=[],JS=[];apex.forEach((i,q)=>{const inn=Math.sign(t.k[i])||1;for(const sd of[inn,-inn]){const fr=t.rail[sd>0?0:1][i];const off=fr?hw+2.6:W+2.5,sp=sd===inn?13:8;addCrowdLine(i,sd,off+.6,sp);if(!fr)JS.push([i-sp-6,i+sp+6,sd*(off-.9)]);for(let q=-sp;q<=sp;q+=3)occ.push([...P((i+q+N)%N,sd*(off+1.5)),4]);}
+    {const sd=Math.sign(t.k[i])||1,j=(i+(q%2?7:-7)+N)%N,[x,z]=P(j,sd*(W+2.3));const ph=person([0x2b2d31,0x3d4a5a,0x6b3a2a][q%3]);const cm=new THREE.Mesh(new THREE.BoxGeometry(.26,.2,.18),FS(0x111111));cm.position.set(0,1.32,.32);ph.add(cm);
      const lens=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.22,6).rotateX(Math.PI/2),FS(0x222222));lens.position.set(0,1.32,.48);ph.add(lens);
      const fl=new THREE.Mesh(new THREE.SphereGeometry(.35,8,6),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));fl.position.set(0,1.4,.65);fl.visible=false;ph.add(fl);
      const gl=new THREE.Mesh(new THREE.PlaneGeometry(4,4),new THREE.MeshBasicMaterial({map:flareTex(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));gl.position.copy(fl.position);gl.visible=false;ph.add(gl);
      ph.position.set(x,0,z);ph.lookAt(t.px[i],0,t.pz[i]);ph.traverse(m=>{if(m.isMesh&&m!==fl&&m!==gl)m.castShadow=true;});g.add(ph);PH.push({g:ph,fl,gl,x,z,cd:0,t:0});}});
+   jerseyWall(g,t,JS);
    // fotografo in mezzo alla strada su un rettilineo, in lontananza: scatta col flash mentre l'auto arriva e all'ultimo corre a bordo strada
    if(t.open){const mid=[];const win=Math.round(130/t.ds);let lastI=-1e9;
     for(let i=(t.startI||0)+Math.round(150/t.ds);i<(t.finI||N)-Math.round(60/t.ds)&&mid.length<2;i++){let ok=true;for(let q=-win;q<=4;q++){const j=i+q;if(j<0||Math.abs(t.k[j])>1/260){ok=false;break;}}
@@ -4007,7 +4015,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='14122026.2056';
+const GTR_VER='14122026.2103';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
