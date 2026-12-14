@@ -1162,6 +1162,8 @@ function placeObjs(g,t,d,brk){
  const FP=[];{const bb=new THREE.Box3(),sz=new THREE.Vector3();for(const ch of g.children){if(ch.isInstancedMesh||ch.isLine||ch.isPoints)continue;bb.setFromObject(ch);if(bb.isEmpty())continue;bb.getSize(sz);if(sz.y<1.6||sz.x>140||sz.z>140||sz.x*sz.z<4)continue;FP.push([bb.min.x-2,bb.max.x+2,bb.min.z-2,bb.max.z+2]);}}
  const inFP=ob=>{for(const f of FP)if(ob.x>f[0]&&ob.x<f[1]&&ob.z>f[2]&&ob.z<f[3])return true;for(const c of t.noTree||[])if(Math.hypot(ob.x-c[0],ob.z-c[1])<c[2])return true;return false;};
  const BS=new Set();for(const ob of d.objs||[])if(B[ob.t]&&!onPit(ob)&&!inRun(ob)&&!inFP(ob)){B[ob.t].push(ob);BS.add(ob);}
+ // alberi, pini e sassi dello scenario salvato: anche loro hanno il corpo solido (prima venivano solo disegnati e l'auto ci passava attraverso)
+ for(const ob of B.albero)colAdd(ob.x,ob.z,.55*(ob.s||1),'tree');for(const ob of B.pino)colAdd(ob.x,ob.z,.5*(ob.s||1),'tree');for(const ob of B.sasso)colAdd(ob.x,ob.z,1.15*(ob.s||1),'rock');
  const dm=new THREE.Object3D(),col=new THREE.Color(),greens=[0x6cc13e,0x58ad35,0x82cf4c,0x4b9a32,0x9ad45a,0x63b83a],pg=[0x2f7a35,0x37853b,0x2a6e30];
  const IDX=new Map();(d.objs||[]).forEach((o,k)=>IDX.set(o,k));const ins=(geo,mt,list,fn,sh=true)=>{if(!list.length)return;const im=new THREE.InstancedMesh(geo,mt,list.length);im.userData.oids=list.map(o=>IDX.get(o));list.forEach((ob,k)=>{dm.position.set(ob.x,0,ob.z);dm.rotation.set(0,-(ob.r||0)*Math.PI/180,0);dm.scale.setScalar(ob.s||1);const c=fn(ob,k);dm.updateMatrix();im.setMatrixAt(k,dm.matrix);if(c!=null){col.set(c);im.setColorAt(k,col);}});im.castShadow=sh;im.receiveShadow=true;g.add(im);};
  const WH=new THREE.MeshPhongMaterial({color:0xffffff,flatShading:true,shininess:0,specular:0});
@@ -1366,7 +1368,7 @@ function buildWorld(id){
  if(!t.road)for(let i=0;i<N;i++){let km=0,ks=0;for(let q=-8;q<=8;q++){const k=t.k[(i+q+N)%N];if(Math.abs(k)>km){km=Math.abs(k);ks=Math.sign(k);}}
   if(km>1e-4){const lim=Math.max(hw+1,.88/km),s=ks>0?0:1;if(lim<room[s][i])room[s][i]=lim;if(lim<roomG[s][i])roomG[s][i]=lim;}}
  // varco pedonale dalla griglia ai box (da qui il personale lascia la pista prima del via)
- t.gate=(N-6-38+N)%N;t.gateSide=PL?PL.side:1;const nearGate=(i,sd)=>sd===t.gateSide&&Math.abs(((i-t.gate+N+N/2)%N)-N/2)<=2;
+ t.gate=(N-6-38+N)%N;if(PL){const lo=3,hi=Math.max(lo,PL.sLen-3);let best=-1,bd=1e9;for(let q=lo;q<=hi;q++){const i=(PL.sA+q)%N,dd=Math.abs(((i-t.gate+N+N/2)%N)-N/2);if(dd<bd){bd=dd;best=i;}}if(best>=0)t.gate=best;}/* il varco sta sempre nel tratto dritto della corsia box, mai sull ingresso o sull uscita */t.gateSide=PL?PL.side:1;const nearGate=(i,sd)=>sd===t.gateSide&&Math.abs(((i-t.gate+N+N/2)%N)-N/2)<=2;
  // nastro con larghezza variabile per lato
  const ribbon=(sd,o1f,o2f,y,colf,inc,mtl,rm=room)=>{const PP=[],CC=[],cc=new THREE.Color(),ri=sd>0?0:1;
   for(let i=0;i<N;i++){if(inc&&!inc(i))continue;const j=(i+1)%N;if(t.open&&j===0)continue;let a1=o1f(i),a2=Math.min(o2f(i),rm[ri][i]),b1=o1f(j),b2=Math.min(o2f(j),rm[ri][j]);if(a2<=a1&&b2<=b1)continue;a2=Math.max(a2,a1);b2=Math.max(b2,b1);
@@ -4035,7 +4037,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='14122026.2206';
+const GTR_VER='14122026.2225';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
