@@ -2774,7 +2774,7 @@ function carCol(A,B){if(A.gone||B.gone)return;
     const dirty=(sc&&-vn>2.5)||(!alongside&&-vn>11)||(alongside&&-vn>8);
     if(!hitter.bumpT||S.t-hitter.bumpT>2.5){hitter.bumpT=S.t;
      if(dirty){if(!hitter.penHit||S.t-hitter.penHit>6){hitter.penHit=S.t;addPen(hitter,5,sc?'contatto in regime di safety car':'collisione scorretta');}}
-     else if(!alongside&&-vn>3.5){if(hitter.bumpLap!==hitter.cross){hitter.bumps=0;hitter.bumpLap=hitter.cross;}hitter.bumps=(hitter.bumps||0)+1;if(hitter.bumps>=3){hitter.bumps=0;addPen(hitter,5,'tre tamponamenti');}else if(hitter===S.player)flash('Contatto · avvertimento '+hitter.bumps+'/3 in questo giro',1.4,22);}}
+     else if(!alongside&&-vn>3.5){if(hitter.bumpAt!=null&&(hitter.trav||0)-hitter.bumpAt>S.tr.len)hitter.bumps=0;hitter.bumpAt=hitter.trav||0;hitter.bumps=(hitter.bumps||0)+1;if(hitter.bumps>=3){hitter.bumps=0;hitter.bumpAt=null;addPen(hitter,5,'tre tamponamenti');}else if(hitter===S.player)flash('Contatto · avvertimento '+hitter.bumps+'/3 (si azzera dopo un giro pulito)',1.6,22);}}
     }if(-vn>13)rcIncident(vict,2);}}
 }
 // SCIA: dietro a un'altra auto l'aria è già "aperta", la resistenza cala fino al 45%
@@ -2924,7 +2924,14 @@ function wreck(c,vn){if(!c.o.dmg||c.dnf||!S||S.mode==='demo'||S.mode==='replay')
  else if(c.name)flash(c.name+' · ritirato',1.8,26);}
 function rcIncident(c,sev){if(!S.rc||S.mode!=='race'||S.phase!=='run')return;const rc=S.rc;
  if(!rc.yellow.some(y=>y.c===c))rc.yellow.push({c,si:c.si,t:8});
- if(sev>=2&&!rc.sc&&!rc.red&&S.t>8&&lapsLeft(S.cars[0])>1)scDeploy();}
+ /* la safety car non esce per un urto o un'uscita di pista: la decide scDanger() solo se c'è un pericolo vero in pista */}
+// pericolo vero: auto ferma o distrutta sulla pista o appena fuori dal bordo (non nella ghiaia lontana), detriti sulla carreggiata
+function scDanger(){const rc=S.rc,t=S.tr;if(!rc||rc.sc||rc.red||S.t<8||lapsLeft(S.cars[0])<=1)return null;const edge=t.hw+4;
+ for(const c of S.cars){if(c.gone||c.fin!=null||c.pit||c.ret0)continue;const v=Math.hypot(c.vx,c.vy),cd=Math.abs(c.cd||0);
+  if(c.dnf&&cd<edge)return (c.name||'Auto')+' distrutta in pista';
+  if(!c.dnf&&v<1&&(c.stopT||0)>5&&cd<edge)return (c.name||'Auto')+' ferma in pista';}
+ for(const it of DBR.set){if(it.busy&&!it.busy())continue;const[x,z]=it.pos(),i=nearest(t,x,z,it.i||0,60),o=Math.abs((x-t.px[i])*t.nx[i]+(z-t.pz[i])*t.nz[i]);if(o<t.hw+1.2)return 'Detriti in pista';}
+ return null;}
 function scDeploy(){const rc=S.rc,t=S.tr,ord=order(),lead=ord[0];if(!lead)return;
  const sp=stockSpec(BASE_CARS[0]),m=carMesh(sp,0xf2c418,'00');const bar=new THREE.Group();for(const z of[-.35,.35]){const l=new THREE.Mesh(new THREE.BoxGeometry(.25,.14,.55),new THREE.MeshBasicMaterial({color:z<0?0xff9a00:0x2a7bff}));l.position.set(-.2,1.5,z);bar.add(l);}m.g.add(bar);
  const tx=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.5),new THREE.MeshBasicMaterial({map:textTex('SAFETY CAR','#111111','#f2c418',256,64),transparent:true}));tx.rotation.x=-Math.PI/2;tx.rotation.z=-Math.PI/2;tx.position.set(.4,1.42,0);m.g.add(tx);
@@ -2958,6 +2965,7 @@ function rcUpdate(dt){if(S.rc&&S.rc.sc&&S.phase!=='run'&&S.phase!=='count'){cons
  let stopped=0;
  for(const c of S.cars){const v=Math.hypot(c.vx,c.vy);if(c.fin!=null||c.pit||c.ret0){c.stopT=0;continue;}
   const neu=rc.sc||rc.red;if(neu?v<1:v<3){c.stopT+=dt;if(!neu){if(c.stopT>1.5)rcIncident(c,c.stopT>6?2:1);if(c.stopT>3)stopped++;}}else if(v>=3)c.stopT=Math.max(0,c.stopT-dt*2);}
+ {const why=scDanger();if(why){S.rc.log.push(why);scDeploy();}}
  // auto distrutte: dopo ~15 s i commissari la portano via (sparisce dalla pista) e la bandiera gialla si chiude
  for(const c of S.cars)if(c.dnf&&!c.gone&&S.t-c.dnfT>15){c.gone=true;c.x=1e4+S.cars.indexOf(c)*50;c.z=1e4;c.vx=c.vy=c.r=0;if(c.me&&c.me.g)c.me.g.visible=false;rc.yellow=rc.yellow.filter(y=>y.c!==c);}
  rc.yellow=rc.yellow.filter(y=>{const v=Math.hypot(y.c.vx,y.c.vy);if(v>8||y.c.gone)y.t-=dt;return y.t>0&&!(y.c.gone&&y.t<7);});
@@ -3278,7 +3286,7 @@ function hayDebris(b){dbrAdd({ref:b,i:b.i,off:b.off,pos:()=>[b.x,b.z],busy:()=>b
  carry:(x,z,ry)=>{b.held=true;b.x=x;b.z=z;b.y=1.15;b.ry=ry;b.rx=b.rz=0;haySet(b);HAY.im.instanceMatrix.needsUpdate=true;},
  drop:(x,z)=>{b.held=false;b.x=x;b.z=z;b.y=.55;b.rx=b.rz=0;b.vx=b.vz=b.vy=0;b.on=false;HAY.act.delete(b);haySet(b);HAY.im.instanceMatrix.needsUpdate=true;}});}
 function dbrAdd(it){for(const q of DBR.set)if(q.ref===it.ref)return;DBR.set.add(it);
- if(S.rc&&S.mode==='race'&&S.phase==='run'){const rc=S.rc;if(!rc.sc&&!rc.red&&S.t>5){scDeploy();rcMsg('Detriti in pista · SAFETY CAR');}else if(!rc.sc)rcMsg('Detriti in pista · bandiera gialla');}}
+ if(S.rc&&S.mode==='race'&&S.phase==='run'){const rc=S.rc;if(!rc.sc&&!rc.red)rcMsg('Detriti · bandiera gialla');}}
 function tyDebris(o){dbrAdd({ref:o,i:o.i,off:o.off,pos:()=>[o.x,o.z],busy:()=>o.on&&!o.held,
  carry:(x,z,ry)=>{if(!o.held){o.held=true;tyGrid(o,false);TYW.act.add(o);}o.x=x;o.z=z;o.y=1;o.rx=Math.PI/2;o.rz=0;o.ry=ry;tySet(o);TYW.im.instanceMatrix.needsUpdate=true;},
  drop:(x,z)=>{o.held=false;o.x=x;o.z=z;o.y=.17;o.rx=0;o.vx=o.vy=o.vz=0;o.on=false;TYW.act.delete(o);tyGrid(o,true);tySet(o);TYW.im.instanceMatrix.needsUpdate=true;}});}
@@ -3945,7 +3953,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='14122026.1917';
+const GTR_VER='14122026.1929';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
