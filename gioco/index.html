@@ -288,7 +288,7 @@ body.nohud #hud>*:not(#bPause):not(#bHud):not(#lights){visibility:hidden}
  .tc #touch button[data-t=l],.tc #touch button[data-t=r],.tc #touch button[data-t=b],.tc #touch button[data-t=g]{width:72px!important;height:72px!important;bottom:8px!important;font-size:15px}
  .tc #touch button[data-t=l]{left:8px!important}.tc #touch button[data-t=r]{left:88px!important}.tc #touch button[data-t=b]{right:88px!important}.tc #touch button[data-t=g]{right:8px!important}
  .tc #touch button[data-t=u],.tc #touch button[data-t=d],.tc #touch button[data-t=h]{width:48px!important;height:48px!important}
- .tc #touch button[data-t=u]{right:12px!important;bottom:88px!important}.tc #touch button[data-t=d]{right:68px!important;bottom:88px!important}.tc #touch button[data-t=h]{right:124px!important;left:auto!important;bottom:88px!important}}
+ .tc #touch button[data-t=x]{width:48px!important;height:48px!important;right:180px!important;bottom:88px!important;font-size:12px!important}.tc #touch button[data-t=u]{right:12px!important;bottom:88px!important}.tc #touch button[data-t=d]{right:68px!important;bottom:88px!important}.tc #touch button[data-t=h]{right:124px!important;left:auto!important;bottom:88px!important}}
 @media (max-width:600px),(max-height:520px){#hud .hb{background:rgba(14,16,19,.52);backdrop-filter:none}}
 /* TELEFONO IN VERTICALE: pulsanti in fila in basso, strumenti piccoli sopra di loro, la pista libera al centro */
 @media (orientation:portrait) and (max-width:600px){
@@ -298,6 +298,7 @@ body.nohud #hud>*:not(#bPause):not(#bHud):not(#lights){visibility:hidden}
  .tc #touch button[data-t=u],.tc #touch button[data-t=d]{width:46px!important;height:46px!important;bottom:calc(min(84px,21vw) + 18px)!important}
  .tc #touch button[data-t=h]{left:auto!important;right:112px!important;width:46px!important;height:46px!important;bottom:calc(min(84px,21vw) + 18px)!important}
  .tc #touch button[data-t=u]{right:8px!important}.tc #touch button[data-t=d]{right:60px!important}
+ .tc #touch button[data-t=x]{left:auto!important;right:164px!important;width:46px!important;height:46px!important;bottom:calc(min(84px,21vw) + 18px)!important;font-size:12px!important}
  #hBL{left:8px;bottom:calc(min(84px,21vw) + 18px);width:132px;padding:6px 8px}#hGear{font-size:34px}#hSpd{font-size:28px}#hAids{display:none}.ped,.stb{display:none}
  #hBR{right:8px;bottom:calc(min(84px,21vw) + 72px);padding:6px}#tires{grid-template-columns:30px 30px;gap:6px 6px}.ty{height:30px;font-size:10px;border-width:2px}#hInfo{font-size:10px;max-width:120px}
  .tc #hBR{bottom:calc(min(84px,21vw) + 72px)}
@@ -323,7 +324,7 @@ body.nohud #hud>*:not(#bPause):not(#bHud):not(#lights){visibility:hidden}
   <div class="ped"><div><i id="pTh" style="background:#3fbf6b"></i></div><div><i id="pBr" style="background:#e5332a"></i></div></div><div class="stb"><i id="pSt"></i><b></b></div>
   <div id="hAids"></div></div>
  <div class="hb" id="hBR"><div><div id="tires"></div><div id="hInfo"></div></div><canvas id="gm" width="192" height="192"></canvas></div>
- <div id="touch"><button data-t="l" style="left:16px;bottom:16px">‹</button><button data-t="r" style="left:116px;bottom:16px">›</button><button data-t="b" style="right:116px;bottom:16px">FRENO</button><button data-t="g" style="right:16px;bottom:16px">GAS</button><button data-t="u" style="right:16px;bottom:116px;width:62px;height:62px">+</button><button data-t="d" style="right:90px;bottom:116px;width:62px;height:62px">−</button><button data-t="h" style="left:16px;bottom:116px;width:62px;height:62px;font-size:15px">(P)</button></div>
+ <div id="touch"><button data-t="l" style="left:16px;bottom:16px">‹</button><button data-t="r" style="left:116px;bottom:16px">›</button><button data-t="b" style="right:116px;bottom:16px">FRENO</button><button data-t="g" style="right:16px;bottom:16px">GAS</button><button data-t="u" style="right:16px;bottom:116px;width:62px;height:62px">+</button><button data-t="d" style="right:90px;bottom:116px;width:62px;height:62px">−</button><button data-t="h" style="left:16px;bottom:116px;width:62px;height:62px;font-size:15px">(P)</button><button data-t="x" style="right:164px;bottom:116px;width:62px;height:62px;font-size:14px;font-weight:800">BOX</button></div>
 </div>
 <div id="photoBar" hidden><span>📷 Trascina per girare · rotellina o +/− per lo zoom · frecce per ruotare<br><small id="photoDbg" style="opacity:.6;font-size:11px"></small></span><button class="pri" data-a="photoshot">Scatta</button><button data-a="photooff">Esci</button></div>
 <div id="cineV"></div><div id="tvCap"></div><div id="tvLogo" hidden><b>GT</b> RACING <span>TV</span><i>REPLAY</i></div>
@@ -2084,7 +2085,7 @@ addEventListener('keyup',e=>{K[e.key.toLowerCase()]=false});
 addEventListener('blur',()=>{for(const k in K)K[k]=false});
 if('ontouchstart' in window)document.body.classList.add('tc');
 for(const b of document.querySelectorAll('#touch button')){const t=b.dataset.t;
- b.addEventListener('pointerdown',e=>{e.preventDefault();K['t'+t]=true;if(S&&S.player){if(t==='u')gearUp(S.player);if(t==='d')gearDn(S.player);}if(navigator.vibrate)try{navigator.vibrate(12);}catch(_){}});
+ b.addEventListener('pointerdown',e=>{e.preventDefault();K['t'+t]=true;if(S&&S.player){if(t==='u')gearUp(S.player);if(t==='d')gearDn(S.player);if(t==='x'&&!S.paused)pitRequest(S.player);}if(navigator.vibrate)try{navigator.vibrate(12);}catch(_){}});
  for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>{K['t'+t]=false});}
 /* ---------- GAMEPAD ANALOGICO ---------- */
 const PADDEF={dz:.08,curve:2,spd:.75,max:1,thSrc:'b7',brSrc:'b6',hbSrc:'b1',upSrc:'b2',dnSrc:'b0',tdz:.03,bcurve:1.3,rumble:true,v:5,thMin:0,thMax:1,brMin:0,brMax:1,stRange:1};
@@ -3837,7 +3838,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='14122026.0049';
+const GTR_VER='14122026.1134';
 function renderHome(){
  const sp=CAR[save.active];
  if(BASE){
