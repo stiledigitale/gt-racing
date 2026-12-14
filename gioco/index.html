@@ -1268,16 +1268,17 @@ function faunaUpd(dt){const F=world&&world.fauna;if(!F||!S||dt<=0)return;const t
   for(const b of f.B){const x=fx+b.dx*Math.cos(f.a)-b.dz*Math.sin(f.a),z=fz+b.dx*Math.sin(f.a)+b.dz*Math.cos(f.a);b.o.position.set(x,(REL?GH(fx,fz):0)+fy+b.dy+Math.sin(f.t*1.3+b.ph)*.6,z);b.o.rotation.set(0,-hd,0);
    const glide=Math.sin(f.t*.5+b.ph)>.55,fl=glide?.15:Math.sin(f.t*b.fr+b.ph)*.75;b.o.userData.w[0].rotation.x=fl;b.o.userData.w[1].rotation.x=-fl;}}}
 // new jersey in cemento davanti al pubblico (prove speciali): fila continua, solida per la fisica, appoggiata sul terreno
-function jerseyWall(g,t,segs){const N=t.N,list=[];
+function jerseyProt(t,x,z){if(!t||!t.jersey||!t.jersey.length)return false;const i=nearestFull(t,x,z),o=(x-t.px[i])*t.nx[i]+(z-t.pz[i])*t.nz[i];for(const[a,b,off]of t.jersey)if(i>=a&&i<=b&&Math.sign(o)===Math.sign(off)&&Math.abs(o)>=Math.abs(off)-.2)return true;return false;}
+function jerseyWall(g,t,segs){const N=t.N,list=[];t.jersey=(t.jersey||[]).concat(segs.map(([a,b,o])=>[a,b,o]));
  for(const[a0,b0,off]of segs){const a=Math.max(0,Math.round(a0)),b=Math.min(N-1,Math.round(b0));for(let i=a;i<b;i++){const j=i+1,x1=t.px[i]+t.nx[i]*off,z1=t.pz[i]+t.nz[i]*off,x2=t.px[j]+t.nx[j]*off,z2=t.pz[j]+t.nz[j]*off,L=Math.hypot(x2-x1,z2-z1);if(L<.05)continue;list.push([(x1+x2)/2,(z1+z2)/2,Math.atan2(z2-z1,x2-x1),L+.04]);
   const n=Math.max(1,Math.ceil(L/.8));for(let k=0;k<n;k++){const u=(k+.5)/n;colAdd(x1+(x2-x1)*u,z1+(z2-z1)*u,.42,'obj');}}}
  if(!list.length)return;const dm=new THREE.Object3D();
  const mk=(w,h,y,col)=>{const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,h,w),FSM(col),list.length);list.forEach(([x,z,an,L],k)=>{dm.position.set(x,(REL?GH(x,z):0)+y,z);dm.rotation.set(0,-an,0);dm.scale.set(L,1,1);dm.updateMatrix();im.setMatrixAt(k,dm.matrix);});im.castShadow=true;im.receiveShadow=true;im.userData.noRel=true;g.add(im);};
- mk(.62,.32,.08,0xb7b9b6);mk(.36,.22,.38,0xc9cbc8);mk(.2,.36,.66,0xd3d5d2);}
+ mk(.5,.82,.41,0xc4c6c3);}
 function buildWorld(id){
  const wkey=id+'|'+(TRACKS[id].ver||0);if(world&&world.key===wkey){tyReset();hayReset();return world;}HAYL=[];HAY=null;world_photo=null;COLG=null;if(world_rally&&world_rally.conf)for(const m of world_rally.conf.ims)scene.remove(m);world_rally=null;gLights=null;crowdFx=null;TYW=null;
  if(world){scene.remove(world.g);world.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});}
- const t=trackData(id),d=t.d,g=new THREE.Group(),brk=[];LOOK=d.look||'';let standInfo=null;const flagList=[],marshList=[];
+ const t=trackData(id),d=t.d,g=new THREE.Group(),brk=[];t.jersey=[];LOOK=d.look||'';let standInfo=null;const flagList=[],marshList=[];
  const gravel=t.gravel,city=d.city;
  const hw=t.hw,W=hw+t.ro,dm=new THREE.Object3D(),N=t.N;
  const FS=FSM;
@@ -3369,7 +3370,7 @@ function updDebris(dt){if(!S||!S.tr)return;const t=S.tr,BW=t.hw+t.ro;
 // spavento: dopo un botto le persone vicine saltano indietro e scappano, poi piano piano tornano al loro posto
 // chi può scappare: solo il pubblico a terra lungo le strade da rally senza guardrail davanti (chi sta sugli spalti o dietro muri e guardrail resta lì)
 function crowdFree(F){if(F.fr)return F.fr;const t=S.tr;F.fr=new Uint8Array(F.base.length);if(!t||!t.road)return F.fr;
- const gy=crowdGY(F);for(let k=0;k<F.base.length;k++){const p=F.base[k];if(p[1]+gy[k]-GH(p[0],p[2])>.6)continue;const i=nearestFull(t,p[0],p[2]),sd=((p[0]-t.px[i])*t.nx[i]+(p[2]-t.pz[i])*t.nz[i])>0?0:1;let rail=false;for(let j=-6;j<=6;j++){if(t.rail[sd][(i+j+t.N)%t.N]){rail=true;break;}}F.fr[k]=rail?0:1;}return F.fr;}
+ const gy=crowdGY(F);for(let k=0;k<F.base.length;k++){const p=F.base[k];if(p[1]+gy[k]-GH(p[0],p[2])>.6)continue;const i=nearestFull(t,p[0],p[2]),sd=((p[0]-t.px[i])*t.nx[i]+(p[2]-t.pz[i])*t.nz[i])>0?0:1;let rail=false;for(let j=-6;j<=6;j++){if(t.rail[sd][(i+j+t.N)%t.N]){rail=true;break;}}F.fr[k]=rail||jerseyProt(t,p[0],p[2])?0:1;}return F.fr;}
 function crowdScare(x,z,force,vx,vz){const F=crowdFx;if(!S||S.mode==='demo')return;const R=6+Math.min(1.5,force)*7;if(F&&!F.sc)F.sc=new Map();const FR=F?crowdFree(F):null;
  if(F)for(let k=0;k<F.base.length;k++){const p=F.base[k];if(!FR[k])continue;const dx=p[0]-x,dz=p[2]-z,d=Math.hypot(dx,dz);if(d>R)continue;
   const run=(7+Math.random()*4)*(1-d/R*.35)*Math.min(1.4,.7+force);let ux=dx/(d||1),uz=dz/(d||1);if(vx!=null){const vl=Math.hypot(vx,vz);if(vl>3){const px=-vz/vl,pz=vx/vl,sd=Math.sign(dx*px+dz*pz)||1;ux=px*sd*.9+ux*.1;uz=pz*sd*.9+uz*.1;const n=Math.hypot(ux,uz);ux/=n;uz/=n;}}let e=F.sc.get(k);if(e&&e.t>.4)continue;if(!e){e={ox:0,oz:0};F.sc.set(k,e);}
@@ -3378,7 +3379,7 @@ function crowdScare(x,z,force,vx,vz){const F=crowdFx;if(!S||S.mode==='demo')retu
  for(const m of DBR.mar){const g=m.g.position,dx=g.x-x,dz=g.z-z,d=Math.hypot(dx,dz);if(d<R){g.x+=dx/(d||1)*2;g.z+=dz/(d||1)*2;}}
  // fotografi e pubblico della prova speciale: scappano lontano dall'auto
  const vl=Math.hypot(vx||0,vz||0);
- const flee=(o,q)=>{const P=o.position,dx=P.x-x,dz=P.z-z,d=Math.hypot(dx,dz);if(d>R||(q.ft!=null&&q.ft>0))return;if(q.hx==null){q.hx=P.x;q.hz=P.z;}const run=(6+Math.random()*4)*(1-d/R*.3);let ux=dx/(d||1),uz=dz/(d||1);
+ const flee=(o,q)=>{const P=o.position,dx=P.x-x,dz=P.z-z,d=Math.hypot(dx,dz);if(d>R||(q.ft!=null&&q.ft>0))return;if(q.prot==null)q.prot=q.staff?false:jerseyProt(S.tr,q.hx!=null?q.hx:P.x,q.hz!=null?q.hz:P.z);if(q.prot)return;if(q.hx==null){q.hx=P.x;q.hz=P.z;}const run=(6+Math.random()*4)*(1-d/R*.3);let ux=dx/(d||1),uz=dz/(d||1);
   // se l'auto arriva lanciata scappano di lato rispetto alla sua traiettoria (non davanti a lei)
   if(vl>3){const px=-vz/vl,pz=vx/vl,sd=Math.sign(dx*px+dz*pz)||(Math.random()<.5?1:-1);ux=px*sd*.9+ux*.1;uz=pz*sd*.9+uz*.1;const n=Math.hypot(ux,uz);ux/=n;uz/=n;}
   q.fx=q.hx+ux*run+rnd(-1.5,1.5)-q.hx;q.fz=q.hz+uz*run+rnd(-1.5,1.5)-q.hz;q.ft=1.4+Math.random();q.fb=4+Math.random()*3;};
@@ -4015,7 +4016,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='14122026.2103';
+const GTR_VER='14122026.2113';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
