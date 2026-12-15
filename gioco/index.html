@@ -695,7 +695,7 @@ function roadLat(R,x,z){const T=R.tp,BI=R.BI;if(!T||!BI)return[1e9,-1];const fx=
 function GHr(R,x,z){const fx=clamp((x-R.x0)/R.cs,0,R.nx-1.001),fz=clamp((z-R.z0)/R.cs,0,R.nz-1.001),b=fx|0,a=fz|0,u=fx-b,v=fz-a,k=a*R.nx+b,H=R.H;
  const hf=H[k]*(1-u)*(1-v)+H[k+1]*u*(1-v)+H[k+R.nx]*(1-u)*v+H[k+R.nx+1]*u*v;
  // strade (rally): sulla carreggiata la quota liscia della strada; sul bordo una scarpata d'erba di 3,5 m che scende fino al prato disegnato; oltre, proprio il prato che si vede (così auto e ombra poggiano sull'erba vera)
- if(R.road&&R.mstep>=1&&R.BI){const lat=roadLat(R,x,z)[0];if(lat<=R.hw)return hf;const W=R.Wt,m=hf-.04-.22*(W[k]*(1-u)*(1-v)+W[k+1]*u*(1-v)+W[k+R.nx]*(1-u)*v+W[k+R.nx+1]*u*v);/* prato: stessa quota del prato disegnato ma liscia (niente scalini fra i triangoli, che facevano saltellare l'auto) */if(lat>=R.hw+R.V)return m;const s=(lat-R.hw)/R.V;return hf+(m-hf)*s*s*(3-2*s);}
+ if(R.road&&R.mstep>=1&&R.BI){const lat=roadLat(R,x,z)[0];if(lat<=R.hw)return hf;const m=GHm(R,x,z);/* prato: proprio la quota dei triangoli disegnati (la versione «liscia» sulle scarpate ripide faceva sprofondare l'auto nella collina) */if(lat>=R.hw+R.V)return m;const s=(lat-R.hw)/R.V;return hf+(m-hf)*s*s*(3-2*s);}
  if(!(R.mstep>1)||!R.Wt)return hf;
  // fuori strada il prato disegnato è fatto a triangoli più grandi: l'altezza segue proprio quei triangoli (così le ruote non galleggiano)
  const W=R.Wt,w=W[k]*(1-u)*(1-v)+W[k+1]*u*(1-v)+W[k+R.nx]*(1-u)*v+W[k+R.nx+1]*u*v;if(w>.34)return hf;return hf+(GHm(R,x,z)-hf)*(1-w*3);}
@@ -4091,7 +4091,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='15122026.2050';
+const GTR_VER='15122026.2105';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
