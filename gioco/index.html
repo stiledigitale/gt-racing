@@ -739,7 +739,7 @@ function reliefMesh(t,gravel){const R=t.rel,step=Math.max(1,Math.round(Math.max(
  const idx=[];for(let a=0;a<nz-1;a++)for(let b=0;b<nx-1;b++){const k=a*nx+b;if((a+b)%2){idx.push(k,k+nx,k+1,k+1,k+nx,k+nx+1);}else idx.push(k,k+nx,k+nx+1,k,k+nx+1,k+1);}
  // triangoli a tinta unita (look low poly): colore medio dei tre vertici
  // ogni triangolo una tinta della tavolozza (prato a toppe come nei paesaggi low poly), roccia sui pendii ripidi, qualche chiazza di terra
- const PAL=grassPal(gravel),RKS=[new THREE.Color(0x8e939b),new THREE.Color(0x7a8089),new THREE.Color(0x8c6446),new THREE.Color(0x9ea3aa)],DIRT=new THREE.Color(0xa8875a),rr=mulberry(1234),tc=new THREE.Color();
+ const PAL=grassPal(gravel),RKS=[new THREE.Color(0x8e939b),new THREE.Color(0x7a8089),new THREE.Color(0x6c7179),new THREE.Color(0x9ea3aa)]/* roccia solo in gradazioni di grigio (tolta la terra marrone dalle scarpate) */,DIRT=new THREE.Color(0xa8875a),rr=mulberry(1234),tc=new THREE.Color();
  const TP=new Float32Array(idx.length*3),TC=new Float32Array(idx.length*3);for(let q=0;q<idx.length;q+=3){const v0=idx[q],v1=idx[q+1],v2=idx[q+2];
   const ax=pos[v1*3]-pos[v0*3],ay=pos[v1*3+1]-pos[v0*3+1],az=pos[v1*3+2]-pos[v0*3+2],bx=pos[v2*3]-pos[v0*3],by=pos[v2*3+1]-pos[v0*3+1],bz=pos[v2*3+2]-pos[v0*3+2];
   const nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx,sl=Math.sqrt(nx*nx+nz*nz)/(Math.abs(ny)||1e-6),mx=(pos[v0*3]+pos[v1*3]+pos[v2*3])/3,mz=(pos[v0*3+2]+pos[v1*3+2]+pos[v2*3+2])/3;
@@ -4091,7 +4091,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='15122026.2105';
+const GTR_VER='15122026.2109';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
