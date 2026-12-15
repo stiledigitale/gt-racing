@@ -695,7 +695,7 @@ function roadLat(R,x,z){const T=R.tp,BI=R.BI;if(!T||!BI)return[1e9,-1];const fx=
 function GHr(R,x,z){const fx=clamp((x-R.x0)/R.cs,0,R.nx-1.001),fz=clamp((z-R.z0)/R.cs,0,R.nz-1.001),b=fx|0,a=fz|0,u=fx-b,v=fz-a,k=a*R.nx+b,H=R.H;
  const hf=H[k]*(1-u)*(1-v)+H[k+1]*u*(1-v)+H[k+R.nx]*(1-u)*v+H[k+R.nx+1]*u*v;
  // strade (rally): sulla carreggiata la quota liscia della strada; sul bordo una scarpata d'erba di 3,5 m che scende fino al prato disegnato; oltre, proprio il prato che si vede (così auto e ombra poggiano sull'erba vera)
- if(R.road&&R.mstep>=1&&R.BI){const lat=roadLat(R,x,z)[0];if(lat<=R.hw)return hf;const m=GHm(R,x,z);if(lat>=R.hw+R.V)return m;const s=(lat-R.hw)/R.V;return hf+(m-hf)*s*s*(3-2*s);}
+ if(R.road&&R.mstep>=1&&R.BI){const lat=roadLat(R,x,z)[0];if(lat<=R.hw)return hf;const W=R.Wt,m=hf-.04-.22*(W[k]*(1-u)*(1-v)+W[k+1]*u*(1-v)+W[k+R.nx]*(1-u)*v+W[k+R.nx+1]*u*v);/* prato: stessa quota del prato disegnato ma liscia (niente scalini fra i triangoli, che facevano saltellare l'auto) */if(lat>=R.hw+R.V)return m;const s=(lat-R.hw)/R.V;return hf+(m-hf)*s*s*(3-2*s);}
  if(!(R.mstep>1)||!R.Wt)return hf;
  // fuori strada il prato disegnato è fatto a triangoli più grandi: l'altezza segue proprio quei triangoli (così le ruote non galleggiano)
  const W=R.Wt,w=W[k]*(1-u)*(1-v)+W[k+1]*u*(1-v)+W[k+R.nx]*(1-u)*v+W[k+R.nx+1]*u*v;if(w>.34)return hf;return hf+(GHm(R,x,z)-hf)*(1-w*3);}
@@ -956,6 +956,15 @@ const mat=(c,o)=>{const k=c+'|'+(o?JSON.stringify(o):'');if(!MAT[k])MAT[k]=new T
 let world_photo=null,world_rally=null;
 // OSTACOLI SOLIDI fuori strada (alberi, sassi, edifici, gazebo, transenne): cerchi in una griglia per trovarli in fretta
 let COLG=null;const COLC=8;function colAdd(x,z,r,k){if(!COLG)COLG=new Map();const a=Math.floor(x/COLC),b=Math.floor(z/COLC),key=a*100003+b;let L=COLG.get(key);if(!L)COLG.set(key,L=[]);L.push([x,z,r,k]);}
+// ROCCE E SCARPATE RIPIDE: oltre ~37° di pendenza il terreno è una parete, l'auto non ci sale sopra (sbatte e scivola giù)
+function slopeCol(c,dt){if(!REL||!S||c.gone||c.net||c.air||S.mode==='replay')return;const t=S.tr;if(Math.abs(c.cd||0)<t.hw+.4)return;const SM=.75;
+ const ch=Math.cos(c.h),sh=Math.sin(c.h),half=(c.s.len||4.3)*.5-.3;
+ for(const f of[half,-half]){const px=c.x+ch*f,pz=c.z+sh*f,g=GHg(px,pz),sl=Math.hypot(g[0],g[1]);if(sl<=SM)continue;
+  const nx=-g[0]/sl,nz=-g[1]/sl,v=wvel(c,px,pz),vn=-(v[0]*nx+v[1]*nz);if(vn<=0)continue;// solo se sta salendo verso la parete
+  const pen=Math.min(.25,(sl-SM)*.35+vn*dt*.6);c.x+=nx*pen;c.z+=nz*pen;
+  const m=c.m,I=m*c.a*c.b*1.1,rx=px-c.x,rz=pz-c.z,rn=rx*nz-rz*nx,jn=(1.25*vn)/(1/m+rn*rn/I);applyImp(c,nx*jn,nz*jn,px,pz);
+  const tx=-nz,tz=nx,v2=wvel(c,px,pz),vt=v2[0]*tx+v2[1]*tz,rt=rx*tz-rz*tx,jt=clamp(-vt/(1/m+rt*rt/I),-jn*.5,jn*.5);applyImp(c,tx*jt,tz*jt,px,pz);c.r*=.85;
+  if(!c.oT||S.t-c.oT>.35){c.oT=S.t;c.hitR=Math.min(1,vn/10);if(vn>1.5)sfxHit(Math.min(1,vn/14),px,pz,'wall');if(vn>3)addDmg(c,px,pz,(vn-3)*.06+Math.max(0,vn-9)**1.5*.014);if(vn>14.5)wreck(c,vn);if(vn>3)for(let k=0;k<4;k++)puff(px+rnd(-.6,.6),pz+rnd(-.6,.6),rnd(-1,1),rnd(-1,1),0x9a8f80);}}}
 function objCol(c,dt){if(!COLG||c.gone||c.net||!S||S.mode==='replay')return;const t=S.tr;if(!t.road&&!t.open)return;if(Math.abs(c.cd||0)<t.hw+.4)return;
  const ch=Math.cos(c.h),sh=Math.sin(c.h),half=(c.s.len||4.3)*.5-.55,rc=Math.min(1,(c.s.wid||1.8)*.5);
  for(const f of[half,0,-half]){const px=c.x+ch*f,pz=c.z+sh*f,a0=Math.floor(px/COLC),b0=Math.floor(pz/COLC);
@@ -3133,7 +3142,7 @@ function simulate(dt){
   c.aids(dt);if(c.o.auto)c.autoShift();}
  drafting(dt);trackLife(dt);weatherUpd(dt);
  for(let k=0;k<sub;k++)for(const c of cars){if(c.net)continue;c.step(h);if(S.phase==='count'&&(S.mode==='race'||S.mode==='rally'||S.mode==='test')&&c.vx<5&&!(S.mode==='race'&&!c.ai&&S.preT<=0&&c.thr>.15)&&!(c.jump&&S.preT<=0&&S.countT<c.jump)){c.vx=0;c.vy=0;c.r=0;c.w.fill(0);}}
- for(const c of cars){walls(c,dt);objCol(c,dt);}
+ for(const c of cars){walls(c,dt);objCol(c,dt);slopeCol(c,dt);}
  for(let it=0;it<3;it++)for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){const a=cars[i],b=cars[j];if(a.net||b.net){if(a.net&&!b.net)kinCol(netK(a),b);else if(b.net&&!a.net)kinCol(netK(b),a);continue;}carCol(a,b);}
  if(S.rc&&S.rc.sc&&S.rc.sc.k&&S.rc.sc.x!=null)for(let it=0;it<3;it++)for(const c of cars)kinCol(S.rc.sc.k,c);
  const N=S.tr.N;
@@ -4082,7 +4091,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='14122026.2304';
+const GTR_VER='15122026.2050';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
