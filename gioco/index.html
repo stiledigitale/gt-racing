@@ -237,6 +237,10 @@ body.cine::before,body.cine::after{content:'';position:fixed;left:0;right:0;heig
 
 <style>
 #hud{position:fixed;inset:0;pointer-events:none;font-family:'Barlow Condensed',sans-serif}
+#rotHint{display:none;position:absolute;left:50%;top:38%;transform:translateX(-50%);z-index:5;background:rgba(14,16,19,.88);color:#fff;border:1px solid #f2c418;border-radius:10px;padding:10px 16px;font:700 17px Barlow,sans-serif;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+@media (orientation:portrait) and (pointer:coarse){#rotHint{display:block}}
+@media(max-width:760px){.hm-logo .lg{font-size:clamp(34px,11.5vw,84px)}}
+@media (orientation:landscape) and (max-height:520px){.hm-link{top:8px!important;bottom:auto!important;right:8px!important;padding:6px 10px!important;font-size:12px!important}}
 #hud[hidden]{display:none}
 .hb{position:absolute;background:rgba(14,16,19,.78);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:8px 12px}
 #hTL{left:12px;top:12px;min-width:200px}
@@ -331,7 +335,7 @@ body.nohud #hud>*:not(#bPause):not(#bHud):not(#lights){visibility:hidden}
  #curve{bottom:auto;top:8px;transform:translateX(-50%) scale(.72);transform-origin:50% 0}#draft{bottom:auto;top:52px}
  #hbI{display:none}#hMsg{font-size:24px}#hRadio{bottom:calc(min(84px,21vw) + 170px);font-size:12px}}
 </style>
-<div id="hud" hidden>
+<div id="hud" hidden><div id="rotHint">↻ Ruota il telefono in orizzontale</div>
 <div id="pace"></div><div id="rbar" hidden></div><div id="split" hidden></div>
  <div class="hb" id="hTL"><div id="hPos"></div><div id="hLap"></div>
   <div class="tm"><i>Giro</i><span id="tCur"></span><i>Migliore</i><span id="tBest"></span><i>Ultimo</i><span id="tLast"></span></div>
@@ -487,7 +491,7 @@ const DIFFN=['Facile','Normale','Difficile','Pro'],DIFFSK=[-.07,0,.012,.022];
 // ===== LINGUE: italiano (base), inglese, spagnolo, francese, tedesco =====
 const LANGS=['it','en','es','fr','de'],LANGN={it:'Italiano',en:'English',es:'Español',fr:'Français',de:'Deutsch'};
 let LANG=LANGS.includes(save.opts.lang)?save.opts.lang:'it';
-const I18N={"CORRI":["RACE","CORRER","COURIR","RENNEN"],"Gara Turismo":["Touring Race","Carrera Turismo","Course Tourisme","Tourenwagen-Rennen"],"GIOCA":["PLAY","JUGAR","JOUER","SPIELEN"],"Trequarti":["Chase","Persecución","Poursuite","Verfolgung"],"Cofano":["Hood","Capó","Capot","Motorhaube"],"Effetti sonori":["Sound effects","Efectos de sonido","Effets sonores","Soundeffekte"],"In sviluppo":["In development","En desarrollo","En développement","In Entwicklung"],"Il tuo nome":["Your name","Tu nombre","Ton nom","Dein Name"],"Benvenuto! Inserisci il tuo nick":["Welcome! Enter your nickname","¡Bienvenido! Escribe tu apodo","Bienvenue ! Saisis ton pseudo","Willkommen! Gib deinen Nickname ein"],"Più tardi":["Later","Más tarde","Plus tard","Später"],"Puoi cambiarlo quando vuoi toccando il nome nel menu.":["You can change it any time by tapping your name in the menu.","Puedes cambiarlo cuando quieras tocando tu nombre en el menú.","Tu peux le changer quand tu veux en touchant ton nom dans le menu.","Du kannst ihn jederzeit ändern, indem du im Menü auf deinen Namen tippst."],"Il tuo nome nelle classifiche online":["Your name in the online leaderboards", "Tu nombre en las clasificaciones online", "Ton nom dans les classements en ligne", "Dein Name in den Online-Bestenlisten"],"Compare nelle classifiche online e nelle stanze con gli amici.":["Shown in the online leaderboards and in rooms with friends.", "Aparece en las clasificaciones online y en las salas con amigos.", "Affiché dans les classements en ligne et dans les salons entre amis.", "Erscheint in den Online-Bestenlisten und in Räumen mit Freunden."],"Nome troppo corto":["Name too short", "Nombre demasiado corto", "Nom trop court", "Name zu kurz"],"Gioco in sviluppo: alcune parti cambiano spesso":["Game in development: some parts change often","Juego en desarrollo: algunas partes cambian a menudo","Jeu en développement : certaines parties changent souvent","Spiel in Entwicklung: manche Teile ändern sich oft"],"Radio box":["Pit radio","Radio de boxes","Radio stand","Boxenfunk"],
+const I18N={"Ruota il telefono in orizzontale":["Rotate your phone to landscape","Gira el teléfono en horizontal","Tournez le téléphone à l'horizontale","Handy ins Querformat drehen"],"CORRI":["RACE","CORRER","COURIR","RENNEN"],"Gara Turismo":["Touring Race","Carrera Turismo","Course Tourisme","Tourenwagen-Rennen"],"GIOCA":["PLAY","JUGAR","JOUER","SPIELEN"],"Trequarti":["Chase","Persecución","Poursuite","Verfolgung"],"Cofano":["Hood","Capó","Capot","Motorhaube"],"Effetti sonori":["Sound effects","Efectos de sonido","Effets sonores","Soundeffekte"],"In sviluppo":["In development","En desarrollo","En développement","In Entwicklung"],"Il tuo nome":["Your name","Tu nombre","Ton nom","Dein Name"],"Benvenuto! Inserisci il tuo nick":["Welcome! Enter your nickname","¡Bienvenido! Escribe tu apodo","Bienvenue ! Saisis ton pseudo","Willkommen! Gib deinen Nickname ein"],"Più tardi":["Later","Más tarde","Plus tard","Später"],"Puoi cambiarlo quando vuoi toccando il nome nel menu.":["You can change it any time by tapping your name in the menu.","Puedes cambiarlo cuando quieras tocando tu nombre en el menú.","Tu peux le changer quand tu veux en touchant ton nom dans le menu.","Du kannst ihn jederzeit ändern, indem du im Menü auf deinen Namen tippst."],"Il tuo nome nelle classifiche online":["Your name in the online leaderboards", "Tu nombre en las clasificaciones online", "Ton nom dans les classements en ligne", "Dein Name in den Online-Bestenlisten"],"Compare nelle classifiche online e nelle stanze con gli amici.":["Shown in the online leaderboards and in rooms with friends.", "Aparece en las clasificaciones online y en las salas con amigos.", "Affiché dans les classements en ligne et dans les salons entre amis.", "Erscheint in den Online-Bestenlisten und in Räumen mit Freunden."],"Nome troppo corto":["Name too short", "Nombre demasiado corto", "Nom trop court", "Name zu kurz"],"Gioco in sviluppo: alcune parti cambiano spesso":["Game in development: some parts change often","Juego en desarrollo: algunas partes cambian a menudo","Jeu en développement : certaines parties changent souvent","Spiel in Entwicklung: manche Teile ändern sich oft"],"Radio box":["Pit radio","Radio de boxes","Radio stand","Boxenfunk"],
  "Ricevuto, box box, rientra questo giro":["Copy, box box, box this lap","Recibido, box box, entra esta vuelta","Reçu, box box, rentre ce tour","Verstanden, box box, komm diese Runde rein"],"Ok, resta fuori":["Okay, stay out","Vale, sigue en pista","D'accord, reste en piste","Okay, bleib draußen"],
  "Safety car in pista, rallenta e niente sorpassi":["Safety car deployed, slow down, no overtaking","Safety car en pista, reduce y no adelantes","Safety car en piste, ralentis, pas de dépassement","Safety Car auf der Strecke, langsam, nicht überholen"],
  "La safety car rientra, preparati alla ripartenza":["Safety car in this lap, get ready for the restart","El safety car entra, prepárate para la relanzada","La safety car rentre, prépare la relance","Safety Car kommt rein, mach dich bereit"],
@@ -558,6 +562,9 @@ function trApplyOv(k){if(!TR_ORIG[k])TR_ORIG[k]=JSON.parse(JSON.stringify(TRACKS
  if(ov){const o=Object.assign({},ov);delete o.id;delete o.builtin;Object.assign(base,o);}base.ver=((TRACKS[k]&&TRACKS[k].ver)||0)+1;TRACKS[k]=base;delete TRD[k];try{if(world&&world.key&&world.key.startsWith(k+'|'))world.key=null;}catch(e){}}
 function trEditData(k){const t=JSON.parse(JSON.stringify(TRACKS[k]));return Object.assign(t,{id:'b_'+k,builtin:k,objs:t.objs||[],auto:t.auto!==false});}
 try{for(const k of Object.keys(save.trOv||{}))if(TRACKS[k])trApplyOv(k);}catch(e){console.warn('piste',e);}
+// nome dato all'auto nell'editor: va mostrato ovunque (garage, griglia, classifiche), anche sul sito pubblico
+function carNamesApply(){try{let ch=false;for(const id in save.carCfg||{}){const n=save.carCfg[id]&&save.carCfg[id].name;if(n&&CAR[id]&&CAR[id].n!==n){CAR[id].n=String(n).slice(0,40);ch=true;}}if(ch&&typeof P!=='undefined'&&P&&!P.hidden&&P.classList.contains('home')&&typeof renderHome==='function')renderHome();}catch(e){}}
+carNamesApply();
 for(const tk of save.tracks)regTrack(tk);
 
 /* ================= PISTE: DATI ================= */
@@ -1527,16 +1534,16 @@ function buildWorld(id){
    const[nx2,nz2]=at(3.9,(k%2?-1:1)*-0.2);nm.position.set(nx2,.06+(REL?GH(nx2,nz2):0),nz2);nm.userData.noRel=true;g.add(nm);}
   {const gim=inst(new THREE.BoxGeometry(1,.02,1),gw,bars,([pp,lx,lz],k)=>{const i=(N-6-Math.floor(k/3)*5)%N;dm.position.set(pp[0],.055+(REL?GH(pp[0],pp[1]):0),pp[1]);dm.rotation.y=-ang(i);dm.scale.set(lx,1,lz);},false);if(gim)gim.userData.noRel=true;} // piazzole appoggiate sull'asfalto anche con i saliscendi (prima finivano sotto)
   // portale con 5 semafori
-  const gi=(N-2)%N,gp=new THREE.Group(),span=hw+2.4;const post=FSM(0x2b2e33);
-  for(const sd of[1,-1]){const p2=new THREE.Mesh(new THREE.BoxGeometry(.6,6.5,.6),post);p2.position.set(0,3.25,sd*span);gp.add(p2);}
-  const beam=new THREE.Mesh(new THREE.BoxGeometry(1.2,.9,span*2+.6),post);beam.position.y=6.4;gp.add(beam);
-  const lights=[];for(let q=0;q<5;q++){const m2=new THREE.MeshLambertMaterial({color:0x1a0a0a,emissive:0x220000});const s2=new THREE.Mesh(new THREE.SphereGeometry(.42,8,6),m2);s2.position.set(0,7.0,(q-2)*1.2);gp.add(s2);lights.push(m2);}
+  const gi=(N-2)%N,gp=new THREE.Group(),span=hw+2.4,GUP=1.7;/* portale più alto: la visuale trequarti ad alta velocità passava dentro lo striscione */const post=FSM(0x2b2e33);
+  for(const sd of[1,-1]){const p2=new THREE.Mesh(new THREE.BoxGeometry(.6,6.5+GUP,.6),post);p2.position.set(0,(6.5+GUP)/2,sd*span);gp.add(p2);}
+  const beam=new THREE.Mesh(new THREE.BoxGeometry(1.2,.9,span*2+.6),post);beam.position.y=6.4+GUP;gp.add(beam);
+  const lights=[];for(let q=0;q<5;q++){const m2=new THREE.MeshLambertMaterial({color:0x1a0a0a,emissive:0x220000});const s2=new THREE.Mesh(new THREE.SphereGeometry(.42,8,6),m2);s2.position.set(0,7.0+GUP,(q-2)*1.2);gp.add(s2);lights.push(m2);}
   if(LOOK==='imola'){const bc=document.createElement('canvas');bc.width=1024;bc.height=128;const bx=bc.getContext('2d');bx.fillStyle='#1c1d2b';bx.fillRect(0,0,1024,128);for(const[y,h,c]of[[18,7,'#c2185b'],[30,5,'#ff4d6d'],[93,5,'#ff4d6d'],[103,7,'#c2185b']]){bx.fillStyle=c;bx.fillRect(0,y,1024,h);}
    bx.fillStyle='#f4f4f4';bx.font='italic 900 64px "Barlow Condensed",Arial';bx.textAlign='center';bx.textBaseline='middle';bx.fillText('IMOLA',512,66);const bt=new THREE.CanvasTexture(bc);
-   const bn=new THREE.Mesh(new THREE.BoxGeometry(.5,1.7,span*2+.6),[FSM(0x1c1d2b),FSM(0x1c1d2b),FSM(0x1c1d2b),FSM(0x1c1d2b),new THREE.MeshLambertMaterial({map:bt}),new THREE.MeshLambertMaterial({map:bt})]);bn.rotation.y=Math.PI/2;bn.position.set(0,5.3,0);bn.rotation.y=0;
+   const bn=new THREE.Mesh(new THREE.BoxGeometry(.5,1.7,span*2+.6),[FSM(0x1c1d2b),FSM(0x1c1d2b),FSM(0x1c1d2b),FSM(0x1c1d2b),new THREE.MeshLambertMaterial({map:bt}),new THREE.MeshLambertMaterial({map:bt})]);bn.rotation.y=Math.PI/2;bn.position.set(0,5.3+GUP,0);bn.rotation.y=0;
    // la faccia «davanti» del box è sul suo asse z: ruoto la texture sulle facce ±x
    bn.material=[new THREE.MeshLambertMaterial({map:bt}),new THREE.MeshLambertMaterial({map:bt}),FSM(0x1c1d2b),FSM(0x1c1d2b),FSM(0x1c1d2b),FSM(0x1c1d2b)];gp.add(bn);}
-  else{const bn=new THREE.Mesh(new THREE.BoxGeometry(1.25,.5,span*1.2),FSM(0xe5332a));bn.position.set(0,5.75,0);gp.add(bn);}
+  else{const bn=new THREE.Mesh(new THREE.BoxGeometry(1.25,.5,span*1.2),FSM(0xe5332a));bn.position.set(0,5.75+GUP,0);gp.add(bn);}
   gp.position.set(t.px[gi],0,t.pz[gi]);gp.rotation.y=-ang(gi);gp.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.add(gp);gLights=lights;}
  // recinzione di legno (dove c'è il muro della fisica)
  if(city){const wc=i=>(i>>2)%2?0xd8d8d8:0x2b6cb0;g.add(wall(t,W,1.1,wc));g.add(wall(t,-W,1.1,wc));}
@@ -2362,11 +2369,13 @@ function pitLane(c,dt,v){const t=S.tr,L=t.pit;if(!L){c.inPit=false;return;}const
 const PITV=16.2;
 function slotOf(c){const L=S&&S.tr.pit;if(!L||!L.slots||!L.slots.length)return null;const k=S.cars.indexOf(c);return L.slots[(k*2+1)%L.slots.length];}
 function pitRequest(c){if(!S||!S.tr.pit||c.pit||S.phase!=='run'||S.mode==='test')return;c.pitReq=!c.pitReq;if(c===S.player){flash(c.pitReq?'Box! Entri al prossimo passaggio':'Richiesta box annullata',1.6,28);radio(c.pitReq?'Ricevuto, box box, rientra questo giro':'Ok, resta fuori',1);}}
+// velocità massima con cui si può percorrere il raccordo d'ingresso/uscita box (dipende da quanto è lungo e da quanto si sposta di lato): chi entra più forte finisce contro il muretto esterno
+function pitVE(t){const L=t.pit;if(L.vE)return L.vE;const Lt=L.T*t.ds,D=Math.max(2,(L.o1+L.o2)/2-(t.hw-2));return L.vE=clamp(Math.sqrt(6*Lt*Lt/(6*D)),PITV,32);}
 function pitCheck(c){const t=S.tr,L=t.pit;if(!L||c.pit||S.phase!=='run')return;
  const d=((L.sA-c.si)%t.N+t.N)%t.N;
  // la CPU ci ripensa anche poco prima dell'ingresso box (pioggia arrivata, danni, penalità): non aspetta il giro dopo
  if(c.ai&&!c.pitReq&&d>L.T+14&&d<L.T+60&&c.pitLook!==c.cross){c.pitLook=c.cross;aiPitDecide(c);}
- if(!c.pitReq)return;if(d>L.T+2&&d<L.T+14){c.pit={st:'in',slot:slotOf(c),stuck:0};c.pitReq=false;if(!c.ai&&S.mode!=='demo'&&c===S.player){c.pit.o=pitPlan(c);S.pitMenu=c;$('#ovl').classList.add('side');renderPitMenu();}}}
+ if(!c.pitReq)return;const vE=pitVE(t),v2=c.vx*c.vx+c.vy*c.vy;/* chi arriva forte prende la corsia d'ingresso prima, così ha lo spazio per frenare */if(d>L.T+2&&d<L.T+14+Math.max(0,(v2-vE*vE)/(2*6))/t.ds){c.pit={st:'in',slot:slotOf(c),stuck:0};c.pitReq=false;if(!c.ai&&S.mode!=='demo'&&c===S.player){c.pit.o=pitPlan(c);S.pitMenu=c;$('#ovl').classList.add('side');renderPitMenu();}}}
 function recTyre(c){const w=WX.w,k=c.su.tire,cp=COMP[k];if(w>.55)return'bagnato';if(w>.22)return'inter';return cp.wetT||!COMP[k].muW?(c.s.tire==='semi'?'semi':c.s.tire):k;}
 function lapsLeft(c){return S.mode==='race'?Math.max(0,S.laps-Math.max(c.cross,1)+1):3;}
 function pitPlan(c){const left=lapsLeft(c),lf=c.lapFuel||Math.max(.6,S.tr.len/1000*.55),rt=recTyre(c),mw=Math.min(...c.wear);
@@ -2394,10 +2403,10 @@ function pitPilot(c,dt){const t=S.tr,L=t.pit,N=t.N,v=Math.hypot(c.vx,c.vy),p=c.p
   if(!g)off=L.side*(t.hw-2);else if(g.z==='lane'){const work=sd*(L.o1+(L.o2-L.o1)*.75),fast=sd*(L.o1+(L.o2-L.o1)*.24);off=dS<26?work:fast;}else off=sd*(g.o1+g.o2)/2;
   const toLane=((L.sA-c.si)%N+N)%N*t.ds;
   if(p.st==='penlane')off=dS<26?sd*(L.o1+(L.o2-L.o1)*.75):sd*(L.o1+(L.o2-L.o1)*.24);
-  vt=p.st==='in'?Math.sqrt(PITV*PITV+2*6.5*Math.max(0,toLane-6)):Math.min(PITV,Math.sqrt(2*3.2*Math.max(dS-.8,0))+.25);
+  vt=p.st==='in'?Math.min(Math.sqrt(PITV*PITV+2*6.5*Math.max(0,toLane-6)),Math.sqrt(pitVE(t)**2+2*7*Math.max(0,toLane-L.T*t.ds-4))):Math.min(PITV,Math.sqrt(2*3.2*Math.max(dS-.8,0))+.25);
   if(p.st==='lane'&&dS<1.4&&v<1.2){p.st='stop';}
   if(p.st==='penlane'&&dS<1.4&&v<1.2){p.st='penstop';p.T=p.penT;}}
- else{if(!g)off=0;else if(g.z==='lane')off=sd*(L.o1+(L.o2-L.o1)*.24);else off=sd*(g.o1+g.o2)/2;vt=g&&g.z==='lane'?PITV:45;}
+ else{if(!g)off=0;else if(g.z==='lane')off=sd*(L.o1+(L.o2-L.o1)*.24);else off=sd*(g.o1+g.o2)/2;vt=g&&g.z==='lane'?PITV:g?pitVE(t)*1.1:45;}
  // in corsia box non tampona chi sta davanti
  for(const o of S.cars){if(o===c)continue;let dq=o.si-c.si;if(dq<-N/2)dq+=N;if(dq>N/2)dq-=N;const dm=dq*t.ds;if(dm>0&&dm<11&&Math.abs(o.cd-c.cd)<2.4){vt=Math.min(vt,Math.max(0,Math.hypot(o.vx,o.vy)-1+(dm-6)*.8));}}
  const tx=t.px[la]+t.nx[la]*off,tz=t.pz[la]+t.nz[la]*off,dx=tx-c.x,dz=tz-c.z,ch=Math.cos(c.h),sh=Math.sin(c.h),lx=dx*ch+dz*sh,ly=-dx*sh+dz*ch;
@@ -2609,7 +2618,7 @@ function startSession(cfg){scClear();
  else if(cfg.mode==='demo'){cars.forEach((c,k)=>{const i=Math.floor(k*N/cars.length);place(c,i,t.lo[i],25);c.cross=1;});}
  for(const c of cars)if(cfg.mode!=='race'&&cfg.mode!=='demo'){c.cross=0;}
  buildLine(t,S.player&&save.opts.line&&cfg.mode!=='demo'?S.player.vp:null);
- $('#hud').hidden=cfg.mode==='demo';
+ $('#hud').hidden=cfg.mode==='demo';try{$('#rotHint').textContent='↻ '+T('Ruota il telefono in orizzontale');}catch(e){}
  $('#lights').innerHTML=S.phase==='count'?'<i></i><i></i><i></i><i></i><i></i>':'';
  S.camP=null;if(gLights)gLights.forEach(m=>m.emissive.setHex(0x220000));
  if(cfg.mode!=='demo'){$('#panel').hidden=true;closeOvl();}
@@ -3615,7 +3624,7 @@ function followCam0(camObj,st,c,dt){
  if(camObj.near!==1){camObj.near=1;camObj.updateProjectionMatrix();}st.hdH=null;
  // visuale trequarti: alle spalle dell'auto, un po' in alto, guarda avanti lungo la pista
  if(S.mode!=='demo'&&ZV===3){if(camObj===cam&&cam.__vo){cam.__vo=0;cam.clearViewOffset();}
-  const dist=8.5+v*.07,hgt=3.6+v*.035,px=c.x-ux*dist,pz=c.z-uz*dist;if(!st.chP)st.chP=new THREE.Vector3(px,hgt,pz);st.chP.lerp(cp.set(px,hgt,pz),Math.min(1,dt*7));
+  const dist=8.5+v*.07,hgt=Math.min(5.3,3.6+v*.035),px=c.x-ux*dist,pz=c.z-uz*dist;if(!st.chP)st.chP=new THREE.Vector3(px,hgt,pz);st.chP.lerp(cp.set(px,hgt,pz),Math.min(1,dt*7));
   if(!st.chL)st.chL=new THREE.Vector3();st.chL.set(c.x+ux*(7+v*.12),.9,c.z+uz*(7+v*.12));
   camObj.position.copy(st.chP);camObj.up.set(0,1,0);camObj.lookAt(st.chL);st.camZ=22;if(!st.camP)st.camP=new THREE.Vector3();st.camP.set(c.x,0,c.z);
   const fov=55+Math.min(12,v*.18);if(Math.abs(camObj.fov-fov)>.3){camObj.fov=fov;camObj.updateProjectionMatrix();}return 'tq';}
@@ -3698,7 +3707,8 @@ function fxRender(){if(S&&S.photo&&FX.st===2&&FX.pc)return photoRender();if(FX.s
  // il sole "brilla" nell'obiettivo quando la camera guarda verso di lui
  FX.flare.visible=true;FX.flare.position.copy(cam.position).add(sun.position.clone().sub(sun.target.position).normalize().multiplyScalar(900));
  FX.comp.render();return true;}
-function startReplay(){fxLoad();if(!REC||REC.fr.length<10)return toast('Nessun replay disponibile');
+let RPBACK=null;// schermata dei risultati da cui è partito il replay: all'uscita si torna lì (così si può guardare anche l'altro replay)
+function startReplay(){fxLoad();if(!REC||REC.fr.length<10)return toast('Nessun replay disponibile');RPBACK=(!P.hidden&&P.querySelector('[data-a="replay"]'))?{h:P.innerHTML,c:P.className,sig:P.dataset.sig}:null;
  const ents=REC.cfg.entries.map(e=>Object.assign({},e,{ai:true}));startSession({mode:'replay',track:REC.cfg.track,weather:REC.cfg.weather,forecast:REC.cfg.forecast,entries:ents});
  S.phase='run';S.rp={t:REC.ts[0],sp:1,play:true,focus:0,cam:-1,camT:0,hl:false,hi:0};
  buildTvCams();
@@ -3738,7 +3748,7 @@ function tvDirect(cam,c,dt,R){if(!S.tvc||!S.tvc.length)return false;
  return true;}
 function firstAt(t){const[i0]=recIdx(t+3),A=REC.fr[i0];let best=0,bd=-1e9;const tr=S.tr;for(let k=0;k<S.cars.length;k++){const si=nearest(tr,A[k*RF],A[k*RF+1],0,tr.N);if(si>bd){bd=si;best=k;}}return best;}
 function tvCap(s){const el=$('#tvCap');if(!el)return;el.textContent=s||'';el.classList.toggle('on',!!s);clearTimeout(tvCap.tm);if(s)tvCap.tm=setTimeout(()=>el.classList.remove('on'),3500);}
-function stopReplay(){tvCap('');$('#tvBar').hidden=true;$('#tvLogo').hidden=true;document.body.classList.remove('cine');setCine(!!save.opts.hdr);backToMenu();renderHome();}
+function stopReplay(){tvCap('');$('#tvBar').hidden=true;$('#tvLogo').hidden=true;document.body.classList.remove('cine');setCine(!!save.opts.hdr);if(S&&S.photo)photoOff();backToMenu();if(RPBACK){P.className=RPBACK.c;P.innerHTML=RPBACK.h;P.dataset.sig=RPBACK.sig||'';P.hidden=false;P.scrollTop=0;}else renderHome();}
 // regia TV automatica: partenza, sorpassi, contatti, soste ai box e arrivo, montati come una sintesi televisiva
 function buildProg(){const E=REC.ev,T0=REC.ts[0],T1=REC.ts[REC.ts.length-1],segs=[{s:T0,e:Math.min(T1,T0+9),c:0,cap:'Partenza',lead:true}];
  const pr={contatto:3,sorpasso:2,arrivo:4,box:1},ev=E.slice().sort((a,b)=>pr[b.k]-pr[a.k]||a.t-b.t),pick=[];
@@ -4091,7 +4101,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='15122026.2109';
+const GTR_VER='16122026.1601';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
@@ -5084,7 +5094,7 @@ async function applyPack(pk,builtin){if(!pk||pk.format!=='gt-racing-pack')throw 
  if(pk.std&&pk.std.geo&&CAR[pk.std.src]&&(!builtin||!save.std)){save.std=JSON.parse(JSON.stringify(pk.std));applyStd();}
  for(const tk of pk.tracks||[]){if(builtin){if(!TRACKS['u'+tk.id]){regTrack(tk);TRACKS['u'+tk.id].pack=true;nt++;}}else{const i=save.tracks.findIndex(x=>x.id===tk.id);if(i>=0)save.tracks[i]=tk;else save.tracks.push(tk);delete TRD['u'+tk.id];regTrack(tk);nt++;}}
  for(const k in pk.trOv||{}){if(!TRACKS[k]||(builtin&&save.trOv&&save.trOv[k]))continue;save.trOv=save.trOv||{};if(!builtin)save.trOv[k]=pk.trOv[k];try{if(builtin){Object.assign(TRACKS[k],pk.trOv[k]);TRACKS[k].ver=(TRACKS[k].ver||0)+1;delete TRD[k];}else trApplyOv(k);}catch(e){}nt++;}
- if(!builtin)persist();PACKS.push({name:pk.name||'pacchetto',builtin:!!builtin,nm,nc,nt});if(world)world.key=null;
+ carNamesApply();if(!builtin)persist();PACKS.push({name:pk.name||'pacchetto',builtin:!!builtin,nm,nc,nt});if(world)world.key=null;
  return [nc&&nc+' auto',nt&&nt+' piste',nm&&nm+' modelli 3D'].filter(Boolean).join(', ')||'niente di nuovo';}
 /* ================= SALVATAGGIO ONLINE (repository GitHub tramite il sito Cloudflare)
  «Salva online» manda tutti i contenuti (auto, regolazioni, piste, modelli 3D) a /api/salva del sito: la funzione Cloudflare
