@@ -200,7 +200,7 @@ kbd{font:600 13px Barlow;background:#2b3038;border:1px solid var(--ln);border-ra
 #tvLogo{position:fixed;right:22px;top:18px;z-index:55;font:italic 900 26px 'Barlow Condensed',sans-serif;color:#fff;background:linear-gradient(100deg,#e5332a,#9d120c);padding:6px 14px;border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.4);letter-spacing:.04em}#tvLogo b{color:#fff}#tvLogo span{background:#fff;color:#e5332a;padding:0 6px;border-radius:3px;margin-left:4px}#tvLogo i{display:block;font:700 11px Barlow,sans-serif;letter-spacing:.35em;text-align:right;opacity:.85}#tvLogo[hidden],#tvBar[hidden]{display:none}
 #specBar[hidden]{display:none}#specBar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:56;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:96vw;background:rgba(8,9,11,.85);padding:6px 10px;border-radius:12px;color:#fff;font:700 15px Barlow,sans-serif}#specBar button{min-width:44px;min-height:40px;font-size:16px}#specBar #specName{min-width:120px;text-align:center}
 @media (max-width:900px),(max-height:520px){#tvBar{flex-wrap:wrap;justify-content:center;max-width:96vw;white-space:normal;padding:6px 8px;gap:4px;font-size:13px}#tvBar button{min-height:36px;padding:4px 8px}}
-#tvBar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:55;display:flex;gap:6px;white-space:nowrap;align-items:center;background:rgba(8,9,11,.85);padding:8px 12px;border-radius:12px;color:#fff;font:700 15px Barlow,sans-serif}#tvCar{min-width:110px;text-align:center}#tvBar{flex-wrap:wrap;justify-content:center;max-width:min(96vw,1100px)}#tvSeekRow{flex-basis:100%;display:flex;align-items:center;gap:10px;padding:0 4px 4px}#tvSeekRow span{font:700 14px Barlow,sans-serif;min-width:44px;text-align:center;color:#d9dce0;font-variant-numeric:tabular-nums}#tvSeek{flex:1;min-width:240px;height:26px;accent-color:#e5332a;cursor:pointer;margin:0}#tvInfo{min-width:60px;text-align:center;color:#f2c418}
+#tvBar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:55;display:flex;gap:6px;white-space:nowrap;align-items:center;background:rgba(8,9,11,.85);padding:8px 12px;border-radius:12px;color:#fff;font:700 15px Barlow,sans-serif}#tvCar{min-width:110px;text-align:center}#tvBar{transition:opacity .35s,translate .35s}#tvBar.idle{opacity:0;translate:0 60px;pointer-events:none}#tvBar{flex-wrap:wrap;justify-content:center;max-width:min(96vw,1100px)}#tvSeekRow{flex-basis:100%;display:flex;align-items:center;gap:10px;padding:0 4px 4px}#tvSeekRow span{font:700 14px Barlow,sans-serif;min-width:44px;text-align:center;color:#d9dce0;font-variant-numeric:tabular-nums}#tvSeek{flex:1;min-width:240px;height:26px;accent-color:#e5332a;cursor:pointer;margin:0}#tvInfo{min-width:60px;text-align:center;color:#f2c418}
 #panel[hidden]{display:none!important}.pre3 .tog{flex-wrap:wrap}.pre3 .opts{flex-wrap:wrap}
 #ovl.side{background:none!important;place-items:center end;pointer-events:none}#ovl.side .box{pointer-events:auto;max-width:430px;margin-right:16px;max-height:92vh;overflow:auto}
 body.vivid canvas{filter:saturate(1.18) contrast(1.06)}
@@ -491,7 +491,7 @@ const DIFFN=['Facile','Normale','Difficile','Pro'],DIFFSK=[-.07,0,.012,.022];
 // ===== LINGUE: italiano (base), inglese, spagnolo, francese, tedesco =====
 const LANGS=['it','en','es','fr','de'],LANGN={it:'Italiano',en:'English',es:'Español',fr:'Français',de:'Deutsch'};
 let LANG=LANGS.includes(save.opts.lang)?save.opts.lang:'it';
-const I18N={"Ruota il telefono in orizzontale":["Rotate your phone to landscape","Gira el teléfono en horizontal","Tournez le téléphone à l'horizontale","Handy ins Querformat drehen"],"CORRI":["RACE","CORRER","COURIR","RENNEN"],"Gara Turismo":["Touring Race","Carrera Turismo","Course Tourisme","Tourenwagen-Rennen"],"GIOCA":["PLAY","JUGAR","JOUER","SPIELEN"],"Trequarti":["Chase","Persecución","Poursuite","Verfolgung"],"Cofano":["Hood","Capó","Capot","Motorhaube"],"Effetti sonori":["Sound effects","Efectos de sonido","Effets sonores","Soundeffekte"],"In sviluppo":["In development","En desarrollo","En développement","In Entwicklung"],"Il tuo nome":["Your name","Tu nombre","Ton nom","Dein Name"],"Benvenuto! Inserisci il tuo nick":["Welcome! Enter your nickname","¡Bienvenido! Escribe tu apodo","Bienvenue ! Saisis ton pseudo","Willkommen! Gib deinen Nickname ein"],"Più tardi":["Later","Más tarde","Plus tard","Später"],"Puoi cambiarlo quando vuoi toccando il nome nel menu.":["You can change it any time by tapping your name in the menu.","Puedes cambiarlo cuando quieras tocando tu nombre en el menú.","Tu peux le changer quand tu veux en touchant ton nom dans le menu.","Du kannst ihn jederzeit ändern, indem du im Menü auf deinen Namen tippst."],"Il tuo nome nelle classifiche online":["Your name in the online leaderboards", "Tu nombre en las clasificaciones online", "Ton nom dans les classements en ligne", "Dein Name in den Online-Bestenlisten"],"Compare nelle classifiche online e nelle stanze con gli amici.":["Shown in the online leaderboards and in rooms with friends.", "Aparece en las clasificaciones online y en las salas con amigos.", "Affiché dans les classements en ligne et dans les salons entre amis.", "Erscheint in den Online-Bestenlisten und in Räumen mit Freunden."],"Nome troppo corto":["Name too short", "Nombre demasiado corto", "Nom trop court", "Name zu kurz"],"Gioco in sviluppo: alcune parti cambiano spesso":["Game in development: some parts change often","Juego en desarrollo: algunas partes cambian a menudo","Jeu en développement : certaines parties changent souvent","Spiel in Entwicklung: manche Teile ändern sich oft"],"Radio box":["Pit radio","Radio de boxes","Radio stand","Boxenfunk"],
+const I18N={"Auto fantasma":["Ghost car","Coche fantasma","Voiture fantôme","Geisterauto"],"Nuova auto fantasma":["New ghost car","Nuevo coche fantasma","Nouvelle voiture fantôme","Neues Geisterauto"],"Nelle prove libere e nel rally corre con te l'auto trasparente del tuo miglior tempo.":["In practice and rally the transparent car of your best time drives with you.","En prácticas y rally corre contigo el coche transparente de tu mejor tiempo.","En essais libres et en rallye, la voiture transparente de votre meilleur temps roule avec vous.","Im Training und bei der Rallye fährt das transparente Auto deiner Bestzeit mit."],"Ruota il telefono in orizzontale":["Rotate your phone to landscape","Gira el teléfono en horizontal","Tournez le téléphone à l'horizontale","Handy ins Querformat drehen"],"CORRI":["RACE","CORRER","COURIR","RENNEN"],"Gara Turismo":["Touring Race","Carrera Turismo","Course Tourisme","Tourenwagen-Rennen"],"GIOCA":["PLAY","JUGAR","JOUER","SPIELEN"],"Trequarti":["Chase","Persecución","Poursuite","Verfolgung"],"Cofano":["Hood","Capó","Capot","Motorhaube"],"Effetti sonori":["Sound effects","Efectos de sonido","Effets sonores","Soundeffekte"],"In sviluppo":["In development","En desarrollo","En développement","In Entwicklung"],"Il tuo nome":["Your name","Tu nombre","Ton nom","Dein Name"],"Benvenuto! Inserisci il tuo nick":["Welcome! Enter your nickname","¡Bienvenido! Escribe tu apodo","Bienvenue ! Saisis ton pseudo","Willkommen! Gib deinen Nickname ein"],"Più tardi":["Later","Más tarde","Plus tard","Später"],"Puoi cambiarlo quando vuoi toccando il nome nel menu.":["You can change it any time by tapping your name in the menu.","Puedes cambiarlo cuando quieras tocando tu nombre en el menú.","Tu peux le changer quand tu veux en touchant ton nom dans le menu.","Du kannst ihn jederzeit ändern, indem du im Menü auf deinen Namen tippst."],"Il tuo nome nelle classifiche online":["Your name in the online leaderboards", "Tu nombre en las clasificaciones online", "Ton nom dans les classements en ligne", "Dein Name in den Online-Bestenlisten"],"Compare nelle classifiche online e nelle stanze con gli amici.":["Shown in the online leaderboards and in rooms with friends.", "Aparece en las clasificaciones online y en las salas con amigos.", "Affiché dans les classements en ligne et dans les salons entre amis.", "Erscheint in den Online-Bestenlisten und in Räumen mit Freunden."],"Nome troppo corto":["Name too short", "Nombre demasiado corto", "Nom trop court", "Name zu kurz"],"Gioco in sviluppo: alcune parti cambiano spesso":["Game in development: some parts change often","Juego en desarrollo: algunas partes cambian a menudo","Jeu en développement : certaines parties changent souvent","Spiel in Entwicklung: manche Teile ändern sich oft"],"Radio box":["Pit radio","Radio de boxes","Radio stand","Boxenfunk"],
  "Ricevuto, box box, rientra questo giro":["Copy, box box, box this lap","Recibido, box box, entra esta vuelta","Reçu, box box, rentre ce tour","Verstanden, box box, komm diese Runde rein"],"Ok, resta fuori":["Okay, stay out","Vale, sigue en pista","D'accord, reste en piste","Okay, bleib draußen"],
  "Safety car in pista, rallenta e niente sorpassi":["Safety car deployed, slow down, no overtaking","Safety car en pista, reduce y no adelantes","Safety car en piste, ralentis, pas de dépassement","Safety Car auf der Strecke, langsam, nicht überholen"],
  "La safety car rientra, preparati alla ripartenza":["Safety car in this lap, get ready for the restart","El safety car entra, prepárate para la relanzada","La safety car rentre, prépare la relance","Safety Car kommt rein, mach dich bereit"],
@@ -519,6 +519,7 @@ const BASE=true,BASE_TR='colline',BASE_CARS=PUB0?['aurora']:['aurora','corsaro']
 if(PUB0)for(const ev of EVENTS)if(ev.cars&&ev.cars.length>1){const k=ev.cars.indexOf('corsaro');if(k>=0)ev.cars.splice(k,1);}
 // niente linea ideale: c'è il semaforo delle curve
 if(!save.optV||save.optV<2){save.opts.line=false;save.optV=2;}
+if(save.opts.ghost==null)save.opts.ghost=true;
 // partenza: il motore sale fino ad alti giri e la frizione stacca forte
 for(const c of CARS)c.launch=Math.round(c.red*.78);
 if(TEST)save.owned=CARS.map(c=>c.id);
@@ -2581,6 +2582,28 @@ function place(c,i,off,v){const t=S.tr,N=t.N;i=((i%N)+N)%N;c.sRx=null;c.saR=null
 function resetCar(c,pen){const t=S.tr;const i=c.si;place(c,i,clamp(t.lo[i],-t.hw+1.5,t.hw-1.5),0);c.valid=false;if(pen&&c===S.player)flash('Riposizionato',1.2,28);}
 // la safety car di una sessione precedente non deve restare in pista (ferma) nella sessione nuova
 function scClear(){for(const o of scene.children.filter(o=>o.userData&&o.userData.isSC))scene.remove(o);if(S&&S.rc)S.rc.sc=null;}
+// AUTO FANTASMA: nelle prove libere (giri veloci) e nelle prove speciali rally corre con te l'auto trasparente del tuo miglior tempo su quel tracciato.
+// Il tempo e la traiettoria restano salvati nel browser (uno per tracciato); l'auto fantasma non ha collisioni.
+const GH_DT=.1;let GHO=null;
+function ghostInit(cfg){if(GHO&&GHO.mesh){scene.remove(GHO.mesh);GHO.mesh.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m&&m.dispose&&m.dispose());}});}GHO=null;
+ if(!S||!S.player||S.online||cfg.mp||S.views||!(cfg.mode==='free'||cfg.mode==='rally'))return;
+ const key='gtr_gh_'+(typeof cfg.track==='string'?cfg.track:((cfg.track&&cfg.track.id)||'x')),t=S.tr;let best=null;
+ try{const b=JSON.parse(localStorage.getItem(key)||'null');if(b&&b.d&&b.d.length>60&&Math.abs((b.len||0)-t.len)<2&&(b.n||0)===t.N)best=b;}catch(e){}
+ const c=S.player,me=carMesh(c.s,c.col,null),g=me.g;g.traverse(o=>{if(!o.isMesh)return;o.castShadow=false;o.receiveShadow=false;const f=m=>{const k=m.clone();k.transparent=true;k.opacity=.3;k.depthWrite=false;if(k.color)k.color.lerp(new THREE.Color(0xa8dcff),.5);return k;};o.material=Array.isArray(o.material)?o.material.map(f):f(o.material);o.renderOrder=3;});
+ g.visible=false;scene.add(g);GHO={key,best,rec:[],rt:-1,mesh:g};}
+function ghostBase(c){return S.tr.open?(S.mode==='rally'?0:(c.stT||0)):c.lapT0;}
+function ghostTick(){const G=GHO;if(!G||!S||S.paused)return;const c=S.player,g=G.mesh;if(!c)return;const base=ghostBase(c);
+ if(base==null||S.phase!=='run'||(S.mode==='rally'&&c.fin!=null)){g.visible=false;return;}
+ const tt=S.t-base;if(tt<G.rt-.05)G.rec=[];G.rt=tt;
+ while(G.rec.length/6*GH_DT<=tt&&G.rec.length<6*30000)G.rec.push(+c.x.toFixed(2),+((c.yy||0)+(c.bz||0)-.07).toFixed(2),+c.z.toFixed(2),+c.h.toFixed(3),+(c.tl||0).toFixed(3),+(c.tp||0).toFixed(3));
+ const B=G.best;if(!B||save.opts.ghost===false){g.visible=false;return;}
+ const f=tt/GH_DT,i=Math.floor(f),n=B.d.length/6;if(i<0||i+1>=n){g.visible=false;return;}
+ const u=f-i,a=i*6,b=a+6,D=B.d,L=(k)=>D[a+k]+(D[b+k]-D[a+k])*u;let dh=D[b+3]-D[a+3];dh=Math.atan2(Math.sin(dh),Math.cos(dh));
+ const x=L(0),z=L(2);g.position.set(x,L(1),z);g.rotation.set(L(4),-(D[a+3]+dh*u),L(5),'YZX');g.visible=Math.hypot(x-c.x,z-c.z)>3.2;}
+function ghostLap(c,time,ok){const G=GHO;if(!G||!S||c!==S.player||!ok||!(time>5))return;const B=G.best;if(B&&time>=B.t-.001)return;
+ if(G.rec.length/6*GH_DT<time-1.5)return;// registrazione incompleta (giro non partito dal via)
+ G.best={t:+time.toFixed(3),len:S.tr.len,n:S.tr.N,car:c.s.id,d:G.rec.slice()};try{localStorage.setItem(G.key,JSON.stringify(G.best));}catch(e){}
+ if(save.opts.ghost!==false)toast('👻 '+T('Nuova auto fantasma')+': '+fmtT(time));}
 function startSession(cfg){scClear();
  S=null;{const ho=document.getElementById("handO");if(ho)ho.hidden=true;}for(const k in STOCK)delete STOCK[k];const t=trackData(cfg.track);buildWorld(cfg.track);clearSkids();
  resetTrackLife();weatherInit(cfg.weather||'sereno',cfg.forecast);if(window.__scClean)window.__scClean();if(!t.gravel&&!t.d.city){rubInit(t);updRubber(t);}else if(rubMesh)rubMesh.visible=false;
@@ -2597,7 +2620,7 @@ function startSession(cfg){scClear();
  if(S0&&S0.extra)for(const m of S0.extra){m.parent&&m.parent.remove(m);m.geometry.dispose();}
  // ogni partenza comincia con la telecamera 3/4 (poi si cambia con Z o col tasto visuale)
  if(cfg.mode!=='demo'&&cfg.mode!=='replay'&&!cfg.mp){save.opts.zoom=3;}
- setTimeout(()=>{if(S&&S.player){splitReset(S.player);rallyBar();}},0);
+ setTimeout(()=>{if(S&&S.player){splitReset(S.player);rallyBar();}},0);setTimeout(()=>{try{ghostInit(cfg);}catch(e){console.warn('fantasma',e);}},0);
  S=Object.assign({notes:cfg.mode==='rally'?paceNotes(t):null,extra:[],tr:t,cars,player:cars.find(c=>!c.ai)||(cfg.cpuOnly?cars[0]:null),t:0,phase:'run',countT:0,paused:false,msgT:0,camH:null,endT:0,camI:0,camSw:0},cfg);
  S0=S;
  if(cfg.mp){const hs=cars.filter(c=>!c.ai);if(hs.length>1)S.views=hs.map(c=>({c,cam:new THREE.PerspectiveCamera(42,1,1,3200),camH:null,camZ:null,camP:null}));}
@@ -2629,7 +2652,7 @@ function flash(t,d,sz){$('#hMsg').textContent=t;$('#hMsg').style.fontSize=(sz||4
 function onCross(c){
  c.cross++;aiPitDecide(c);if(c===S.player&&S.mode==='race'&&S.laps&&c.cross===S.laps)radio('Ultimo giro, porta a casa la macchina',1);if(c===S.player&&S.mode==='race'&&S.laps&&c.cross===S.laps+1){radio('Bandiera a scacchi, grande gara!',1);AU.cBoost=1;}if(c.fuel0!=null&&c.fuel0>c.fuel)c.lapFuel=c.fuel0-c.fuel;c.fuel0=c.fuel;
  if(c.lapT0!=null&&c===S.player)splitEnd(c,S.t-c.lapT0,c.valid);else if(c===S.player)splitReset(c);
- if(c.lapT0!=null){const lt=S.t-c.lapT0;c.last=lt;if(c.valid&&(c.best==null||lt<c.best)){const wasB=c.best!=null;c.best=lt;if(c===S.player&&S.mode!=='test'&&S.mode!=='demo')netSubmit('lap',lt*1000,c);if(c===S.player&&S.mode!=='test'){flash('Giro '+fmtT(lt),1.8,34);if(wasB)radio('Ottimo giro, è il tuo migliore');}}else if(c===S.player&&!c.valid)flash('Giro non valido',1.6,34);}
+ if(c.lapT0!=null){const lt=S.t-c.lapT0;c.last=lt;ghostLap(c,lt,c.valid);if(c.valid&&(c.best==null||lt<c.best)){const wasB=c.best!=null;c.best=lt;if(c===S.player&&S.mode!=='test'&&S.mode!=='demo')netSubmit('lap',lt*1000,c);if(c===S.player&&S.mode!=='test'){flash('Giro '+fmtT(lt),1.8,34);if(wasB)radio('Ottimo giro, è il tuo migliore');}}else if(c===S.player&&!c.valid)flash('Giro non valido',1.6,34);}
  c.lapT0=S.t;c.valid=true;
  if((S.mode==='race'||S.mode==='rally')&&c.cross>S.laps&&c.fin==null&&!c.net){c.fin=S.t;if(c===S.player){mpFinish(c);endRace();}}
  if(S.mode==='quali'&&c===S.player&&c.cross>=3)endQuali();
@@ -3156,8 +3179,8 @@ function simulate(dt){
  if(S.rc&&S.rc.sc&&S.rc.sc.k&&S.rc.sc.x!=null)for(let it=0;it<3;it++)for(const c of cars)kinCol(S.rc.sc.k,c);
  const N=S.tr.N;
  if(S.tr.open&&S.phase!=='count')for(const c of cars){if(c.fin==null&&c.si>=S.tr.finI&&c.prevSi<S.tr.finI){
-   if(S.mode==='rally'){c.fin=S.t;c.best=S.t;if(c===S.player){splitEnd(c,S.t,!c.dnf);netSubmit('stage',S.t*1000,c);radio('Arrivo! Gran bella prova',1);AU.cBoost=1;endRace();}}
-   else if(S.mode==='free'&&c===S.player){const tt=S.t-(c.stT||0);splitEnd(c,tt,true);netSubmit('stage',tt*1000,c);flash('Arrivo · '+fmtT(tt),2.6,36);if(c.best==null||tt<c.best)c.best=tt;c.last=tt;setTimeout(()=>{if(S&&S.player===c&&S.mode==='free'){place(c,S.tr.startI,0,0);c.stT=S.t;c.yy=null;}},3000);}}}
+   if(S.mode==='rally'){c.fin=S.t;c.best=S.t;if(c===S.player){ghostLap(c,S.t,!c.dnf);splitEnd(c,S.t,!c.dnf);netSubmit('stage',S.t*1000,c);radio('Arrivo! Gran bella prova',1);AU.cBoost=1;endRace();}}
+   else if(S.mode==='free'&&c===S.player){const tt=S.t-(c.stT||0);ghostLap(c,tt,true);splitEnd(c,tt,true);netSubmit('stage',tt*1000,c);flash('Arrivo · '+fmtT(tt),2.6,36);if(c.best==null||tt<c.best)c.best=tt;c.last=tt;setTimeout(()=>{if(S&&S.player===c&&S.mode==='free'){place(c,S.tr.startI,0,0);c.stT=S.t;c.yy=null;}},3000);}}}
  for(const c of cars){const prev=c.prevSi,cur=c.si;let d=cur-prev;if(d<-N/2)d+=N;if(d>N/2)d-=N;if(S.tr.open&&Math.abs(d)>20)d=0;c.trav+=d*S.tr.ds;
   if(S.phase!=='count'&&!S.tr.open){if(prev>N*.75&&cur<N*.25)onCross(c);else if(prev<N*.25&&cur>N*.75)c.cross--;}
   if(c===S.player)splitTick(c);c.prevSi=cur;if(c.off>=4&&!S.tr.gravel){if(c.valid)trackLimit(c);c.valid=false;}}
@@ -3169,7 +3192,7 @@ function simulate(dt){
 function handUpd(dt){if(!S||!(S.handT>0))return;S.handT-=dt;let el=$('#handO');if(!el){el=document.createElement('div');el.id='handO';el.innerHTML='<svg viewBox="0 0 100 100" width="120" height="120"><circle cx="50" cy="50" r="40" fill="none" stroke="#fff" stroke-width="9"/><circle cx="50" cy="50" r="9" fill="#fff"/><path d="M14 50 H41 M59 50 H86 M50 59 V88" stroke="#fff" stroke-width="9" stroke-linecap="round"/></svg><b></b><small>Prendi il volante</small>';document.body.appendChild(el);}
  el.hidden=false;el.querySelector('b').textContent=Math.max(1,Math.ceil(S.handT-.3));
  if(S.handT<=0){S.player.ai=false;el.hidden=true;flash('Guidi tu!',1.1,36);}}
-function sessionUpd(dt){carScare(dt);crowdDodge();updFlee(dt);updMidPhoto(dt);handUpd(dt);mpTick(dt);
+function sessionUpd(dt){ghostTick();carScare(dt);crowdDodge();updFlee(dt);updMidPhoto(dt);handUpd(dt);mpTick(dt);
  if(S.tr&&S.tr.pitErr&&!S.pitErrShown&&S.mode!=='demo'){S.pitErrShown=1;setTimeout(()=>{if(S)flash('🛠 '+S.tr.pitErr,5,24);},1500);}
  {const sb=$('#specBar');if(sb){const on=!!(S.spec&&S.phase!=='end');if(sb.hidden===on)sb.hidden=!on;if(on){const c=S.specC,ord=order(),t2=c?(c.name||c.s.n)+' · P'+(ord.indexOf(c)+1):'Regia';const el=$('#specName');if(el.textContent!==t2)el.textContent=t2;$('#specAuto').classList.toggle('pri',!S.specMan);}}}
  if(S.retWatch&&S.phase==='run'&&S.cars.every(c=>c.fin!=null||c.dnf||c.gone)){S.spec=false;endRace();}
@@ -3713,7 +3736,7 @@ function startReplay(){fxLoad();if(!REC||REC.fr.length<10)return toast('Nessun r
  S.phase='run';S.rp={t:REC.ts[0],sp:1,play:true,focus:0,cam:-1,camT:0,hl:false,hi:0};
  buildTvCams();
  const pl=REC.cfg.entries.findIndex(e=>!e.ai);S.rp.focus=Math.max(0,pl);
- $('#hud').hidden=true;P.hidden=true;$('#tvBar').hidden=false;$('#tvLogo').hidden=false;setCine(true);tvBarUpd();}
+ $('#hud').hidden=true;P.hidden=true;$('#tvBar').hidden=false;tvWake();$('#tvLogo').hidden=false;setCine(true);tvBarUpd();}
 // OCCLUSIONE VELOCE per le telecamere TV/replay: alberi, tribune ed edifici come cilindri/scatole in una griglia di 10 m.
 // Prima si faceva un raggio contro ogni albero (migliaia, AutoImola ne ha ~3800): bloccava il gioco per minuti all'apertura delle telecamere.
 let OCC=null;
@@ -3768,6 +3791,9 @@ function tvSeekUpd(R){const el=$('#tvSeek');if(!el||!REC||!REC.ts.length)return;
 (()=>{const el=document.getElementById('tvSeek');if(!el)return;const go=()=>{if(!S||!S.rp||!REC)return;const R=S.rp,T0=REC.ts[0],T1=REC.ts[REC.ts.length-1];R.t=T0+(T1-T0)*(+el.value)/1000;R.drag=true;if(R.prog){R.prog=null;tvCap('');}R.hl=false;R.cam=-1;R.tele=null;tvBarUpd();};
  el.addEventListener('input',go);const end=()=>{if(S&&S.rp)S.rp.drag=false;el.blur();};el.addEventListener('change',end);el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
  el.addEventListener('keydown',e=>e.stopPropagation());})();
+// barra del replay a scomparsa: sparisce dopo 3 secondi senza toccare nulla, torna muovendo il mouse, toccando lo schermo o premendo un tasto
+let tvIdleT=null;function tvWake(){const b=$('#tvBar');if(!b)return;b.classList.remove('idle');clearTimeout(tvIdleT);tvIdleT=setTimeout(()=>{if(S&&S.rp&&!S.rp.drag&&!b.matches(':hover'))b.classList.add('idle');else if(S&&S.rp)tvWake();},3000);}
+for(const ev of['mousemove','pointerdown','touchstart','keydown','wheel'])addEventListener(ev,()=>{if(S&&S.rp)tvWake();},{passive:true,capture:true});
 function tvBarUpd(){const R=S&&S.rp;if(!R)return;$('#tvPlay').textContent=R.play?'⏸':'▶';$('#tvSp').textContent='x'+R.sp;const e=REC.cfg.entries[R.focus];$('#tvCar').textContent=(e&&e.name)||'';const hb=$('#tvHl');if(hb)hb.classList.toggle('pri',!!R.hl);const db=$('#tvDir');if(db)db.classList.toggle('pri',!!R.prog);}
 function replayTick(dt){const R=S.rp,fr=REC.fr;if(!R)return;
  if(R.prog){const sg=R.prog[R.pi];if(!sg){R.prog=null;R.play=false;tvCap('');tvBarUpd();}else if(R.t>=sg.e||R.t<sg.s-.5){R.pi++;const nx=R.prog[R.pi];if(nx){R.t=nx.s;R.focus=nx.lead?firstAt(nx.s):nx.c;R.cam=-1;tvCap(nx.cap);tvBarUpd();}}}
@@ -4101,7 +4127,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='16122026.1601';
+const GTR_VER='17122026.1208';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
@@ -4255,6 +4281,7 @@ function renderSettings(){
  <h3>Guida e aiuti</h3>
  ${tg('auto','Cambio',[[true,'Auto'],[false,'Manuale']],'Manuale: E / Q oppure dorsali del pad.')}
  ${tg('abs','ABS',[[true,'On'],[false,'Off']],'Senza ABS le ruote si bloccano in frenata.')}
+ ${tg('ghost','👻 '+T('Auto fantasma'),[[true,'On'],[false,'Off']],T('Nelle prove libere e nel rally corre con te l\'auto trasparente del tuo miglior tempo.'))}
  ${tg('tcs','Controllo trazione',[[0,'Off'],[1,'1'],[2,'2'],[3,'3']],'Taglia il gas quando le ruote motrici pattinano.')}
  ${tg('esp','Controllo stabilità',[[true,'On'],[false,'Off']],'Riduce il gas quando l\'auto si mette di traverso.')}
  ${tg('cs','Assistenza controsterzo',[[true,'On'],[false,'Off']],'Utile con la tastiera sulle trazioni posteriori.')}
