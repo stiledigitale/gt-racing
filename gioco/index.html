@@ -2482,7 +2482,7 @@ function pitPilot(c,dt){const t=S.tr,L=t.pit,N=t.N,v=Math.hypot(c.vx,c.vy),p=c.p
  let st=lx<0?Math.sign(ly)*c.s.steer:Math.atan(2*c.s.L*ly/Math.max(lx*lx+ly*ly,1));st=clamp(st,-c.s.steer,c.s.steer);c.steer+=clamp(st-c.steer,-dt*3,dt*3);
  const e=vt-v;c.thr=e>0?clamp(e*.35+.15,0,1):0;c.brk=e<-.3?clamp(-e*.45,0,1):0;if(c.gear<1)c.gear=1;if(!c.o.auto)c.autoShift();}
 function pitApply(c,o){if(o.tyre){c.su.tire=o.tyre;const cp=COMP[o.tyre];c.wear.fill(1);c.T.fill(cp.tOpt-12);if(c.dirt)c.dirt.fill(0);}
- if(o.repair){for(const k in c.dz)c.dz[k]=0;c.dmg=0;}
+ if(o.repair){for(const k in c.dz)c.dz[k]=0;c.dmg=0;c.hits=[];c.hitsV=(c.hitsV||0)+1;}
  if(o.fuel)c.fuel=Math.min(60,c.fuel+o.fuel);
  if(o.wing&&c.s.wing)c.su.wing=clamp((c.su.wing||0)+o.wing,0,10);
  if(c.ai)c.vp=profile(S.tr,c.s,c.su,c.skill);else{c.vc=null;c.pf=null;}
@@ -2940,8 +2940,12 @@ function addDmg(c,px,pz,am){if(!c.o.dmg||am<=0)return;const ch=Math.cos(c.h),sh=
  if(fl>fw*1.1){if(lx>0){z.ant=Math.min(1,z.ant+am);z.mot=Math.min(1,z.mot+am*.45);}else z.post=Math.min(1,z.post+am);}
  else{if(ly>0)z.dx=Math.min(1,z.dx+am);else z.sx=Math.min(1,z.sx+am);}
  z.sosp=Math.min(1,z.sosp+am*(fl>.5?.35:.25));
+ dmgHit(c,lx,ly,am);
  const old=c.dmg;c.dmg=Math.min(1,(z.ant+z.post+z.sx+z.dx)*.15+z.mot*.25+z.sosp*.15);
  if(c===S.player&&c.dmg-old>.04)flash('Danni '+Math.round(c.dmg*100)+'%',1.2,30);}
+// PUNTI D'URTO: ogni botta lascia un'ammaccatura nel punto preciso dove è arrivata (coordinate dell'auto: x avanti, z a destra). Più botte vicine si sommano.
+function dmgHit(c,lx,ly,am){if(!(am>.012))return;const hl=c.s.len/2,hw=c.s.wid/2,hx=clamp(lx,-hl,hl),hz=clamp(ly,-hw,hw),H=c.hits=c.hits||[];let m=null;for(const h of H)if(Math.hypot(h.x-hx,h.z-hz)<.55){m=h;break;}
+ if(m){m.d=Math.min(.6,m.d+am*1.1);m.r=Math.min(1.6,Math.max(m.r,.55+am*2.2));}else{if(H.length>=14)H.shift();H.push({x:+hx.toFixed(2),z:+hz.toFixed(2),d:Math.min(.6,.05+am*1.3),r:Math.min(1.6,.55+am*2.2)});}c.hitsV=(c.hitsV||0)+1;}
 function applyImp(c,jx,jz,px,pz){const m=c.m,ch=Math.cos(c.h),sh=Math.sin(c.h);let wx=c.vx*ch-c.vy*sh,wz=c.vx*sh+c.vy*ch;wx+=jx/m;wz+=jz/m;c.r+=((px-c.x)*jz-(pz-c.z)*jx)/(m*c.a*c.b*1.1);c.vx=wx*ch+wz*sh;c.vy=-wx*sh+wz*ch;}
 function wvel(c,px,pz){const ch=Math.cos(c.h),sh=Math.sin(c.h);return[c.vx*ch-c.vy*sh-c.r*(pz-c.z),c.vx*sh+c.vy*ch+c.r*(px-c.x)]}
 // sagoma di collisione: rettangolo pieno (maschera dell'auto, mai più piccolo della carrozzeria visibile) → niente spigoli che si compenetrano
@@ -3133,17 +3137,18 @@ function offBand(c,dt){const t=S.tr;if(!t.road||c.dnf||c.net||c.fin!=null||S.pha
 // DANNI VISIVI ALLA CARROZZERIA (giocatore e CPU): le lamiere della zona colpita si accartocciano in proporzione al danno (muso, coda, fianco sinistro, fianco destro).
 // Si lavora sui vertici della carrozzeria; ai box, con la riparazione, tutto torna in forma.
 const _dv=new THREE.Vector3();
-function dmgVis(c){const z=c.dz,me=c.me;if(!z||!me||!me.body)return;const key=Math.round(z.ant*14)+'_'+Math.round(z.post*14)+'_'+Math.round(z.sx*14)+'_'+Math.round(z.dx*14);if(me.dmgKey===key)return;if(me.dmgKey==null&&key==='0_0_0_0'){me.dmgKey=key;return;}me.dmgKey=key;
+function dmgVis(c){const me=c.me;if(!me||!me.body)return;const H=c.hits||[],key=H.length+'_'+(c.hitsV||0);if(me.dmgKey===key)return;if(me.dmgKey==null&&!H.length){me.dmgKey=key;return;}me.dmgKey=key;
  if(!me.dmgM){me.dmgM=[];const bb=new THREE.Box3();me.body.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(me.body.matrixWorld).invert();
   me.body.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!o.geometry||!o.geometry.attributes||!o.geometry.attributes.position)return;if(!o.userData.merged)o.geometry=o.geometry.clone();
    const M=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld),pa=o.geometry.attributes.position,q=new Float32Array(pa.count*3);for(let i=0;i<pa.count;i++){_dv.fromBufferAttribute(pa,i).applyMatrix4(M);q[i*3]=_dv.x;q[i*3+1]=_dv.y;q[i*3+2]=_dv.z;bb.expandByPoint(_dv);}
    me.dmgM.push({o,q,Mi:new THREE.Matrix4().copy(M).invert()});});me.dmgB=bb;}
- const bb=me.dmgB,xF=bb.max.x,xR=bb.min.x,len=Math.max(1,xF-xR),hw=Math.max(.5,Math.max(bb.max.z,-bb.min.z)),D=Math.min(1.35,len*.3),W=Math.min(.5,hw*.55),xm=(xF+xR)/2;
+ const bb=me.dmgB,hl=Math.max(.8,(bb.max.x-bb.min.x)/2),hw=Math.max(.5,Math.max(bb.max.z,-bb.min.z)),xm=(bb.max.x+bb.min.x)/2,y0=bb.min.y,hy=Math.max(.5,bb.max.y-bb.min.y);
+ // ogni urto: centro sulla carrozzeria, direzione verso l'interno (perpendicolare alla faccia colpita: muso, coda o fianco)
+ const HP=H.map(h=>{const px=clamp(h.x/(c.s.len/2),-1,1),pz=clamp(h.z/(c.s.wid/2),-1,1);let dx=-Math.sign(px)*Math.abs(px)**3,dz=-Math.sign(pz)*Math.abs(pz)**3;const n=Math.hypot(dx,dz)||1;return{x:xm+px*hl,z:pz*hw,dx:dx/n,dz:dz/n,d:h.d,r:h.r};});
  const fr=(a,b,c2)=>{const h=Math.sin(a*12.9898+b*78.233+c2*37.719)*43758.5453;return(h-Math.floor(h))*2-1;};
- for(const r of me.dmgM){const pa=r.o.geometry.attributes.position,q=r.q;for(let i=0;i<pa.count;i++){let x=q[i*3],y=q[i*3+1],zz=q[i*3+2];const n1=fr(x,y,zz),n2=fr(zz,x,y),n3=fr(y,zz,x);let dx=0,dy=0,dz=0;
-   if(z.ant>0){const w=clamp((x-(xF-D))/D,0,1);if(w>0){const a=z.ant*w;dx-=a*w*D*.42*(.8+.2*n1);dy+=a*(.1*n2-.05);dz+=a*.13*n3;}}
-   if(z.post>0){const w=clamp(((xR+D)-x)/D,0,1);if(w>0){const a=z.post*w;dx+=a*w*D*.45*(.8+.2*n1);dy+=a*(.1*n2-.04);dz+=a*.13*n3;}}
-   for(const sg of[1,-1]){const d=sg>0?z.dx:z.sx;if(d<=0)continue;const w=clamp((sg*zz-(hw-W))/W,0,1);if(w>0){const a=d*w*(.65+.35*Math.cos(Math.PI*clamp((x-xm)/len,-.5,.5)));dz-=sg*a*.3*(.75+.25*n1);dy+=a*.07*n2;dx+=a*.06*n3;}}
+ for(const r of me.dmgM){const pa=r.o.geometry.attributes.position,q=r.q;for(let i=0;i<pa.count;i++){const x=q[i*3],y=q[i*3+1],zz=q[i*3+2];let dx=0,dy=0,dz=0;
+   for(const h of HP){const dd=Math.hypot(x-h.x,zz-h.z);if(dd>=h.r)continue;const u=1-dd/h.r,wy=clamp(1.25-(y-y0)/hy,.35,1),w=u*u*wy*h.d,n1=fr(x,y,zz),n2=fr(zz,x,y),n3=fr(y,zz,x);dx+=h.dx*w*(.85+.15*n1)+w*.1*n3;dz+=h.dz*w*(.85+.15*n1)+w*.1*n2;dy+=w*(.16*n2-.05);}
+   const m=Math.hypot(dx,dz);if(m>.6){dx*=.6/m;dz*=.6/m;}
    _dv.set(x+dx,y+dy,zz+dz).applyMatrix4(r.Mi);pa.setXYZ(i,_dv.x,_dv.y,_dv.z);}
   pa.needsUpdate=true;try{r.o.geometry.computeVertexNormals();r.o.geometry.computeBoundingSphere();}catch(e){}}}
 function wreck(c,vn){if(!c.o.dmg||c.dnf||!S||S.mode==='demo'||S.mode==='replay')return;c.dnf=true;c.dnfT=S.t;for(const k in c.dz)c.dz[k]=Math.max(c.dz[k],k==='mot'?1:.8);c.dmg=1;c.pitReq=false;
@@ -3254,7 +3259,7 @@ function relCar(c,dt){if(!REL||!S.tr.rel){c.yy=0;c.air=0;c.gsx=0;c.gsz=0;c.tp=0;
     // 4) atterraggio duro: un rimbalzo (uno solo), poi le sospensioni smorzano
     if(imp>5.5&&!c.hop){c.hop=1;c.air=1;c.airT=0;c.yw=vg+Math.min(2.6,(imp-5.5)*.28+.5);c.yy=g+.01;c.lf=0;}else c.hop=0;
     // 5) danni: sospensioni se la botta è forte, muso se pianta il davanti
-    if(c.o&&c.o.dmg&&c.dz){const z=c.dz,dS=Math.max(0,imp-8)*.035,dN=mis<-.16?Math.max(0,imp-6)*.03*Math.min(1,-mis*4):0;if(dS>0||dN>0){z.sosp=Math.min(1,z.sosp+dS);z.ant=Math.min(1,z.ant+dN);const old=c.dmg;c.dmg=Math.min(1,(z.ant+z.post+z.sx+z.dx)*.15+z.mot*.25+z.sosp*.15);if(c===S.player&&c.dmg-old>.04)flash('Danni '+Math.round(c.dmg*100)+'%',1.2,30);}}}
+    if(c.o&&c.o.dmg&&c.dz){const z=c.dz,dS=Math.max(0,imp-8)*.035,dN=mis<-.16?Math.max(0,imp-6)*.03*Math.min(1,-mis*4):0;if(dS>0||dN>0){z.sosp=Math.min(1,z.sosp+dS);z.ant=Math.min(1,z.ant+dN);if(dN>0)dmgHit(c,c.s.len/2,0,dN);const old=c.dmg;c.dmg=Math.min(1,(z.ant+z.post+z.sx+z.dx)*.15+z.mot*.25+z.sosp*.15);if(c===S.player&&c.dmg-old>.04)flash('Danni '+Math.round(c.dmg*100)+'%',1.2,30);}}}
    if(imp>3.5&&dt>0){if(c.sv)for(let k=0;k<4;k++)c.sv[k]-=imp*.35;c.hitR=Math.max(c.hitR||0,Math.min(.8,(imp-3)*.08));sfxHit(Math.min(1,(imp-3)*.12),c.x,c.z,'land');for(let k=0;k<6;k++)puff(c.x+rnd(-1,1),c.z+rnd(-1,1),rnd(-2,2),rnd(-2,2),(c.sfc===0?0x9a9a9a:0xc8b08a));}}}
  // sospensioni: la scocca si abbassa sotto carico e rimbalza dopo l'atterraggio
  if(dt>0){const tgt=c.air?.07:-(c.lf-1)*.06;c.bzw+=(-240*(c.bz-tgt)-21*c.bzw)*dt;c.bz=clamp(c.bz+c.bzw*dt,-.24,.14);}
@@ -3777,7 +3782,7 @@ function recTick(dt){if(!S||(S.mode!=='race'&&S.mode!=='rally')||S.phase==='coun
  const a=new Float32Array(S.cars.length*RF);S.cars.forEach((c,i)=>{let rq=0,sm=c.sfc||0;for(let w=0;w<4;w++){rq=rq*64+Math.min(63,Math.round((c.rho&&c.rho[w]||0)*10));if(c.sk&&c.sk[w]==='grass')sm|=4<<w;}
   a.set([c.x,c.z,c.h,c.steer,c.brk,Math.hypot(c.vx,c.vy),c.pit&&c.pit.st==='work'?1:c.pit&&c.pit.st==='penstop'?2:0,c.yy||0,rq,sm,c.ax||0,c.ay||0,c.bz||0],i*RF);});R.fr.push(a);R.ts.push(R.t);
  // danni: si annota ogni cambiamento, così nel replay le auto si ammaccano negli stessi momenti
- S.cars.forEach((c,i)=>{const z=c.dz;if(!z)return;const k=Math.round(z.ant*14)+'_'+Math.round(z.post*14)+'_'+Math.round(z.sx*14)+'_'+Math.round(z.dx*14)+'_'+Math.round(z.mot*10)+'_'+Math.round(z.sosp*10);if(c.recDz!==k){c.recDz=k;(R.dm=R.dm||[]).push({t:R.t,c:i,z:[z.ant,z.post,z.sx,z.dx,z.mot,z.sosp]});}});
+ S.cars.forEach((c,i)=>{const z=c.dz;if(!z)return;const k=Math.round(z.ant*14)+'_'+Math.round(z.post*14)+'_'+Math.round(z.sx*14)+'_'+Math.round(z.dx*14)+'_'+Math.round(z.mot*10)+'_'+Math.round(z.sosp*10)+'_'+(c.hitsV||0);if(c.recDz!==k){c.recDz=k;(R.dm=R.dm||[]).push({t:R.t,c:i,z:[z.ant,z.post,z.sx,z.dx,z.mot,z.sosp],h:(c.hits||[]).map(h=>({x:h.x,z:h.z,d:h.d,r:h.r})),v:c.hitsV||0});}});
  // azioni salienti: sorpassi e contatti
  const ord=order(),pos=ord.map(c=>S.cars.indexOf(c));if(R.lastPos){pos.forEach((ci,k)=>{const pk=R.lastPos.indexOf(ci);if(pk>k&&R.t-(R.lastEv||-9)>2.5&&S.phase==='run'){R.ev.push({t:R.t,c:ci,o:pos[k+1],k:'sorpasso',p:k+1});R.lastEv=R.t;}});}R.lastPos=pos;
  S.cars.forEach((c,i)=>{const w=!!(c.pit&&c.pit.st==='work');if(w&&!c.recPit)R.ev.push({t:R.t,c:i,k:'box'});c.recPit=w;if(c.fin!=null&&!c.recFin){c.recFin=true;R.ev.push({t:R.t,c:i,k:'arrivo',p:ord.indexOf(c)+1});}});
@@ -3914,7 +3919,7 @@ function replayTick(dt){const R=S.rp,fr=REC.fr;if(!R)return;
  // salto nel tempo (barra, ±10 s, salienti): la posizione sul tracciato va ricercata su tutto il percorso, non solo vicino a quella di prima
  const jump=R.lt==null||Math.abs(R.t-R.lt)>.6;R.lt=R.t;if(jump){R.look=null;}
  tvSeekUpd(R);
- if(REC.dm){for(const c of S.cars)if(c.dz){c.dz.ant=c.dz.post=c.dz.sx=c.dz.dx=c.dz.mot=c.dz.sosp=0;}for(const e of REC.dm){if(e.t>R.t)break;const c=S.cars[e.c];if(c&&c.dz){c.dz.ant=e.z[0];c.dz.post=e.z[1];c.dz.sx=e.z[2];c.dz.dx=e.z[3];c.dz.mot=e.z[4];c.dz.sosp=e.z[5];}}}
+ if(REC.dm){for(const c of S.cars)if(c.dz){c.dz.ant=c.dz.post=c.dz.sx=c.dz.dx=c.dz.mot=c.dz.sosp=0;c.__h=null;c.__hv=-1;}for(const e of REC.dm){if(e.t>R.t)break;const c=S.cars[e.c];if(c&&c.dz){c.dz.ant=e.z[0];c.dz.post=e.z[1];c.dz.sx=e.z[2];c.dz.dx=e.z[3];c.dz.mot=e.z[4];c.dz.sosp=e.z[5];c.__h=e.h||[];c.__hv=e.v||0;}}for(const c of S.cars){if(c.__hv!==c.hitsV||!c.hits){c.hits=c.__h||[];c.hitsV=c.__hv;}}}
  S.cars.forEach((c,k)=>{const o=k*RF;let dh=B[o+2]-A[o+2];dh=Math.atan2(Math.sin(dh),Math.cos(dh));c.x=A[o]+(B[o]-A[o])*u;c.z=A[o+1]+(B[o+1]-A[o+1])*u;c.h=A[o+2]+dh*u;c.steer=A[o+3]+(B[o+3]-A[o+3])*u;c.brk=A[o+4];const v=A[o+5]+(B[o+5]-A[o+5])*u;c.vx=v;c.vy=0;
   c.si=jump?nearest(S.tr,c.x,c.z,0,S.tr.N):nearest(S.tr,c.x,c.z,c.si,40);rpSusp(c,R.play?step:0);if(R.play)for(let w=0;w<4;w++)c.spin[w]=(c.spin[w]||0)+v/c.R*step;
   // assetto e gomme come in gara: accelerazioni (beccheggio in frenata/accelerazione, rollio in curva), slittamento delle ruote (segni sull'asfalto), fondo
@@ -4235,7 +4240,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='18122026.1530';
+const GTR_VER='18122026.1551';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
