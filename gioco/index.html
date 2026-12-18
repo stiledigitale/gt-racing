@@ -491,7 +491,7 @@ const DIFFN=['Facile','Normale','Difficile','Pro'],DIFFSK=[-.07,0,.012,.022];
 // ===== LINGUE: italiano (base), inglese, spagnolo, francese, tedesco =====
 const LANGS=['it','en','es','fr','de'],LANGN={it:'Italiano',en:'English',es:'Español',fr:'Français',de:'Deutsch'};
 let LANG=LANGS.includes(save.opts.lang)?save.opts.lang:'it';
-const I18N={"Auto fantasma":["Ghost car","Coche fantasma","Voiture fantôme","Geisterauto"],"Nuova auto fantasma":["New ghost car","Nuevo coche fantasma","Nouvelle voiture fantôme","Neues Geisterauto"],"Nelle prove libere e nel rally corre con te l'auto trasparente del tuo miglior tempo.":["In practice and rally the transparent car of your best time drives with you.","En prácticas y rally corre contigo el coche transparente de tu mejor tiempo.","En essais libres et en rallye, la voiture transparente de votre meilleur temps roule avec vous.","Im Training und bei der Rallye fährt das transparente Auto deiner Bestzeit mit."],"Ruota il telefono in orizzontale":["Rotate your phone to landscape","Gira el teléfono en horizontal","Tournez le téléphone à l'horizontale","Handy ins Querformat drehen"],"CORRI":["RACE","CORRER","COURIR","RENNEN"],"Gara Turismo":["Touring Race","Carrera Turismo","Course Tourisme","Tourenwagen-Rennen"],"GIOCA":["PLAY","JUGAR","JOUER","SPIELEN"],"Trequarti":["Chase","Persecución","Poursuite","Verfolgung"],"Cofano":["Hood","Capó","Capot","Motorhaube"],"Effetti sonori":["Sound effects","Efectos de sonido","Effets sonores","Soundeffekte"],"In sviluppo":["In development","En desarrollo","En développement","In Entwicklung"],"Il tuo nome":["Your name","Tu nombre","Ton nom","Dein Name"],"Benvenuto! Inserisci il tuo nick":["Welcome! Enter your nickname","¡Bienvenido! Escribe tu apodo","Bienvenue ! Saisis ton pseudo","Willkommen! Gib deinen Nickname ein"],"Più tardi":["Later","Más tarde","Plus tard","Später"],"Puoi cambiarlo quando vuoi toccando il nome nel menu.":["You can change it any time by tapping your name in the menu.","Puedes cambiarlo cuando quieras tocando tu nombre en el menú.","Tu peux le changer quand tu veux en touchant ton nom dans le menu.","Du kannst ihn jederzeit ändern, indem du im Menü auf deinen Namen tippst."],"Il tuo nome nelle classifiche online":["Your name in the online leaderboards", "Tu nombre en las clasificaciones online", "Ton nom dans les classements en ligne", "Dein Name in den Online-Bestenlisten"],"Compare nelle classifiche online e nelle stanze con gli amici.":["Shown in the online leaderboards and in rooms with friends.", "Aparece en las clasificaciones online y en las salas con amigos.", "Affiché dans les classements en ligne et dans les salons entre amis.", "Erscheint in den Online-Bestenlisten und in Räumen mit Freunden."],"Nome troppo corto":["Name too short", "Nombre demasiado corto", "Nom trop court", "Name zu kurz"],"Gioco in sviluppo: alcune parti cambiano spesso":["Game in development: some parts change often","Juego en desarrollo: algunas partes cambian a menudo","Jeu en développement : certaines parties changent souvent","Spiel in Entwicklung: manche Teile ändern sich oft"],"Radio box":["Pit radio","Radio de boxes","Radio stand","Boxenfunk"],
+const I18N={"Qualità grafica":["Graphics quality","Calidad gráfica","Qualité graphique","Grafikqualität"],"Alta":["High","Alta","Haute","Hoch"],"Media":["Medium","Media","Moyenne","Mittel"],"Bassa":["Low","Baja","Basse","Niedrig"],"Grafica alleggerita per mantenere il gioco fluido":["Graphics lowered to keep the game smooth","Gráficos reducidos para mantener la fluidez","Graphismes allégés pour garder le jeu fluide","Grafik reduziert, damit das Spiel flüssig bleibt"],"Auto sceglie da sola e alleggerisce se il gioco rallenta. Bassa: senza ombre, per PC e telefoni lenti.":["Auto picks by itself and lowers quality if the game slows down. Low: no shadows, for slow PCs and phones.","Auto elige sola y reduce si el juego va lento. Baja: sin sombras, para PC y móviles lentos.","Auto choisit seule et allège si le jeu ralentit. Basse : sans ombres, pour PC et téléphones lents.","Auto wählt selbst und reduziert, wenn das Spiel langsam wird. Niedrig: ohne Schatten, für langsame PCs und Handys."],"Auto fantasma":["Ghost car","Coche fantasma","Voiture fantôme","Geisterauto"],"Nuova auto fantasma":["New ghost car","Nuevo coche fantasma","Nouvelle voiture fantôme","Neues Geisterauto"],"Nelle prove libere e nel rally corre con te l'auto trasparente del tuo miglior tempo.":["In practice and rally the transparent car of your best time drives with you.","En prácticas y rally corre contigo el coche transparente de tu mejor tiempo.","En essais libres et en rallye, la voiture transparente de votre meilleur temps roule avec vous.","Im Training und bei der Rallye fährt das transparente Auto deiner Bestzeit mit."],"Ruota il telefono in orizzontale":["Rotate your phone to landscape","Gira el teléfono en horizontal","Tournez le téléphone à l'horizontale","Handy ins Querformat drehen"],"CORRI":["RACE","CORRER","COURIR","RENNEN"],"Gara Turismo":["Touring Race","Carrera Turismo","Course Tourisme","Tourenwagen-Rennen"],"GIOCA":["PLAY","JUGAR","JOUER","SPIELEN"],"Trequarti":["Chase","Persecución","Poursuite","Verfolgung"],"Cofano":["Hood","Capó","Capot","Motorhaube"],"Effetti sonori":["Sound effects","Efectos de sonido","Effets sonores","Soundeffekte"],"In sviluppo":["In development","En desarrollo","En développement","In Entwicklung"],"Il tuo nome":["Your name","Tu nombre","Ton nom","Dein Name"],"Benvenuto! Inserisci il tuo nick":["Welcome! Enter your nickname","¡Bienvenido! Escribe tu apodo","Bienvenue ! Saisis ton pseudo","Willkommen! Gib deinen Nickname ein"],"Più tardi":["Later","Más tarde","Plus tard","Später"],"Puoi cambiarlo quando vuoi toccando il nome nel menu.":["You can change it any time by tapping your name in the menu.","Puedes cambiarlo cuando quieras tocando tu nombre en el menú.","Tu peux le changer quand tu veux en touchant ton nom dans le menu.","Du kannst ihn jederzeit ändern, indem du im Menü auf deinen Namen tippst."],"Il tuo nome nelle classifiche online":["Your name in the online leaderboards", "Tu nombre en las clasificaciones online", "Ton nom dans les classements en ligne", "Dein Name in den Online-Bestenlisten"],"Compare nelle classifiche online e nelle stanze con gli amici.":["Shown in the online leaderboards and in rooms with friends.", "Aparece en las clasificaciones online y en las salas con amigos.", "Affiché dans les classements en ligne et dans les salons entre amis.", "Erscheint in den Online-Bestenlisten und in Räumen mit Freunden."],"Nome troppo corto":["Name too short", "Nombre demasiado corto", "Nom trop court", "Name zu kurz"],"Gioco in sviluppo: alcune parti cambiano spesso":["Game in development: some parts change often","Juego en desarrollo: algunas partes cambian a menudo","Jeu en développement : certaines parties changent souvent","Spiel in Entwicklung: manche Teile ändern sich oft"],"Radio box":["Pit radio","Radio de boxes","Radio stand","Boxenfunk"],
  "Ricevuto, box box, rientra questo giro":["Copy, box box, box this lap","Recibido, box box, entra esta vuelta","Reçu, box box, rentre ce tour","Verstanden, box box, komm diese Runde rein"],"Ok, resta fuori":["Okay, stay out","Vale, sigue en pista","D'accord, reste en piste","Okay, bleib draußen"],
  "Safety car in pista, rallenta e niente sorpassi":["Safety car deployed, slow down, no overtaking","Safety car en pista, reduce y no adelantes","Safety car en piste, ralentis, pas de dépassement","Safety Car auf der Strecke, langsam, nicht überholen"],
  "La safety car rientra, preparati alla ripartenza":["Safety car in this lap, get ready for the restart","El safety car entra, prepárate para la relanzada","La safety car rentre, prépare la relance","Safety Car kommt rein, mach dich bereit"],
@@ -519,7 +519,7 @@ const BASE=true,BASE_TR='colline',BASE_CARS=PUB0?['aurora']:['aurora','corsaro']
 if(PUB0)for(const ev of EVENTS)if(ev.cars&&ev.cars.length>1){const k=ev.cars.indexOf('corsaro');if(k>=0)ev.cars.splice(k,1);}
 // niente linea ideale: c'è il semaforo delle curve
 if(!save.optV||save.optV<2){save.opts.line=false;save.optV=2;}
-if(save.opts.ghost==null)save.opts.ghost=true;
+if(save.opts.ghost==null)save.opts.ghost=true;if(save.opts.gfx==null)save.opts.gfx='auto';
 // partenza: il motore sale fino ad alti giri e la frizione stacca forte
 for(const c of CARS)c.launch=Math.round(c.red*.78);
 if(TEST)save.owned=CARS.map(c=>c.id);
@@ -947,12 +947,32 @@ const CLOUDS=(()=>{const G=new THREE.Group(),rr=mulberry(4242),mt=new THREE.Mesh
   const a=rr()*Math.PI*2,r=700+rr()*900;cl.position.set(Math.cos(a)*r,230+rr()*160,Math.sin(a)*r);cl.rotation.y=rr()*3;cl.userData.v=.6+rr()*1.4;G.add(cl);}
  scene.add(G);return G;})();
 function skyCenter(x,z){CLOUDS.position.set(x,0,z);}
-function skyTick(dt){SKYDOME.position.copy(cam.position);SKYDOME.position.y=cam.position.y*.3;for(const c of CLOUDS.children){c.position.x+=c.userData.v*dt;if(c.position.x>1700)c.position.x=-1700;}}
+// zone di alberi: si disegnano solo quelle davanti alla telecamera (con un margine, per non far sparire le ombre ai bordi) e, per i tronchi, solo entro 340 m
+const _cvF=new THREE.Frustum(),_cvM=new THREE.Matrix4(),_cvS=new THREE.Sphere();
+function chunkVis(){if(!world||!world.g)return;let L=world.chunks;if(!L){L=world.chunks=[];const m=new THREE.Matrix4(),p=new THREE.Vector3();
+  for(const o of world.g.children){if(!o.isInstancedMesh||!o.userData.chunk)continue;let x=0,y=0,z=0,n=o.count,ms=1;for(let k=0;k<n;k++){o.getMatrixAt(k,m);p.setFromMatrixPosition(m);x+=p.x;y+=p.y;z+=p.z;ms=Math.max(ms,m.getMaxScaleOnAxis());}x/=n;y/=n;z/=n;let r=0;for(let k=0;k<n;k++){o.getMatrixAt(k,m);p.setFromMatrixPosition(m);r=Math.max(r,Math.hypot(p.x-x,p.y-y,p.z-z));}
+   if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();const bs=o.geometry.boundingSphere;L.push({m:o,x,y:y+bs.center.y*ms,z,r:r+(bs.radius+Math.hypot(bs.center.x,bs.center.z))*ms,far:o.userData.chunk.far||0});}}
+ if(!L.length)return;const all=!S||S.views||(typeof TED!=='undefined'&&TED.on)||(typeof ED!=='undefined'&&ED&&ED.on);if(all){for(const c of L)c.m.visible=true;return;}
+ cam.updateMatrixWorld();_cvM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);_cvF.setFromProjectionMatrix(_cvM);const cp=cam.position;
+ for(const c of L){_cvS.center.set(c.x,c.y,c.z);_cvS.radius=c.r+(c.m.castShadow?45:4);let v=_cvF.intersectsSphere(_cvS);if(v&&c.far)v=Math.hypot(cp.x-c.x,cp.z-c.z)-c.r<c.far;c.m.visible=v;}}
+function skyTick(dt){try{chunkVis();}catch(e){}SKYDOME.position.copy(cam.position);SKYDOME.position.y=cam.position.y*.3;for(const c of CLOUDS.children){c.position.x+=c.userData.v*dt;if(c.position.x>1700)c.position.x=-1700;}}
 scene.fog=new THREE.Fog(0xa9d8ef,320,1000);
 const cam=new THREE.PerspectiveCamera(42,1,1,3200);
 const hemi=new THREE.HemisphereLight(0xfff8ee,0x5d7a3c,.48);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff0d2,.9);
-sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-110;sc.right=110;sc.top=110;sc.bottom=-110;sc.near=10;sc.far=360;sc.updateProjectionMatrix();sun.shadow.bias=-.0004;sun.shadow.normalBias=.025; // senza updateProjectionMatrix l'area delle ombre restava di 10 m: niente ombre in giro
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+// QUALITÀ GRAFICA: Alta (tutto), Media (risoluzione ridotta, ombre più leggere), Bassa (risoluzione base, senza ombre). In «Auto» parte da Alta sui PC e da Media sui dispositivi touch, e scende da sola se il gioco va sotto i 27 fotogrammi al secondo.
+let GFXL=null;
+function gfxLevel(){const o=(save&&save.opts&&save.opts.gfx)||'auto';if(o!=='auto')return o;if(GFXL==null)GFXL=(('ontouchstart' in window)||Math.min(screen.width,screen.height)<700)?1:2;return['bassa','media','alta'][GFXL];}
+function gfxApply(){const L=gfxLevel(),dpr=window.devicePixelRatio||1,pr=L==='alta'?Math.min(2,dpr):L==='media'?Math.min(1.25,dpr):Math.min(1,dpr),sh=L!=='bassa',ms=L==='alta'?2048:1024;
+ if(Math.abs(R3.getPixelRatio()-pr)>.01)R3.setPixelRatio(pr);
+ if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
+ if(R3.shadowMap.enabled!==sh||sun.castShadow!==sh){R3.shadowMap.enabled=sh;sun.castShadow=sh;scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>{if(m)m.needsUpdate=true;});});}}
+let _fpA=0,_fpN=0,_fpLow=0;
+function gfxWatch(raw){if(!S||S.paused||S.mode==='demo'||S.mode==='replay'||document.hidden||raw>.5||(save.opts.gfx||'auto')!=='auto')return;_fpA+=raw;_fpN++;if(_fpA<4)return;const fps=_fpN/_fpA;_fpA=_fpN=0;
+ if(fps<27){if(++_fpLow>=2&&GFXL>0){GFXL--;_fpLow=0;gfxApply();toast(T('Grafica alleggerita per mantenere il gioco fluido'));}}else _fpLow=0;}
+try{gfxApply();}catch(e){console.warn('qualità grafica',e);}
+const sc=sun.shadow.camera;sc.left=-110;sc.right=110;sc.top=110;sc.bottom=-110;sc.near=10;sc.far=360;sc.updateProjectionMatrix();sun.shadow.bias=-.0004;sun.shadow.normalBias=.025; // senza updateProjectionMatrix l'area delle ombre restava di 10 m: niente ombre in giro
 // il sole segue l'auto a scatti di un «pixel d'ombra»: così l'ombra resta ferma e uniforme invece di tremolare
 function sunFollow(x,y,z){const q=220/2048,sx=Math.round(x/q)*q,sz=Math.round(z/q)*q,sy=Math.round(y/2)*2;sun.position.set(sx+62,98+sy,sz+44);sun.target.position.set(sx,sy,sz);}
 scene.add(sun);scene.add(sun.target);
@@ -1207,11 +1227,12 @@ function placeObjs(g,t,d,brk){
  // alberi, pini e sassi dello scenario salvato: anche loro hanno il corpo solido (prima venivano solo disegnati e l'auto ci passava attraverso)
  for(const ob of B.albero)colAdd(ob.x,ob.z,.55*(ob.s||1),'tree');for(const ob of B.pino)colAdd(ob.x,ob.z,.5*(ob.s||1),'tree');for(const ob of B.sasso)colAdd(ob.x,ob.z,1.15*(ob.s||1),'rock');
  const dm=new THREE.Object3D(),col=new THREE.Color(),greens=[0x6cc13e,0x58ad35,0x82cf4c,0x4b9a32,0x9ad45a,0x63b83a],pg=[0x2f7a35,0x37853b,0x2a6e30];
- const IDX=new Map();(d.objs||[]).forEach((o,k)=>IDX.set(o,k));const ins=(geo,mt,list,fn,sh=true)=>{if(!list.length)return;const im=new THREE.InstancedMesh(geo,mt,list.length);im.userData.oids=list.map(o=>IDX.get(o));list.forEach((ob,k)=>{dm.position.set(ob.x,0,ob.z);dm.rotation.set(0,-(ob.r||0)*Math.PI/180,0);dm.scale.setScalar(ob.s||1);const c=fn(ob,k);dm.updateMatrix();im.setMatrixAt(k,dm.matrix);if(c!=null){col.set(c);im.setColorAt(k,col);}});im.castShadow=sh;im.receiveShadow=true;g.add(im);};
+ const IDX=new Map();(d.objs||[]).forEach((o,k)=>IDX.set(o,k));const ins=(geo,mt,list0,fn,sh=true,far=0)=>{if(!list0.length)return;/* tanti oggetti uguali: divisi a zone di 150 m, così si disegnano solo le zone inquadrate (vedi chunkVis) */const cells=new Map();list0.forEach((ob,k)=>{const key=list0.length>200?Math.floor(ob.x/150)+'_'+Math.floor(ob.z/150):'a';(cells.get(key)||cells.set(key,[]).get(key)).push([ob,k]);});
+  for(const L of cells.values()){const im=new THREE.InstancedMesh(geo,mt,L.length);im.userData.oids=L.map(q=>IDX.get(q[0]));L.forEach(([ob,k0],k)=>{dm.position.set(ob.x,0,ob.z);dm.rotation.set(0,-(ob.r||0)*Math.PI/180,0);dm.scale.setScalar(ob.s||1);const c=fn(ob,k0);dm.updateMatrix();im.setMatrixAt(k,dm.matrix);if(c!=null){col.set(c);im.setColorAt(k,col);}});im.castShadow=sh;im.receiveShadow=true;if(cells.size>1){im.userData.chunk={far};im.frustumCulled=false;}g.add(im);}};
  const WH=new THREE.MeshPhongMaterial({color:0xffffff,flatShading:true,shininess:0,specular:0});
- if(TREEGEO){const TW=WH.clone();TW.side=THREE.DoubleSide;ins(TREEGEO.crown,TW,B.albero,(o,k)=>greens[k%greens.length]);if(TREEGEO.trunk)ins(TREEGEO.trunk,FSM(0x6b4a2b),B.albero,()=>null,false);}
- else{const cg=new THREE.IcosahedronGeometry(2.7,1);cg.translate(0,4.6,0);ins(cg,WH,B.albero,(o,k)=>greens[k%greens.length]);const tg=new THREE.CylinderGeometry(.32,.45,3.4,5);tg.translate(0,1.7,0);ins(tg,FSM(0x7a5030),B.albero,()=>null,false);}
- {const tg=new THREE.CylinderGeometry(.32,.45,3,5);tg.translate(0,1.1,0);ins(tg,FSM(0x7a5030),B.pino,()=>null,false);const c1=new THREE.ConeGeometry(1.7,7.5,7);c1.translate(0,5.2,0);ins(c1,WH,B.pino,(o,k)=>pg[k%3]);const c2=new THREE.ConeGeometry(1.1,3,7);c2.translate(0,9.2,0);ins(c2,WH,B.pino,(o,k)=>pg[(k+1)%3]);}
+ if(TREEGEO){const TW=WH.clone();TW.side=THREE.DoubleSide;ins(TREEGEO.crown,TW,B.albero,(o,k)=>greens[k%greens.length]);if(TREEGEO.trunk)ins(TREEGEO.trunk,FSM(0x6b4a2b),B.albero,()=>null,false,340);}
+ else{const cg=new THREE.IcosahedronGeometry(2.7,1);cg.translate(0,4.6,0);ins(cg,WH,B.albero,(o,k)=>greens[k%greens.length]);const tg=new THREE.CylinderGeometry(.32,.45,3.4,5);tg.translate(0,1.7,0);ins(tg,FSM(0x7a5030),B.albero,()=>null,false,340);}
+ {const tg=new THREE.CylinderGeometry(.32,.45,3,5);tg.translate(0,1.1,0);ins(tg,FSM(0x7a5030),B.pino,()=>null,false,340);const c1=new THREE.ConeGeometry(1.7,7.5,7);c1.translate(0,5.2,0);ins(c1,WH,B.pino,(o,k)=>pg[k%3]);const c2=new THREE.ConeGeometry(1.1,3,7);c2.translate(0,9.2,0);ins(c2,WH,B.pino,(o,k)=>pg[(k+1)%3]);}
  {const rg=new THREE.DodecahedronGeometry(1.4,0);rg.scale(1,.7,1.2);rg.translate(0,.5,0);ins(rg,FSM(0xa3a19c),B.sasso,()=>null);}
  // ombra a terra sotto ogni albero (macchia scura adagiata sul terreno, spostata dalla parte opposta al sole): dà profondità a boschi e filari anche lontano dall'auto, dove le ombre vere non arrivano
  {const P=[],I=[],H=(x,z)=>(REL?(REL.mstep>=1?GHm(REL,x,z):GH(x,z)):0)+.09,sx=-.82,sz=-.58,add=(ob,ra,rb,off)=>{const s2=ob.s||1,cx=ob.x+sx*off*s2,cz=ob.z+sz*off*s2,b=P.length/3;P.push(cx,H(cx,cz),cz);
@@ -1228,7 +1249,7 @@ function placeObjs(g,t,d,brk){
   if(Math.abs(off)>t.hw+.5&&Math.abs(off)-r<W-.3){const po=Math.max(t.hw+1,Math.abs(off)-r-1),ang=Math.atan2(t.tz[i],t.tx[i]);
    for(let k=-1;k<=1;k++){const x=t.px[i]+t.nx[i]*sg*po+t.tx[i]*k*1.95,z=t.pz[i]+t.nz[i]*sg*po+t.tz[i]*k*1.95;HAYL.push([x,z,-ang]);}}}
  for(const ob of d.objs||[]){if(B[ob.t]||onPit(ob)||ob.t==='fieno'||ob.t==='fieno1')continue;const o=makeProp(ob.t);if(!o)continue;
-  if(!/^(cartello|bandiera|barile|cartellone)/.test(ob.t)&&!soft.test(ob.t)){const pr=ob.t.startsWith('m:')?2:(PROPS[ob.t]||{r:2}).r;colAdd(ob.x,ob.z,Math.min(9,pr*(ob.s||1)*.45),'obj');}const w=new THREE.Group();w.userData.oi=IDX.get(ob);w.add(o);w.position.set(ob.x,0,ob.z);w.rotation.y=-(ob.r||0)*Math.PI/180;w.scale.setScalar(ob.s||1);g.add(w);
+  if(!/^(cartello|bandiera|barile|cartellone)/.test(ob.t)&&!soft.test(ob.t)){const pr=ob.t.startsWith('m:')?2:(PROPS[ob.t]||{r:2}).r;colAdd(ob.x,ob.z,Math.min(9,pr*(ob.s||1)*.45),'obj');}if(!/^(cartello|bandiera|barile|cartellone|lago)/.test(ob.t))mergeGroup(o);const w=new THREE.Group();w.userData.oi=IDX.get(ob);w.add(o);w.position.set(ob.x,0,ob.z);w.rotation.y=-(ob.r||0)*Math.PI/180;w.scale.setScalar(ob.s||1);g.add(w);
   if(brk&&/^(cartello|bandiera|barile|cartellone)/.test(ob.t))brk.push({o:w,r:(PROPS[ob.t]?PROPS[ob.t].r:1.5)*(ob.s||1)});}
 }
 let SCN=null; // quando non è null, buildWorld annota qui lo scenario automatico (pulsante Genera dell'editor)
@@ -1341,6 +1362,7 @@ function buildWorld(id){
  const inst=(geo,mt,list,fn,sh=true)=>{if(!list.length){const e=new THREE.Group();e.count=0;return e;}const im=new THREE.InstancedMesh(geo,mt,Math.max(1,list.length));im.count=list.length;const col=new THREE.Color();
   list.forEach((it,k)=>{dm.position.set(0,0,0);dm.rotation.set(0,0,0);dm.scale.set(1,1,1);const c=fn(it,k);dm.updateMatrix();im.setMatrixAt(k,dm.matrix);if(c!=null){col.set(c);im.setColorAt(k,col);}});
   im.castShadow=sh;im.receiveShadow=true;g.add(im);return im;};
+ const instC=(geo,mt,list,fn,sh=true,far=0)=>{if(list.length<200)return inst(geo,mt,list,fn,sh);const cells=new Map();list.forEach((it,k)=>{const key=Math.floor(it[0]/150)+'_'+Math.floor(it[1]/150);(cells.get(key)||cells.set(key,[]).get(key)).push([it,k]);});for(const L of cells.values()){const im=inst(geo,mt,L,q=>fn(q[0],q[1]),sh);im.userData.chunk={far};im.frustumCulled=false;}};
  const ang=i=>Math.atan2(t.tz[i],t.tx[i]);
  const P=(i,o)=>[t.px[i]+t.nx[i]*o,t.pz[i]+t.nz[i]*o];
  let baseY=-.04;{const base=new THREE.Mesh(new THREE.PlaneGeometry(5000,5000),new THREE.MeshLambertMaterial({color:city?0x8d8a82:gravel?0x4f6a2c:0x559f37}));base.rotation.x=-Math.PI/2;base.position.y=d.zones?-.09:-.04;base.receiveShadow=true;g.add(base);
@@ -1769,7 +1791,7 @@ function buildWorld(id){
    const ty=[];for(let i=0;i<N;i++){const s3=t.tyre[i];if(!s3)continue;for(const fr of[0,.5]){const j=(i+1)%N;
     const x0=t.px[i]+(t.px[j]-t.px[i])*fr,z0=t.pz[i]+(t.pz[j]-t.pz[i])*fr,nx0=t.nx[i],nz0=t.nz[i];
     for(let row=0;row<2;row++)for(let lv=0;lv<3;lv++){const o=W-.47-row*.86;const st2=i*2+(fr?1:0),blu=(i>>3)%7===3;ty.push([x0+nx0*s3*o,lv*.34+.17,z0+nz0*s3*o,blu&&lv===1?0x2f6fb5:((st2+lv+row)%2?0xe5332a:0xf4f4f0),i]);}}}
-   if(ty.length){const tg=new THREE.LatheGeometry([new THREE.Vector2(.19,-.165),new THREE.Vector2(.43,-.165),new THREE.Vector2(.43,.165),new THREE.Vector2(.19,.165),new THREE.Vector2(.19,-.165)],10);const tim=inst(tg,WHITE,ty,p=>{dm.position.set(p[0],p[1],p[2]);return p[3];});tyBuild(tim,ty,N);tim.userData.noRel=true;if(TYW&&REL){for(const o of TYW.T)tySet(o);tim.instanceMatrix.needsUpdate=true;}
+   if(ty.length){const tg=new THREE.LatheGeometry([new THREE.Vector2(.19,-.165),new THREE.Vector2(.43,-.165),new THREE.Vector2(.43,.165),new THREE.Vector2(.19,.165)],8);/* gomma alleggerita: 8 lati e senza la parete interna del foro, che non si vede */const tim=inst(tg,WHITE,ty,p=>{dm.position.set(p[0],p[1],p[2]);return p[3];},false);tyBuild(tim,ty,N);tim.userData.noRel=true;if(TYW&&REL){for(const o of TYW.T)tySet(o);tim.instanceMatrix.needsUpdate=true;}
 }
   }
   // auto parcheggiate (instanziate)
@@ -1865,13 +1887,13 @@ function buildWorld(id){
   for(const q of round)colAdd(q[0],q[1],.55*q[2],'tree');for(const q of pine)colAdd(q[0],q[1],.5*q[2],'tree');for(const q of rocks)colAdd(q[0],q[1],.95*q[2],'rock');
   const greens=gravel?[0x3f7a35,0x4a8a3c,0x356d2e]:[0x6cc13e,0x58ad35,0x82cf4c,0x4b9a32,0x9ad45a,0x63b83a];
   if(TREEGEO){const tr=(p,k)=>{dm.position.set(p[0],0,p[1]);dm.scale.set(p[2],p[2]*(.9+(k*7%5)*.05),p[2]);dm.rotation.set(0,k*1.7,0);return greens[k%greens.length];};
-   const TW=WHITE.clone();TW.side=THREE.DoubleSide;inst(TREEGEO.crown,TW,round,tr);if(TREEGEO.trunk)inst(TREEGEO.trunk,FS(0x6b4a2b),round,(p,k)=>{tr(p,k);return null;},false);
-   inst(new THREE.CylinderGeometry(.32,.45,3,5),FS(0x7a5030),pine.map(p=>[p[0],p[1],p[2],1.1]),p=>{dm.position.set(p[0],p[3]*p[2],p[1]);dm.scale.set(p[2],p[2],p[2]);});}
-  else{inst(new THREE.IcosahedronGeometry(2.7,1),WHITE,round,(p,k)=>{dm.position.set(p[0],4.6*p[2],p[1]);dm.scale.set(p[2],p[2]*1.05,p[2]);dm.rotation.set(0,k,0);return greens[k%greens.length];});
-  inst(new THREE.CylinderGeometry(.32,.45,3,5),FS(0x7a5030),[...round.map(p=>[p[0],p[1],p[2],1.6]),...pine.map(p=>[p[0],p[1],p[2],1.1])],p=>{dm.position.set(p[0],p[3]*p[2],p[1]);dm.scale.set(p[2],p[2],p[2]);});}
+   const TW=WHITE.clone();TW.side=THREE.DoubleSide;instC(TREEGEO.crown,TW,round,tr);if(TREEGEO.trunk)instC(TREEGEO.trunk,FS(0x6b4a2b),round,(p,k)=>{tr(p,k);return null;},false,340);
+   instC(new THREE.CylinderGeometry(.32,.45,3,5),FS(0x7a5030),pine.map(p=>[p[0],p[1],p[2],1.1]),p=>{dm.position.set(p[0],p[3]*p[2],p[1]);dm.scale.set(p[2],p[2],p[2]);},true,340);}
+  else{instC(new THREE.IcosahedronGeometry(2.7,1),WHITE,round,(p,k)=>{dm.position.set(p[0],4.6*p[2],p[1]);dm.scale.set(p[2],p[2]*1.05,p[2]);dm.rotation.set(0,k,0);return greens[k%greens.length];});
+  instC(new THREE.CylinderGeometry(.32,.45,3,5),FS(0x7a5030),[...round.map(p=>[p[0],p[1],p[2],1.6]),...pine.map(p=>[p[0],p[1],p[2],1.1])],p=>{dm.position.set(p[0],p[3]*p[2],p[1]);dm.scale.set(p[2],p[2],p[2]);});}
   const pg=gravel?[0x2f5a2c,0x37663a]:[0x2f7a35,0x37853b,0x2a6e30];
-  inst(new THREE.ConeGeometry(1.7,7.5,7),WHITE,pine,(p,k)=>{dm.position.set(p[0],5.2*p[2],p[1]);dm.scale.set(p[2],p[2],p[2]);dm.rotation.y=k;return pg[k%pg.length];});
-  inst(new THREE.ConeGeometry(1.1,3,7),WHITE,pine,(p,k)=>{dm.position.set(p[0],9.2*p[2],p[1]);dm.scale.set(p[2],p[2],p[2]);dm.rotation.y=k*2;return pg[(k+1)%pg.length];});
+  instC(new THREE.ConeGeometry(1.7,7.5,7),WHITE,pine,(p,k)=>{dm.position.set(p[0],5.2*p[2],p[1]);dm.scale.set(p[2],p[2],p[2]);dm.rotation.y=k;return pg[k%pg.length];});
+  instC(new THREE.ConeGeometry(1.1,3,7),WHITE,pine,(p,k)=>{dm.position.set(p[0],9.2*p[2],p[1]);dm.scale.set(p[2],p[2],p[2]);dm.rotation.y=k*2;return pg[(k+1)%pg.length];});
   inst(new THREE.DodecahedronGeometry(1,0),FS(0xa3a19c),rocks,p=>{dm.position.set(p[0],p[2]*.4,p[1]);dm.scale.set(p[2],p[2]*.75,p[2]*1.1);dm.rotation.set(rnd(0,3),rnd(0,3),0);});
   inst(new THREE.IcosahedronGeometry(.28,0),new THREE.MeshBasicMaterial({color:0xffffff}),flow,p=>{dm.position.set(p[0],.2,p[1]);return p[2];},false);
  }
@@ -1879,6 +1901,8 @@ function buildWorld(id){
  hayBuild(g);
  for(const b of brk){b.x=b.o.position.x;b.z=b.o.position.z;b.x0=b.x;b.z0=b.z;b.ry0=b.o.rotation.y;}
  if(!gravel&&!city)addPuddles(t,g);
+ // edifici e strutture fatti di tanti pezzi fermi (tribune, box, torre…): fusi per materiale. Non si toccano persone, commissari (bandiera animata) e oggetti con parti che si muovono
+ try{for(const ch of g.children.slice()){if(!ch.isGroup||ch.userData.person||ch.userData.flag||ch.userData.legs||ch.userData.noMerge||ch.userData.oi!=null)continue;let n=0,anim=false;ch.traverse(o=>{if(o.isMesh)n++;if(o!==ch&&(o.userData.flag||o.userData.legs||o.userData.person||o.userData.ph!=null||o.isInstancedMesh))anim=true;});if(n>=12&&!anim)mergeGroup(ch);}}catch(e){console.warn('fusione mondo',e);}
  if(REL){reliefPass(g);if(crowdFx&&crowdFx.base)for(const q of crowdFx.base){const gp=crowdFx.groups[q[3]],st=gp&&gp.st;q[1]+=st&&st.userData.dy!=null?st.userData.dy:GH(q[0],q[2]);}}
  scene.add(g);world={id,key:wkey,g,t,photo:world_photo,line:null,brk,stand:standInfo,flags:flagList,marsh:marshList};try{world.fauna=faunaBuild(g,t);}catch(e){console.warn('fauna',e);}
  drawMiniBase(t);
@@ -2144,7 +2168,23 @@ const PARTS={
  exh:{n:'Scarico',pair:true,def:sp=>({x:-(sp.vlen||sp.len)*.5,y:.32,z:(sp.vwid||sp.wid)*.26,s:1,n:2}),mk:s=>{const g=new THREE.Group();const t=new THREE.Mesh(new THREE.CylinderGeometry(.07*s,.07*s,.34,10),FSM(0xa8aeb6));t.rotation.z=Math.PI/2;g.add(t);
   const ins=new THREE.Mesh(new THREE.CircleGeometry(.05*s,10),new THREE.MeshBasicMaterial({color:0x111111}));ins.rotation.y=-Math.PI/2;ins.position.x=-.172;g.add(ins);return g;}},
 };
-function carMesh(sp,col,num){
+// OTTIMIZZAZIONE: un'auto importata è fatta di centinaia di pezzetti, ognuno disegnato a parte (con 12 auto in gara erano migliaia di disegni per fotogramma).
+// Qui i pezzi fermi tra loro che usano lo stesso materiale vengono fusi in un pezzo solo: stesso aspetto, molto più leggero. Nell'editor auto NON si fonde (lì servono i pezzi singoli).
+let CAR_RAW=false;
+function mergeGroup(root){try{root.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(),by=new Map(),M=new THREE.Matrix4(),N3=new THREE.Matrix3(),v=new THREE.Vector3();
+ root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||Array.isArray(o.material)||!o.material)return;const g=o.geometry;if(!g||!g.attributes||!g.attributes.position||g.isInstancedBufferGeometry)return;
+  if(g.morphAttributes&&Object.keys(g.morphAttributes).length)return;for(let q=o;q&&q!==root.parent;q=q.parent)if(!q.visible)return;
+  const k=o.material.uuid+'|'+(o.castShadow?1:0)+(o.receiveShadow?1:0)+'|'+(o.renderOrder||0);(by.get(k)||by.set(k,[]).get(k)).push(o);});
+ for(const list of by.values()){if(list.length<2)continue;const mat=list[0].material,needUv=!!(mat.map||mat.emissiveMap||mat.alphaMap||mat.normalMap),needCol=!!mat.vertexColors;
+  if(needCol&&!list.every(o=>o.geometry.attributes.color&&o.geometry.attributes.color.itemSize===3))continue;
+  const P=[],Nn=[],U=[],C=[];for(const o of list){let g=o.geometry;if(g.index)g=g.toNonIndexed();if(!g.attributes.normal){g=g.clone();g.computeVertexNormals();}
+   M.multiplyMatrices(inv,o.matrixWorld);N3.getNormalMatrix(M);const flip=M.determinant()<0,pa=g.attributes.position,na=g.attributes.normal,ua=g.attributes.uv,ca=g.attributes.color,n=pa.count-pa.count%3;
+   for(let i=0;i<n;i+=3)for(const q of(flip?[0,2,1]:[0,1,2])){const j=i+q;v.fromBufferAttribute(pa,j).applyMatrix4(M);P.push(v.x,v.y,v.z);v.fromBufferAttribute(na,j).applyMatrix3(N3).normalize();Nn.push(v.x,v.y,v.z);
+    if(needUv)U.push(ua?ua.getX(j):0,ua?ua.getY(j):0);if(needCol)C.push(ca.getX(j),ca.getY(j),ca.getZ(j));}}
+  if(!P.length)continue;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));if(needUv)geo.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));if(needCol)geo.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
+  const me=new THREE.Mesh(geo,mat);me.castShadow=list[0].castShadow;me.receiveShadow=list[0].receiveShadow;me.renderOrder=list[0].renderOrder||0;me.userData.merged=list.length;for(const o of list)if(o.parent)o.parent.remove(o);root.add(me);}}catch(e){console.warn('fusione auto',e);}}
+function carMesh(sp,col,num){const R0=carMesh0(sp,col,num);if(!CAR_RAW){mergeGroup(R0.body);for(const w of R0.wheels)if(w&&w.spin)mergeGroup(w.spin);}return R0;}
+function carMesh0(sp,col,num){
  const g=new THREE.Group(),body=new THREE.Group();g.add(body);
  const L=sp.vlen||sp.len,W=sp.vwid||sp.wid,paint=cmat(col),blk=cmat(0x1b1c1f),glass=cmat(0x2c6ea8,{roughness:.2,metalness:.35}),white=cmat(0xf4f2ec);
  const cf=sp.stockOf?(sp.stdCf||(sp.stdCf=stdLook(sp.stockOf))):(save.carCfg[sp.id]||{});
@@ -2770,6 +2810,8 @@ function aiDrive(c,dt){
  st=clamp(st,-c.s.steer,c.s.steer);c.steer+=clamp(st-c.steer,-dt*3.2,dt*3.2);
  let vt=1e9;const n=Math.round((v*.35+3)/t.ds);for(let k=0;k<=n;k+=2)vt=Math.min(vt,c.vp[(c.si+k)%N]);
  if(!over&&Math.abs(c.aiOff)>2)vt*=.98;
+ // dopo un testacoda, finché è girata contromano: inversione stretta a passo d'uomo (prima risaliva la pista a 40 km/h contro le altre auto e finiva in frontale)
+ {const dotW=ch*t.tx[c.si]+sh*t.tz[c.si];if(dotW<.2&&v<16)vt=Math.min(vt,dotW<-.2?3.5:7);}
  const comp=COMP[c.su.tire],nom=c.sfc>0?comp.gr:comp.mu*ASPH;vt*=Math.sqrt(clamp((c.mu[0]+c.mu[1]+c.mu[2]+c.mu[3])/(4*nom),.3,1));
  if(S.mode==='race'&&S.t<9)vt*=.93;         // prima curva più prudente
  if(c.hitR>.25)c.caution=2.5*(1.2-P2.aggr);if(c.caution>0){c.caution-=dt;vt*=.95;}
@@ -3556,8 +3598,13 @@ function updBreak(dt){if(!world||!world.brk||!S)return;
     else{const e=b.post?.35:.18;f.vy=-f.vy*e;f.vx*=b.post?.55:.4;f.vz*=b.post?.55:.4;f.wx*=.35;f.wz*=.35;}}
    b.o.position.set(b.x,(f?f.y:0)+GH(b.x,b.z)+(b.gOff||0),b.z);}}}
 // persone low poly (meccanici, personale): corpo + testa, colore della squadra
-function person(col){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(.62,1.1,.46),FSM(col));b.position.y=.55;const hd=new THREE.Mesh(new THREE.IcosahedronGeometry(.27,0),FSM(0xf1c9a5));hd.position.y=1.36;
- const hel=new THREE.Mesh(new THREE.SphereGeometry(.29,8,5,0,Math.PI*2,0,Math.PI/2),FSM(0x1d1e21));hel.position.y=1.4;g.add(b,hd,hel);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});return g;}
+// persona (spettatori, commissari, meccanici, fotografi): un solo pezzo colorato per vertice invece di tre pezzi separati (con centinaia di spettatori erano più di mille disegni per fotogramma)
+const PERS_G={};let PERS_M=null;
+function person(col){let geo=PERS_G[col];if(!geo){const parts=[[new THREE.BoxGeometry(.62,1.1,.46).translate(0,.55,0),col],[new THREE.IcosahedronGeometry(.27,0).translate(0,1.36,0),0xf1c9a5],[new THREE.SphereGeometry(.29,8,5,0,Math.PI*2,0,Math.PI/2).translate(0,1.4,0),0x1d1e21]],P=[],C=[],c=new THREE.Color();
+  for(const[g0,cc]of parts){const g1=g0.index?g0.toNonIndexed():g0,pa=g1.attributes.position;c.set(cc);for(let i=0;i<pa.count;i++){P.push(pa.getX(i),pa.getY(i),pa.getZ(i));C.push(c.r,c.g,c.b);}}
+  geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(C,3));geo.computeVertexNormals();PERS_G[col]=geo;}
+ if(!PERS_M)PERS_M=new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:0,specular:0});
+ const g=new THREE.Group(),m=new THREE.Mesh(geo,PERS_M);m.castShadow=true;g.add(m);g.userData.person=true;return g;}
 // meccanici attorno all'auto durante la sosta (ruote, pistola, sollevatori davanti e dietro)
 function pitCrew(c,dt){const work=c.pit&&c.pit.st==='work';let on=work,px=c.x,pz=c.z,ph=c.h;
  // i meccanici escono dal garage e aspettano alla piazzola quando l'auto sta arrivando (non compaiono solo a macchina ferma)
@@ -4150,7 +4197,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='17122026.1754';
+const GTR_VER='18122026.0714';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
@@ -4319,6 +4366,7 @@ function renderSettings(){
  ${tg('zoom','Zoom in gara',[[0,'Lontana'],[1,'Media'],[2,'Vicina']],'Distanza della telecamera. Tasto Z in gara per cambiarla al volo.')}
  ${tg('tilt','Inclinazione telecamera',[[0,'0°'],[15,'15°'],[30,'30°']],'0° = perfettamente dall\'alto. Con un po\' di inclinazione si vedono case e alberi di lato.')}
  <h3>Grafica</h3>
+ ${tg('gfx',T('Qualità grafica'),[['auto','Auto'],['alta',T('Alta')],['media',T('Media')],['bassa',T('Bassa')]],T('Auto sceglie da sola e alleggerisce se il gioco rallenta. Bassa: senza ombre, per PC e telefoni lenti.'))}
  ${tg('hdr','Grafica cinematografica',[[false,'No'],[true,'Sì']],'Luce HDR, riflessi del cielo sulle auto e sulle pozzanghere. Nel replay è sempre attiva.')}
  ${tg('dof','Effetti cinema nel replay',[[true,'On'],[false,'Off']],'Sfocatura della distanza col teleobiettivo e riflesso del sole nelle riprese TV.')}
  <h3>Audio</h3>
@@ -4636,7 +4684,7 @@ document.addEventListener('click',e=>{
   case'setup':setupBack=P.querySelector('[data-a=quali],[data-a=race]')?'pre':'garage';renderSetup(v);break;
   case'pre':renderPre();break;
   case'setupreset':save.setups[v]=defSetup(CAR[v]);persist();renderSetup(v);break;
-  case'opt':{const[k,val]=v.split('|');save.opts[k]=JSON.parse(val);persist();if(k==='hdr')setCine(!!save.opts.hdr);renderSettings();break;}
+  case'opt':{const[k,val]=v.split('|');save.opts[k]=JSON.parse(val);persist();if(k==='hdr')setCine(!!save.opts.hdr);if(k==='gfx'){GFXL=null;gfxApply();}renderSettings();break;}
   case'wipe':ovl(`<h2>Azzerare la carriera?</h2><p class="mu">Perdi crediti, auto, patenti e trofei.</p><div class="bar"><button class="pri" data-a="wipe2">Azzera</button><button data-a="closeovl">Annulla</button></div>`);break;
   case'wipe2':{const op=save.opts;save={cr:12000,owned:['fenice'],active:'fenice',lic:{},medals:{},troph:{},setups:{},opts:op};persist();closeOvl();renderHome();break;}
   case'closeovl':closeOvl();break;
@@ -4756,7 +4804,7 @@ function edFitBody(){const cf=carCfg(ED.id),sp=CAR[ED.id];if(!ED.car)return;
  flash('Modello adattato: '+sp.len.toFixed(2)+' × '+sp.wid.toFixed(2)+' m',1.6,22);}
 function edRebuild(){
  if(ED.car){ED.scene.remove(ED.car.g);}
- const sp=CAR[ED.id],cf=carCfg(ED.id);ED.car=carMesh(sp,cf.color!=null?cf.color:0xe5332a,cf.num!=null?cf.num:1);ED.scene.add(ED.car.g);
+ const sp=CAR[ED.id],cf=carCfg(ED.id);CAR_RAW=true;try{ED.car=carMesh(sp,cf.color!=null?cf.color:0xe5332a,cf.num!=null?cf.num:1);}finally{CAR_RAW=false;}ED.scene.add(ED.car.g);
  // gizmo 3D sul pezzo selezionato (luci, stop, scarichi)
  if(THREE.TransformControls){if(!ED.tc){const tc=new THREE.TransformControls(ED.cam,cv);tc.setSize(.75);ED.tc=tc;ED.scene.add(tc);
    tc.addEventListener('dragging-changed',e=>{ED.gdrag=e.value;if(!e.value){persist();renderCarEd();}});
@@ -5616,14 +5664,14 @@ function splitUpd(){const on=(ED.on||TED.on)&&!P.hidden&&(P.classList.contains('
  edSplit.addEventListener('dblclick',()=>{if(edSplit.classList.contains('v'))delete save.opts.edW;else delete save.opts.edH;edVars();persist();if(TED.on)tedResize();});}
 function frame(now){
  requestAnimationFrame(frame);splitUpd();try{skyTick(Math.min(.05,(now-last)/1000));}catch(e){}
- let dt=Math.min(1/30,(now-last)/1000);last=now;
+ const rawDt=(now-last)/1000;let dt=Math.min(1/15,rawDt);last=now;try{gfxWatch(rawDt);}catch(e){}
  carPrevTick(dt);
  if(ED.on){edTick(dt);R3.render(ED.scene,ED.cam);return;}
  if(CINE&&(window.__envT=(window.__envT||0)+dt)>2){window.__envT=0;applyEnv();}
  if(TED.on){if(TED.v3){ted3Tick(dt);R3.render(scene,TED.cam3);}else tedDraw();return;}
  try{
  if(S&&S.mode==='replay'){replayTick(dt);}
- else if(S&&!S.paused){simulate(dt);sessionUpd(dt);recTick(dt);if(S.msgT>0){S.msgT-=dt;if(S.msgT<=0)$('#hMsg').textContent='';}}
+ else if(S&&!S.paused){const S0=S,ns=dt>1/28?2:1;for(let q=0;q<ns&&S===S0&&!S.paused;q++){simulate(dt/ns);sessionUpd(dt/ns);recTick(dt/ns);}if(S&&S.msgT>0){S.msgT-=dt;if(S.msgT<=0)$('#hMsg').textContent='';}}
  if(S&&S.mode!=="replay"){updVisual(S.paused?0:dt);hud();audioUpd(S.player);}
  }catch(err){__showErr((err&&err.stack||String(err)).slice(0,400));}
  if(S&&S.views&&!S.photo&&!ED.on&&!TED.on)renderViews();else if(!fxRender()){if(FX.flare)FX.flare.visible=false;R3.render(scene,cam);}
