@@ -299,7 +299,6 @@ body.cine::before,body.cine::after{content:'';position:fixed;left:0;right:0;heig
 body.nohud #hud>*:not(#bPause):not(#bHud):not(#lights){visibility:hidden}
 #bPause{position:absolute;right:194px;top:12px;pointer-events:auto;min-height:44px;width:48px;padding:0;background:rgba(14,16,19,.78);font:800 18px 'Barlow Condensed'}
 #touch{display:none}
-@media(max-width:560px){#touch button[data-t="h"]{right:auto!important;left:16px!important;bottom:116px!important;width:62px!important;height:62px!important}}
 .tc #touch{display:block}
 #touch button{position:absolute;pointer-events:auto;width:86px;height:86px;border-radius:50%;background:rgba(20,22,26,.55);border:2px solid rgba(255,255,255,.25);font:800 22px 'Barlow Condensed';touch-action:none}
 @media(max-width:760px){#hBL{width:200px;bottom:110px}#hGear{font-size:48px}#hSpd{font-size:40px}#hBR{bottom:110px}#tires{grid-template-columns:42px 42px;gap:22px 12px}.ty{height:46px;font-size:13px}#gm{display:none}#mini{width:120px;height:120px}#bPause{right:12px;top:142px}#hTL{min-width:0;max-width:58vw;padding:6px 10px}#hDmg{top:132px;width:150px;transform-origin:0 0;transform:scale(.85)}#dmL{max-height:96px}#hPos{font-size:26px}.tm{font-size:15px}#hLap{font-size:15px}#hMsg{font-size:32px}#curve{bottom:205px}#draft{bottom:262px}#curve i{width:34px;height:34px}#curve b{font-size:20px}}
@@ -313,8 +312,8 @@ body.nohud #hud>*:not(#bPause):not(#bHud):not(#lights){visibility:hidden}
  /* telefono in orizzontale (disegno di Christian): sterzo, freno e gas più grandi; + e − sopra gas e freno, (P) più in alto; BOX in alto a destra vicino alla mappa; gomme in alto accanto ai tempi */
  .tc #touch button[data-t=l],.tc #touch button[data-t=r],.tc #touch button[data-t=b],.tc #touch button[data-t=g]{width:90px!important;height:90px!important;bottom:8px!important;font-size:16px}
  .tc #touch button[data-t=l]{left:8px!important}.tc #touch button[data-t=r]{left:106px!important}.tc #touch button[data-t=b]{right:106px!important}.tc #touch button[data-t=g]{right:8px!important}
- .tc #touch button[data-t=u],.tc #touch button[data-t=d],.tc #touch button[data-t=h]{width:50px!important;height:50px!important}
- .tc #touch button[data-t=u]{right:28px!important;bottom:112px!important}.tc #touch button[data-t=d]{right:126px!important;bottom:112px!important}.tc #touch button[data-t=h]{right:196px!important;left:auto!important;bottom:150px!important}
+ .tc #touch button[data-t=u],.tc #touch button[data-t=d]{width:50px!important;height:50px!important}
+ .tc #touch button[data-t=u]{right:28px!important;bottom:112px!important}.tc #touch button[data-t=d]{right:126px!important;bottom:112px!important}.tc #touch button[data-t=h]{right:204px!important;left:auto!important;bottom:14px!important;width:76px!important;height:76px!important;font-size:18px!important}/* freno a mano accanto al freno (richiesta del 18/12/2026; prima era in alto) */
  .tc #touch button[data-t=x]{width:46px!important;height:40px!important;right:110px!important;top:56px!important;bottom:auto!important;font-size:12px!important}
  #hBR{top:8px!important;left:140px!important;transform:scale(.4)!important}}}
 @media (max-width:600px),(max-height:520px){#hud .hb{background:rgba(14,16,19,.52);backdrop-filter:none}}
@@ -324,9 +323,9 @@ body.nohud #hud>*:not(#bPause):not(#bHud):not(#lights){visibility:hidden}
  .tc #touch button[data-t=l]{left:8px!important}.tc #touch button[data-t=r]{left:calc(16px + min(84px,21vw))!important}
  .tc #touch button[data-t=b]{right:calc(16px + min(84px,21vw))!important}.tc #touch button[data-t=g]{right:8px!important}
  .tc #touch button[data-t=u],.tc #touch button[data-t=d]{width:46px!important;height:46px!important;bottom:calc(min(84px,21vw) + 18px)!important}
- .tc #touch button[data-t=h]{left:auto!important;right:112px!important;width:46px!important;height:46px!important;bottom:calc(min(84px,21vw) + 18px)!important}
+ .tc #touch button[data-t=h]{left:auto!important;right:calc(16px + min(84px,21vw) + (min(84px,21vw) - 58px)/2)!important;width:58px!important;height:58px!important;bottom:calc(min(84px,21vw) + 16px)!important}
  .tc #touch button[data-t=u]{right:8px!important}.tc #touch button[data-t=d]{right:60px!important}
- .tc #touch button[data-t=x]{left:auto!important;right:164px!important;width:46px!important;height:46px!important;bottom:calc(min(84px,21vw) + 18px)!important;font-size:12px!important}
+ .tc #touch button[data-t=x]{left:auto!important;right:calc(28px + 2*min(84px,21vw))!important;width:46px!important;height:46px!important;bottom:calc(min(84px,21vw) + 18px)!important;font-size:12px!important}
  #hBL{left:8px;bottom:calc(min(84px,21vw) + 18px);width:132px;padding:6px 8px}#hGear{font-size:34px}#hSpd{font-size:28px}#hAids{display:none}.ped,.stb{display:none}
  #hBR{right:8px;bottom:calc(min(84px,21vw) + 72px);padding:6px}#tires{grid-template-columns:30px 30px;gap:6px 6px}.ty{height:30px;font-size:10px;border-width:2px}#hInfo{font-size:10px;max-width:120px}
  .tc #hBR{bottom:calc(min(84px,21vw) + 72px)}
@@ -4236,7 +4235,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='18122026.1452';
+const GTR_VER='18122026.1530';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
