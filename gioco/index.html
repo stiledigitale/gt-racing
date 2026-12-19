@@ -1278,8 +1278,8 @@ function planPit(t,d){const N=t.N,hw=t.hw,W=hw+t.ro,gravel=t.gravel,city=d.city;
  let PL=null;t.pitErr=null;
  if(!gravel&&!city){let a0=0,b0=0;while(a0<160&&Math.abs(t.k[(N-a0-1)%N])<1/160)a0++;while(b0<120&&Math.abs(t.k[b0%N])<1/160)b0++;
   const fA=N-a0+6,fL=Math.max(0,a0+b0-12),T=Math.round(44*2/t.ds),manual=d.pitAt!=null;
-  const mk=(side,sA,sLen,o2)=>{PL={side,sA:(sA+N)%N,sLen,fullA:fA%N,fullLen:fL,T,o1:W+1.4,o2,wall:W+.75,hw};
-   for(let q=-T-4;q<=sLen+T+4;q++){const j=(sA+q+N+N)%N;if(t.tyre[j]===side)t.tyre[j]=0;}};
+  const mk=(side,sA,sLen,o2)=>{PL={side,sA:(sA+N)%N,sLen,fullA:fA%N,fullLen:fL,T,To:Math.round(T*1.75),o1:W+1.4,o2,wall:W+.75,hw};
+   for(let q=-T-4;q<=sLen+PL.To+4;q++){const j=(sA+q+N+N)%N;if(t.tyre[j]===side)t.tyre[j]=0;}};
   if(!manual&&!d.pitSide&&fL>0){const run=(s,th)=>{let best=[0,0],cur=0;for(let q=0;q<=fL;q++){if(room[s>0?0:1][(fA+q)%N]>th){cur++;if(cur>best[1])best=[q-cur+1,cur];}else cur=0;}return best;};
    const rP=run(1,W+21),rN=run(-1,W+21),side=rP[1]>=rN[1]?1:-1,rr=side>0?rP:rN;const sLen=Math.min(rr[1],150);
    let q0=rr[0]+Math.floor((rr[1]-sLen)/2),q1=q0+sLen;q0=Math.max(q0,T+14);q1=Math.min(q1,fL-T-16);if(q1-q0>40)mk(side,fA+q0,q1-q0,W+13.5);}
@@ -1731,7 +1731,7 @@ function buildWorld(id){
      {const tg=new THREE.Group(),TC=[0xe5332a,0x1f5fbf,0xf2c418,0x2b2d31,0x1f9a5a,0xf47a1f,0x7a3fb5,0xf4f4f0];pst.forEach((i,k)=>{const col=TC[k%TC.length],fx=-pitSide*t.nx[i],fz=-pitSide*t.nz[i],ry=Math.atan2(fx,fz);
        for(const al of[-.6,.6]){if((k*7+(al>0?3:0))%5===0)continue;const pp=person(col),[x,z]=P(i,pitSide*(so+.3));pp.position.set(x+t.tx[i]*al,.42,z+t.tz[i]*al);pp.scale.set(1,.66,1);pp.rotation.y=ry+(al>0?-.12:.12);tg.add(pp);}
        if(k%3===1){const pp=person(col),[x,z]=P(i,pitSide*(so+1.4));pp.position.set(x+t.tx[i]*rnd(-.8,.8),0,z+t.tz[i]*rnd(-.8,.8));pp.rotation.y=ry+rnd(-.4,.4);tg.add(pp);}});
-      try{mergeGroup(tg);}catch(e){}g.add(tg);}
+      try{mergeGroup(tg);}catch(e){}for(const o of [...tg.children])g.add(o);} // figli diretti: il rilievo alza ogni vertice sul terreno (prima finivano sotto terra)
      dm.rotation.set(0,0,0);}
     else{inst(new THREE.BoxGeometry(t.ds+.02,1.05,.55),WHITE,pw,(i,k)=>{const[x,z]=P(i,pitSide*(W+.75));dm.position.set(x,.52,z);dm.rotation.y=-ang(i);return (k>>2)%2?0xe5332a:0xf4f4f0;});
     inst(new THREE.BoxGeometry(t.ds+.02,1.6,.06),new THREE.MeshLambertMaterial({color:0xcfe6f2,transparent:true,opacity:.35}),pw,i=>{const[x,z]=P(i,pitSide*(W+.75));dm.position.set(x,1.85,z);dm.rotation.y=-ang(i);},false);}
@@ -2916,7 +2916,8 @@ function pitGeo(t,j){const L=t.pit;if(!L)return null;const N=t.N;const d=((j-L.s
  if(d<=L.sLen)return{z:'lane',o1:L.o1,o2:L.o2};
  const sm=u=>u*u*(3-2*u);let u=-1,z='';
  const di=((L.sA-j)%N+N)%N;if(di>0&&di<=L.T){u=1-di/L.T;z='in';}
- const dO=((j-(L.sA+L.sLen))%N+N)%N;if(dO>0&&dO<=L.T){u=1-dO/L.T;z='out';}
+ // uscita più lunga dell'ingresso: il muretto esterno si chiude piano verso la pista (prima si chiudeva in 80 m e chi usciva ci finiva contro)
+ const To=L.To||L.T,dO=((j-(L.sA+L.sLen))%N+N)%N;if(dO>0&&dO<=To){u=1-dO/To;z='out';}
  if(u<0)return null;
  // la corsia nasce attaccata al bordo pista con larghezza zero, si allarga e poi si stacca con una curva dolce
  const a=sm(clamp(u/.85,0,1)),b=sm(clamp((u-.4)/.6,0,1));return{z,o1:L.hw+(L.o1-L.hw)*b,o2:L.hw+.05+(L.o2-L.hw-.05)*a};}
@@ -3805,11 +3806,12 @@ function pitCrew(c,dt){const work=c.pit&&c.pit.st==='work';let on=work,px=c.x,pz
    // l'auto è ferma: ognuno corre al suo posto (davanti, dietro, alle ruote) e poi lavora
    if(u.go){const[a,b]=u.spot,tx=c.x+a*ch-b*sh,tz=c.z+a*sh+b*ch;
     if(!marWalk(p,tx,tz,6.5,dt,[c])&&dt>0)return; // gira attorno all'auto, mai attraverso
-    u.go=false;p.position.set(tx,GH(tx,tz),tz);p.rotation.y=-Math.atan2(c.z-p.position.z,c.x-p.position.x)+Math.PI/2;if(u.role==='wheel')p.scale.y=.62;else if(u.role==='jack')p.scale.y=.82;}
+    u.go=false;u.gy=GH(tx,tz);p.position.set(tx,u.gy,tz);p.rotation.y=-Math.atan2(c.z-p.position.z,c.x-p.position.x)+Math.PI/2;if(u.role==='wheel')p.scale.y=.62;else if(u.role==='jack')p.scale.y=.82;}
    // avvitatore: piccoli scatti di rotazione e su-giù, niente spinte avanti-indietro
-   if(u.role==='wheel'){p.position.y=Math.abs(Math.sin(tt*14+u.ph))*.03;p.children[0].rotation.z=Math.sin(tt*22+u.ph)*.08;}
-   else if(u.role==='jack'){p.position.y=0;}else{p.children[0].rotation.y=Math.sin(tt*1.5+u.ph)*.15;}});
-  if(!c.crew.some(p=>p.userData.go))c.me.g.position.y=.12;}
+   const gy=u.gy!=null?u.gy:(u.gy=GH(p.position.x,p.position.z));
+   if(u.role==='wheel'){p.position.y=gy+Math.abs(Math.sin(tt*14+u.ph))*.03;p.children[0].rotation.z=Math.sin(tt*22+u.ph)*.08;}
+   else if(u.role==='jack'){p.position.y=gy;}else{p.position.y=gy;p.children[0].rotation.y=Math.sin(tt*1.5+u.ph)*.15;}});
+  if(!c.crew.some(p=>p.userData.go))c.me.g.position.y+=.12;} // sul cric: alzata di 12 cm rispetto a dove sta (prima andava a quota fissa e affondava nelle piste in rilievo)
  if(!on&&c.crew){c.crew.forEach(p=>scene.remove(p));c.crew=null;}}
 // spettacolo prima del via: meccanici e personale sulla griglia che poi tornano ai box
 function gridShow(dt){const t=S.tr,N=t.N,gs=t.gateSide||1,gi=t.gate!=null?t.gate:(N-44)%N,W=t.hw+t.ro;
@@ -4397,7 +4399,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='19122026.1442';
+const GTR_VER='19122026.1824';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
