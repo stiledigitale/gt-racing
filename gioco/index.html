@@ -5442,7 +5442,7 @@ async function loadCloud(){try{
  // Supabase: il salvataggio più fresco (scritto dal gioco di Claude); i modelli si scaricano solo se mancano
  try{const d=await sbGetDati();if(d&&d.rev&&(!pk||d.rev>pk.rev)){if(!save.cloudRev||d.rev>save.cloudRev||PUBLIC)await sbFillModels(d);pk=d;}}catch(e){CLOUD.sbErr=e&&e.message||String(e);}
  // nella versione Claude conta anche la copia di riserva nell'archivio del gioco
- if(!PUBLIC){try{const db=window.claude&&window.claude.use?await Promise.race([window.claude.use('db'),new Promise(r=>setTimeout(()=>r(null),6000))]):null;if(db){const sn=await db.doc('contenuti/dati').get();if(sn&&sn.exists){const d=JSON.parse(JSON.stringify(sn.data()));if(d&&d.rev&&(!pk||d.rev>pk.rev)){
+ if(!PUBLIC){try{const db=window.claude&&window.claude.use?await Promise.race([window.claude.use('db'),new Promise(r=>setTimeout(()=>r(null),60000))]):null;if(db){const sn=await db.doc('contenuti/dati').get();if(sn&&sn.exists){const d=JSON.parse(JSON.stringify(sn.data()));if(d&&d.rev&&(!pk||d.rev>pk.rev)){
    const ms=[];for(const id of d.models||[]){const idv=typeof id==='string'?id:id.id;if(MODELS[idv])continue;try{const m=await db.doc('contenuti/m_'+idv).get();if(m&&m.exists)ms.push(JSON.parse(JSON.stringify(m.data())));else{const x=await sbGetModel(id).catch(()=>null);if(x)ms.push(x);}}catch(e){}}d.models=ms;pk=d;}}}}catch(e){}}
  if(!pk||pk.format!=='gt-racing-pack'||!pk.rev){if(!save.syncH&&!PUBLIC){syncMark();persist();}return;}
  CLOUD.rev=pk.rev;CLOUD.when=pk.saved||pk.created;
@@ -5466,7 +5466,7 @@ function itemsPack(m,base){const pk=Object.assign({},base,{cars:[],carCfg:{},tra
 // Tabella gtr_contenuti: riga 'dati' = pacchetto (senza modelli), righe 'm_<id>_<nnn>' = pezzi dei modelli 3D.
 // Il sito e l'app la LEGGONO con la chiave pubblica; scrive solo il gioco aperto in Claude, tramite il tuo collegamento a Supabase.
 const SBP='skqmwnoewpqflpfaiuzj',SB_CH=300000;let SBM=null;
-async function sbMcp(){if(PUBLIC)return null;if(SBM)return SBM;try{const m=window.claude&&window.claude.use?await Promise.race([window.claude.use('mcp'),new Promise(r=>setTimeout(()=>r(null),8000))]):null;if(m)SBM=m;return m||null;}catch(e){return null;}}
+async function sbMcp(){if(PUBLIC)return null;if(SBM)return SBM;try{const m=window.claude&&window.claude.use?await Promise.race([window.claude.use('mcp'),new Promise(r=>setTimeout(()=>r(null),60000))]):null; // nell'app di Claude su tablet/telefono può metterci anche un minutoif(m)SBM=m;return m||null;}catch(e){return null;}}
 function sbRows(r){const p=r&&r.payload;let t=typeof p==='string'?p:(p&&typeof p.result==='string'?p.result:null);if(t==null){if(Array.isArray(p))return p;if(p&&Array.isArray(p.result))return p.result;t=JSON.stringify(p||[]);}
  const mm=t.match(/<untrusted-data-[^>]*>\s*([\s\S]*?)\s*<\/untrusted-data/);try{const j=JSON.parse(mm?mm[1]:t);return Array.isArray(j)?j:[];}catch(e){return[];}}
 async function sbSql(q){const m=await sbMcp();if(!m)throw new Error('collegamento a Supabase non disponibile');return sbRows(await m.callTool('Supabase','execute_sql',{project_id:SBP,query:q},{cache:false}));}
@@ -5914,7 +5914,7 @@ function frame(now){
 try{setCine(!!save.opts.hdr);}catch(e){}
 try{startDemo();}catch(err){__showErr('demo: '+(err&&err.stack||err).toString().slice(0,300));}
 try{renderHome();}catch(err){__showErr('menu: '+(err&&err.stack||err).toString().slice(0,300));}
-splashP(.15,'Caricamento modelli 3D');loadModels().then(()=>splashP(.4,'Caricamento auto')).then(loadBuiltin).then(()=>splashP(.6,'Caricamento contenuti')).then(loadContentPacks).then(()=>splashP(.78,'Salvataggio online')).then(loadCloud).then(()=>{splashEnd();if(!QS0.get('room'))setTimeout(nkFirst,2300);{const rc=(QS0.get('room')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(rc.length===5&&netOn()){mpOpen(rc);return;}}if(!S&&!ED.on&&!TED.on&&!P.hidden&&document.querySelector('#panel .menu'))renderHome();if(ED.on){edRebuild();renderCarEd();}else if(S&&S.mode==='demo')startDemo();});
+splashP(.15,'Caricamento modelli 3D');loadModels().then(()=>splashP(.4,'Caricamento auto')).then(loadBuiltin).then(()=>splashP(.6,'Caricamento contenuti')).then(loadContentPacks).then(()=>splashP(.78,'Salvataggio online')).then(()=>Promise.race([loadCloud().then(()=>{if(CLOUD.got&&document.querySelector('#panel .menu')&&!S)try{carNamesApply();}catch(e){}}),new Promise(r=>setTimeout(r,12000))])).then(()=>{splashEnd(); /* se il salvataggio online arriva tardi (app di Claude su tablet) si applica appena arriva, senza tenere fermo l'avvio */if(!QS0.get('room'))setTimeout(nkFirst,2300);{const rc=(QS0.get('room')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(rc.length===5&&netOn()){mpOpen(rc);return;}}if(!S&&!ED.on&&!TED.on&&!P.hidden&&document.querySelector('#panel .menu'))renderHome();if(ED.on){edRebuild();renderCarEd();}else if(S&&S.mode==='demo')startDemo();});
 requestAnimationFrame(frame);
 }
 </script>
