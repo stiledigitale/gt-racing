@@ -4420,7 +4420,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='20122026.1048';
+const GTR_VER='20122026.1114';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
@@ -4951,7 +4951,11 @@ document.addEventListener('click',e=>{
   case'photooff':photoOff();break;
   case'zoomc':{save.opts.zoom=((save.opts.zoom||0)+1)%6;persist();b.textContent='Zoom: '+ZOOMN[save.opts.zoom];break;}
   case'settings2':{save.opts.cam=save.opts.cam==='fissa'?'ruota':'fissa';persist();b.textContent='Telecamera: '+save.opts.cam;break;}
-  case'cpull':{if(!CLOUD.pullAsk){CLOUD.pullAsk=true;CLOUD.msg='Tocca ancora «Riprendi dal sito» per confermare: le modifiche fatte solo su questo PC verranno sostituite.';renderContent();setTimeout(()=>{CLOUD.pullAsk=false;},8000);break;}CLOUD.pullAsk=false;CLOUD.msg='';save.cloudRev=0;persist();loadCloud().then(()=>{if(world)world.key=null;toast('Contenuti ripresi dal sito');if(document.querySelector('#cloudBox'))renderContent();});break;}
+  case'cpull':{if(!CLOUD.pullAsk){CLOUD.pullAsk=true;CLOUD.msg='Tocca ancora «Riprendi dal sito» per confermare: le modifiche fatte solo su questo PC verranno sostituite.';renderContent();setTimeout(()=>{CLOUD.pullAsk=false;},8000);break;}CLOUD.pullAsk=false;CLOUD.msg='Scarico dal sito…';CLOUD.force=true;CLOUD.sbErr='';CLOUD.got=null;save.cloudRev=0;persist();if(document.querySelector('#cloudBox'))renderContent();
+   loadCloud().then(()=>{CLOUD.force=false;if(world)world.key=null;const g=CLOUD.got;
+    if(g){const w=new Date(g.saved||g.rev);CLOUD.msg='✔ Ripreso dal sito il salvataggio del '+w.toLocaleDateString('it-IT')+' alle '+w.toTimeString().slice(0,5)+(g.dev?' (da '+(/Windows/.test(g.dev)?'PC':/Android|iPad|iPhone|Mac/.test(g.dev)?'tablet/telefono':g.dev)+')':'')+': '+g.n+' elementi, '+g.nm+' modelli 3D.';toast('Contenuti ripresi dal sito');}
+    else{CLOUD.msg='✖ Non riesco a scaricare dal sito'+(CLOUD.sbErr?' ('+CLOUD.sbErr+')':'')+'. Prova ad aprire il gioco da gt-racing.pages.dev oppure controlla la connessione.';toast('Non riesco a scaricare dal sito');}
+    if(document.querySelector('#cloudBox'))renderContent();});break;}
   case'copylink':{const L='https://gt-racing.pages.dev';const ok=()=>toast('Link copiato: '+L+' — incollalo dove vuoi');
    const fb=()=>{try{const ta=document.createElement('textarea');ta.value=L;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();const r=document.execCommand('copy');ta.remove();if(r)ok();else toast('Link del gioco: '+L);}catch(e){toast('Link del gioco: '+L);}};
    try{navigator.clipboard.writeText(L).then(ok,fb);}catch(e){fb();}break;}
@@ -5443,7 +5447,7 @@ async function loadCloud(){try{
  if(!pk||pk.format!=='gt-racing-pack'||!pk.rev){if(!save.syncH&&!PUBLIC){syncMark();persist();}return;}
  CLOUD.rev=pk.rev;CLOUD.when=pk.saved||pk.created;
  if(save.cloudRev&&pk.rev<=save.cloudRev&&!(PUBLIC&&packSig(pk)!==save.cloudSig)){if(!save.syncH&&!PUBLIC){syncMark();persist();}cloudBtnUpd();return;} // sul sito pubblico vale sempre il salvataggio online
- const n=PUBLIC?await applyPack(pk,false):await mergeIn(pk);save.cloudRev=pk.rev;save.cloudSig=packSig(pk);persist();cloudBtnUpd();toast('Contenuti online aggiornati: '+n);}catch(e){}}
+ const nm=(pk.models||[]).filter(m=>m&&typeof m==='object').length;const n=PUBLIC||CLOUD.force?await applyPack(pk,false):await mergeIn(pk);CLOUD.got={rev:pk.rev,saved:pk.saved||pk.created,dev:pk.dev,n,nm};try{carNamesApply();}catch(e){}save.cloudRev=pk.rev;save.cloudSig=packSig(pk);persist();cloudBtnUpd();toast('Contenuti online aggiornati: '+n);}catch(e){}}
 // ===== SINCRONIZZAZIONE SICURA TRA DISPOSITIVI =====
 // Ogni voce (auto, regolazioni di un'auto, pista, modifica di una pista di serie, auto standard) ha un'impronta.
 // Un dispositivo salva online SOLO le voci che ha cambiato lui dall'ultima sincronizzazione, sopra la versione online più recente:
@@ -5470,11 +5474,15 @@ function sqlStr(x){let tg;do{tg='gt'+Math.random().toString(36).slice(2,8);}whil
 function sqlId(x){return "'"+String(x).replace(/[^A-Za-z0-9_\-]/g,'')+"'";}
 // lettura dal sito/app (chiave pubblica, solo lettura)
 async function sbRest(q){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),6000);try{const r=await fetch(GTR.url+'/rest/v1/gtr_contenuti?'+q,{headers:{apikey:GTR.key,Authorization:'Bearer '+GTR.key},cache:'no-store',signal:ac.signal});clearTimeout(tm);return r.ok?await r.json():null;}catch(e){clearTimeout(tm);return null;}}
-async function sbGetDati(){if(PUBLIC||!window.claude){const r=await sbRest('id=eq.dati&select=rev,body');return r&&r[0]?JSON.parse(r[0].body):null;}
- const r=await sbSql("select rev, body from public.gtr_contenuti where id='dati'");return r[0]?JSON.parse(r[0].body):null;}
+// lettura: nel gioco di Claude prima il collegamento Supabase; se su questo dispositivo non è (ancora) autorizzato, lettura diretta come il sito
+async function sbGetDati(){const rest=async()=>{const r=await sbRest('id=eq.dati&select=rev,body');return r&&r[0]?JSON.parse(r[0].body):null;};
+ if(PUBLIC||!window.claude)return rest();
+ try{const r=await sbSql("select rev, body from public.gtr_contenuti where id='dati'");if(r[0])return JSON.parse(r[0].body);}catch(e){CLOUD.sbErr=e&&e.message||String(e);}
+ const d=await rest();if(d)CLOUD.via='rest';return d;}
 async function sbGetModel(e){const id=typeof e==='string'?e:e.id,n=(e&&e.n)||1;let txt='';
  for(let i=0;i<n;i++){const k='m_'+id+'_'+String(i).padStart(3,'0');let b=null;
-  if(PUBLIC||!window.claude){const r=await sbRest('id=eq.'+encodeURIComponent(k)+'&select=body');b=r&&r[0]&&r[0].body;}else{const r=await sbSql('select body from public.gtr_contenuti where id='+sqlId(k));b=r[0]&&r[0].body;}
+  if(!PUBLIC&&window.claude){try{const r=await sbSql('select body from public.gtr_contenuti where id='+sqlId(k));b=r[0]&&r[0].body;}catch(x){b=null;}}
+  if(b==null){const r=await sbRest('id=eq.'+encodeURIComponent(k)+'&select=body');b=r&&r[0]&&r[0].body;}
   if(b==null)return null;txt+=b;}
  try{return JSON.parse(txt);}catch(e){return null;}}
 // porta nel pacchetto i modelli che questo dispositivo non ha ancora
