@@ -4420,7 +4420,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='20122026.1114';
+const GTR_VER='20122026.1124';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
@@ -5466,7 +5466,7 @@ function itemsPack(m,base){const pk=Object.assign({},base,{cars:[],carCfg:{},tra
 // Tabella gtr_contenuti: riga 'dati' = pacchetto (senza modelli), righe 'm_<id>_<nnn>' = pezzi dei modelli 3D.
 // Il sito e l'app la LEGGONO con la chiave pubblica; scrive solo il gioco aperto in Claude, tramite il tuo collegamento a Supabase.
 const SBP='skqmwnoewpqflpfaiuzj',SB_CH=300000;let SBM=null;
-async function sbMcp(){if(PUBLIC)return null;if(SBM)return SBM;try{const m=window.claude&&window.claude.use?await Promise.race([window.claude.use('mcp'),new Promise(r=>setTimeout(()=>r(null),60000))]):null; // nell'app di Claude su tablet/telefono può metterci anche un minutoif(m)SBM=m;return m||null;}catch(e){return null;}}
+async function sbMcp(){if(PUBLIC)return null;if(SBM)return SBM;try{const m=window.claude&&window.claude.use?await Promise.race([window.claude.use('mcp'),new Promise(r=>setTimeout(()=>r(null),60000))]):null;/* nell'app di Claude su tablet/telefono può metterci anche un minuto */if(m)SBM=m;return m||null;}catch(e){return null;}}
 function sbRows(r){const p=r&&r.payload;let t=typeof p==='string'?p:(p&&typeof p.result==='string'?p.result:null);if(t==null){if(Array.isArray(p))return p;if(p&&Array.isArray(p.result))return p.result;t=JSON.stringify(p||[]);}
  const mm=t.match(/<untrusted-data-[^>]*>\s*([\s\S]*?)\s*<\/untrusted-data/);try{const j=JSON.parse(mm?mm[1]:t);return Array.isArray(j)?j:[];}catch(e){return[];}}
 async function sbSql(q){const m=await sbMcp();if(!m)throw new Error('collegamento a Supabase non disponibile');return sbRows(await m.callTool('Supabase','execute_sql',{project_id:SBP,query:q},{cache:false}));}
