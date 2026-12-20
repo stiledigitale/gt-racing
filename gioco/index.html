@@ -971,6 +971,13 @@ function gfxApply(){const L=gfxLevel(),dpr=window.devicePixelRatio||1,pr=L==='al
  if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
  if(R3.shadowMap.enabled!==sh||sun.castShadow!==sh){R3.shadowMap.enabled=sh;sun.castShadow=sh;scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>{if(m)m.needsUpdate=true;});});}}
 let _fpA=0,_fpN=0,_fpLow=0;
+// CONTATORE FRAME RATE (Impostazioni → Grafica, o tasto F): fps medi, il fotogramma più lento, qualità e risoluzione a cui disegna
+let _fpsE=null,_fpsT=0,_fpsN=0,_fpsW=0;
+function fpsTick(raw){const on=!!(save&&save.opts&&save.opts.fps);if(!on){if(_fpsE)_fpsE.hidden=true;return;}
+ if(!_fpsE){_fpsE=document.createElement('div');_fpsE.id='fpsBox';_fpsE.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 4px);z-index:9999;background:rgba(10,12,16,.72);color:#fff;font:600 12px/1.25 ui-monospace,Consolas,monospace;padding:3px 8px;border-radius:6px;pointer-events:none;white-space:nowrap';document.body.appendChild(_fpsE);}
+ _fpsE.hidden=false;if(raw>0&&raw<1){_fpsT+=raw;_fpsN++;_fpsW=Math.max(_fpsW,raw);}if(_fpsT<.5)return;
+ const f=_fpsN/_fpsT,low=1/Math.max(1e-3,_fpsW),c=f>=55?'#5fe08a':f>=30?'#f2c418':'#ff5a4a',cv=R3&&R3.domElement,L=gfxLevel();
+ _fpsE.innerHTML='<b style="color:'+c+'">'+Math.round(f)+' fps</b> · min '+Math.round(low)+' · '+L+(cv?' · '+cv.width+'×'+cv.height:'');_fpsT=0;_fpsN=0;_fpsW=0;}
 function gfxWatch(raw){if(!S||S.paused||S.mode==='demo'||S.mode==='replay'||document.hidden||raw>.5||(save.opts.gfx||'auto')!=='auto')return;_fpA+=raw;_fpN++;if(_fpA<4)return;const fps=_fpN/_fpA;_fpA=_fpN=0;
  if(fps<27){if(++_fpLow>=2&&GFXL>0){GFXL--;_fpLow=0;gfxApply();toast(T('Grafica alleggerita per mantenere il gioco fluido'));}}else _fpLow=0;}
 try{gfxApply();}catch(e){console.warn('qualità grafica',e);}
@@ -2312,6 +2319,7 @@ addEventListener('keydown',e=>{
  if(S.pitMenu&&k==='enter'){pitGo();return;}
  if(k==='b'&&!S.paused){pitRequest(S.views?(S.cars.find(c=>c.src==='k1')||S.player):S.player);return;}
  if(k==='q'&&S.views&&!S.paused){const c2=S.cars.find(c=>c.src==='k2');if(c2)pitRequest(c2);return;}
+ if(k==='f'){save.opts.fps=!save.opts.fps;persist();flash(save.opts.fps?'Frame rate: visibile':'Frame rate: nascosto',1,24);return;}
  if(k==='z'){save.opts.zoom=((save.opts.zoom||0)+1)%6;persist();flash('Zoom: '+ZOOMN[save.opts.zoom],1,24);return;}
  if(k==='+'||k==='='||k==='add'){viewCar(-1);return;}if(k==='-'||k==='_'||k==='subtract'){viewCar(1);return;}if(k==='0'){viewCar(0);return;}
  if(S.paused)return;
@@ -4420,7 +4428,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='20122026.1124';
+const GTR_VER='20122026.1925';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
@@ -4590,6 +4598,7 @@ function renderSettings(){
  ${tg('tilt','Inclinazione telecamera',[[0,'0°'],[15,'15°'],[30,'30°']],'0° = perfettamente dall\'alto. Con un po\' di inclinazione si vedono case e alberi di lato.')}
  <h3>Grafica</h3>
  ${tg('gfx',T('Qualità grafica'),[['auto','Auto'],['alta',T('Alta')],['media',T('Media')],['bassa',T('Bassa')]],T('Auto sceglie da sola e alleggerisce se il gioco rallenta. Bassa: senza ombre, per PC e telefoni lenti.'))}
+ ${tg('fps','Mostra frame rate',[[false,'No'],[true,'Sì']],'Contatore in alto: fotogrammi al secondo, il più lento, qualità e risoluzione. Tasto F per accenderlo e spegnerlo.')}
  ${tg('hdr','Grafica cinematografica',[[false,'No'],[true,'Sì']],'Luce HDR, riflessi del cielo sulle auto e sulle pozzanghere. Nel replay è sempre attiva.')}
  ${tg('dof','Effetti cinema nel replay',[[true,'On'],[false,'Off']],'Sfocatura della distanza col teleobiettivo e riflesso del sole nelle riprese TV.')}
  <h3>Audio</h3>
@@ -5899,7 +5908,7 @@ function splitUpd(){const on=(ED.on||TED.on)&&!P.hidden&&(P.classList.contains('
  edSplit.addEventListener('dblclick',()=>{if(edSplit.classList.contains('v'))delete save.opts.edW;else delete save.opts.edH;edVars();persist();if(TED.on)tedResize();});}
 function frame(now){
  requestAnimationFrame(frame);splitUpd();try{skyTick(Math.min(.05,(now-last)/1000));}catch(e){}
- const rawDt=(now-last)/1000;let dt=Math.min(1/15,rawDt);last=now;try{gfxWatch(rawDt);}catch(e){}
+ const rawDt=(now-last)/1000;let dt=Math.min(1/15,rawDt);last=now;try{gfxWatch(rawDt);fpsTick(rawDt);}catch(e){}
  carPrevTick(dt);
  if(ED.on){edTick(dt);R3.render(ED.scene,ED.cam);return;}
  if(CINE&&(window.__envT=(window.__envT||0)+dt)>2){window.__envT=0;applyEnv();}
