@@ -3197,7 +3197,8 @@ function scDanger(){const rc=S.rc,t=S.tr;if(!rc||rc.sc||rc.red||S.t<8||lapsLeft(
  for(const it of DBR.set){if(it.busy&&!it.busy())continue;const[x,z]=it.pos(),i=nearest(t,x,z,it.i||0,60),o=Math.abs((x-t.px[i])*t.nx[i]+(z-t.pz[i])*t.nz[i]);if(o<t.hw+1.2)return 'Detriti in pista';}
  return null;}
 function scDeploy(){const rc=S.rc,t=S.tr,ord=order(),lead=ord[0];if(!lead)return;
- const sp=stockSpec(BASE_CARS[0]),m=carMesh(sp,0xf2c418,'00');const bar=new THREE.Group();for(const z of[-.35,.35]){const l=new THREE.Mesh(new THREE.BoxGeometry(.25,.14,.55),new THREE.MeshBasicMaterial({color:z<0?0xff9a00:0x2a7bff}));l.position.set(-.2,1.5,z);bar.add(l);}m.g.add(bar);
+ const sid=((CARS.find(c=>c.id!=='aurora'&&!c.custom&&!(save.carCfg[c.id]&&save.carCfg[c.id].body))||CARS.find(c=>c.id!=='aurora')||CARS[0])||{}).id||BASE_CARS[0]; /* la safety car non deve sembrare l'auto del giocatore */
+ const sp=stockSpec(sid),m=carMesh(sp,0xf1f2f4,'00');const bar=new THREE.Group();for(const z of[-.35,.35]){const l=new THREE.Mesh(new THREE.BoxGeometry(.32,.2,.7),new THREE.MeshBasicMaterial({color:z<0?0xff9a00:0x2a7bff}));l.position.set(-.2,1.5,z);bar.add(l);}m.g.add(bar);
  const tx=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.5),new THREE.MeshBasicMaterial({map:textTex('SAFETY CAR','#111111','#f2c418',256,64),transparent:true}));tx.rotation.x=-Math.PI/2;tx.rotation.z=-Math.PI/2;tx.position.set(.4,1.42,0);m.g.add(tx);
  scene.add(m.g);m.g.userData.isSC=true;
  // COME NELLA REALTÀ: bandiera gialla su tutto il circuito e niente sorpassi da subito; la safety car parte dal suo box, percorre la corsia box
@@ -4433,7 +4434,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='26122026.1852';
+const GTR_VER='26122026.1921';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
