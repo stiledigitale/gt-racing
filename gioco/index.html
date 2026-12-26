@@ -3322,7 +3322,7 @@ function simulate(dt){
  const sub=Math.max(1,Math.ceil(dt*400)),h=dt/sub,cars=S.cars;
  for(const c of cars){if(c.net){surf(c);continue;}surf(c);susp(c,dt);relCar(c,dt);
   pitCheck(c);
-  offBand(c,dt);if(c.dnf){c.thr=0;c.brk=.75;c.hb=1;c.steer*=.9;}else if(c.pit)pitPilot(c,dt);else if(c.ai||S.phase==='end'&&c===S.player||S.mode==='demo')aiDrive(c,dt);else playerDrive(c,dt);
+  offBand(c,dt);if(c.dnf){c.thr=0;c.brk=.75;c.hb=1;c.steer*=.9;}else if(c.pit)pitPilot(c,dt);else if(c.ai||S.phase==='end'&&c===S.player||S.mode==='demo')aiDrive(c,dt);else playerDrive(c,dt);if(c.lateBrk>0&&!c.dnf){c.lateBrk-=dt;c.brk=0;c.thr=Math.max(c.thr,.75);} /* errore CPU: frenata ritardata (anche per i video) */
   if(S.phase==='count'&&(S.mode==='race'||S.mode==='rally'||(S.mode==='test'&&S.test.type==='brake'))){if(c.ai||S.preT>0||S.mode!=='race'||c.pit)c.brk=Math.max(c.brk,1);}
   c.aids(dt);if(c.o.auto)c.autoShift();}
  drafting(dt);trackLife(dt);weatherUpd(dt);
@@ -3819,6 +3819,7 @@ function pitCrew(c,dt){const work=c.pit&&c.pit.st==='work';let on=work,px=c.x,pz
   const spots=[[L+.7,0],[-L-.7,0],[c.a*.95,W+.55],[c.a*.95,-W-.55],[-c.b*.95,W+.55],[-c.b*.95,-W-.55],[0,W+1.3],[0,-W-1.3]];
   const G=gsd,wait=[[L+.9,G*(W+1.1)],[-L-.6,G*(W+1.1)],[c.a*.95,G*(W+1.1)],[c.a*.95+.9,G*(W+2.1)],[-c.b*.95,G*(W+1.1)],[-c.b*.95-.9,G*(W+2.1)],[.1,G*(W+1.9)],[.5,G*(W+2.9)]]; // tutti dal lato garage: la corsia da cui arriva l'auto resta libera
   const P0=work?spots:wait;
+  c.crewN={x:-sh*G,z:ch*G}; /* direzione verso il garage */
   c.crew=P0.map(([a,b],k)=>{const p=person(k<2?0x2b2d31:(c.col||0xe5332a));p.position.set(px+a*ch-b*sh,GH(px+a*ch-b*sh,pz+a*sh+b*ch),pz+a*sh+b*ch);p.rotation.y=-Math.atan2(pz-p.position.z,px-p.position.x)+Math.PI/2;p.userData.ph=Math.random()*6;p.userData.role=k<2?'jack':k<6?'wheel':'fuel';p.userData.spot=spots[k];p.userData.go=!work;if(!work&&Math.sign(spots[k][1])===-G)p.userData.via=[spots[k][0]>0?L+1.3:-L-1.3,0]; // chi va sul lato corsia gira attorno al muso o alla coda
    if(work){if(k>=2&&k<6)p.scale.y=.62;else if(k<2)p.scale.y=.82;}scene.add(p);return p;});
   // gomme nuove, carrello attrezzi e ricambi accanto all'auto
@@ -3827,6 +3828,10 @@ function pitCrew(c,dt){const work=c.pit&&c.pit.st==='work';let on=work,px=c.x,pz
   const cart=new THREE.Mesh(new THREE.BoxGeometry(1,.8,.6),FSM(0xd8433a));cart.position.set(1.4,.4,0);kit.add(cart);const lid=new THREE.Mesh(new THREE.BoxGeometry(1.02,.08,.62),FSM(0x2b2b2b));lid.position.set(1.4,.84,0);kit.add(lid);
   const part=new THREE.Mesh(new THREE.BoxGeometry(.9,.25,.5),FSM(0x9aa3ad));part.position.set(-1.2,.13,0);kit.add(part);
   const kx=-c.b-1.6,kz=gsd*(W+3.4);kit.position.set(px+kx*ch-kz*sh,GH(px+kx*ch-kz*sh,pz+kx*sh+kz*ch),pz+kx*sh+kz*ch);kit.rotation.y=-ph;scene.add(kit);c.crew.push(kit);}
+ /* mentre l'auto entra nella piazzola chi aspetta si sposta verso il garage se l'auto gli passa troppo vicino: nessuno viene investito */
+ if(!work&&c.crew&&c.crewN){const ch=Math.cos(c.h),sh=Math.sin(c.h),hl=c.s.len/2+.9,hw=c.s.wid/2+.9,v=Math.hypot(c.vx,c.vy);
+  for(const p of c.crew){const dx=p.position.x-c.x,dz=p.position.z-c.z,lx=dx*ch+dz*sh,lz=-dx*sh+dz*ch;const ax=Math.abs(lx)+Math.max(0,v*.25*Math.sign(lx)*0);
+   if(Math.abs(lx)<hl+Math.min(3,v*.3)*(lx>0?1:0)&&Math.abs(lz)<hw){const st=Math.min(.25,(4.5+v*.4)*dt);p.position.x+=c.crewN.x*st;p.position.z+=c.crewN.z*st;p.position.y=GH(p.position.x,p.position.z);if(p.userData.role)p.rotation.y=-Math.atan2(c.z-p.position.z,c.x-p.position.x)+Math.PI/2;}}}
  if(work&&c.crew){const tt=performance.now()/1000,ch=Math.cos(c.h),sh=Math.sin(c.h);c.crewWait=false;
   c.crew.forEach(p=>{const u=p.userData;if(!u.role)return;
    // l'auto è ferma: ognuno corre al suo posto (davanti, dietro, alle ruote) e poi lavora
@@ -4428,7 +4433,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='26122026.1734';
+const GTR_VER='26122026.1852';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
