@@ -4428,7 +4428,7 @@ function decalEdHtml(cf){const L=cf.decals,i=ED.dsel!=null&&L[ED.dsel]?ED.dsel:-
 function specRow(sp){return `<div class="spec"><div><i>Potenza</i><b>${sp.cv} cv</b></div><div><i>Peso</i><b>${sp.mass} kg</b></div><div><i>Trazione</i><b>${sp.drive==='FWD'?'Ant.':sp.drive==='RWD'?'Post.':'Integr.'}</b></div><div><i>kg/cv</i><b>${(sp.mass/sp.cv).toFixed(1)}</b></div></div>`}
 function licChips(){return LIC.map(l=>`<span class="chip ${hasLic(l.id)?'on':''}">${l.id}</span>`).join('')}
 // versione: giornomeseanno.oreminuti della pubblicazione (si aggiorna a ogni pubblicazione)
-const GTR_VER='20122026.1925';
+const GTR_VER='26122026.1734';
 function renderHome(){setTimeout(cloudBtnUpd,0);
  const sp=CAR[save.active];
  if(BASE){
@@ -5430,6 +5430,7 @@ async function applyPack(pk,builtin){if(!pk||pk.format!=='gt-racing-pack')throw 
  for(const c of pk.cars||[]){if(!CAR[c.id]){if(!builtin){save.custom=save.custom||[];save.custom.push(c);}regCustom(c);nc++;}else if(!builtin){const x=(save.custom||[]).find(q=>q.id===c.id);if(x)x.n=c.n;CAR[c.id].n=c.n;}}
  for(const id in pk.carCfg||{}){if(!CAR[id])continue;if(builtin&&save.carCfg[id]&&Object.keys(save.carCfg[id]).length>2)continue;save.carCfg[id]=JSON.parse(JSON.stringify(pk.carCfg[id]));}
  if(pk.std&&pk.std.geo&&CAR[pk.std.src]&&(!builtin||!save.std)){save.std=JSON.parse(JSON.stringify(pk.std));applyStd();}
+ applyStd();for(const c of CARS){const nm=(save.carCfg[c.id]||{}).name;if(nm)c.n=nm;} /* misure e regolazioni delle auto riapplicate subito dopo il caricamento (ruote e carrozzeria giuste anche su un dispositivo nuovo) */
  for(const tk of pk.tracks||[]){if(builtin){if(!TRACKS['u'+tk.id]){regTrack(tk);TRACKS['u'+tk.id].pack=true;nt++;}}else{const i=save.tracks.findIndex(x=>x.id===tk.id);if(i>=0)save.tracks[i]=tk;else save.tracks.push(tk);delete TRD['u'+tk.id];regTrack(tk);nt++;}}
  for(const k in pk.trOv||{}){if(!TRACKS[k]||(builtin&&save.trOv&&save.trOv[k]))continue;save.trOv=save.trOv||{};if(!builtin)save.trOv[k]=pk.trOv[k];try{if(builtin){Object.assign(TRACKS[k],pk.trOv[k]);TRACKS[k].ver=(TRACKS[k].ver||0)+1;delete TRD[k];}else trApplyOv(k);}catch(e){}nt++;}
  carNamesApply();if(!builtin)persist();PACKS.push({name:pk.name||'pacchetto',builtin:!!builtin,nm,nc,nt});if(world)world.key=null;
